@@ -1,0 +1,38 @@
+# ===== 环境与密钥 =====
+.env
+.env.local
+*.pem
+
+# ===== Node / 前端 =====
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-error.log*
+
+# ===== Python / 后端 =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+backend/staticfiles/
+backend/media/
+.pytest_cache/
+.ruff_cache/
+coverage.xml
+htmlcov/
+
+# ===== 测试与报告 =====
+test-results/
+playwright-report/
+
+# ===== 编辑器 / 系统 =====
+.idea/
+.vscode/
+.DS_Store
+*.log
+
+# ===== 本地 GeoJSON 大文件保留入库，忽略按需下载的区县明细 =====
+# geo/ 目录中的省级与地市级文件纳入 Git，区县级（adcode 非 00 结尾）按需本地拉取
+geo/[0-9][0-9][0-9][0-9][1-9][0-9].json
+geo/[0-9][0-9][0-9][0-9][0-9][1-9].json
