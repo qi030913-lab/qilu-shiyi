@@ -12,6 +12,7 @@ services:
   mysql:
     image: mysql:8.4
     container_name: qilu-mysql
+    restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-qilu_shiyi}
@@ -37,6 +38,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: qilu-redis
+    restart: unless-stopped
     ports:
       # 宿主 6380 -> 容器 6379（本机 6379 已被占用，避让）
       - "6380:6379"
@@ -50,6 +52,7 @@ services:
     build:
       context: ../backend
     container_name: qilu-backend
+    restart: unless-stopped
     working_dir: /app
     env_file:
       - path: ../.env
