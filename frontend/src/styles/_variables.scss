@@ -1,0 +1,143 @@
+// ================================================================
+// 齐鲁拾遗 · 国风设计 Token
+// 色板从原型图目测提取：水墨山水 + 青绿设色 + 朱砂印章 + 宣纸底
+// 同步镜像见 src/styles/tokens.ts（供 ECharts/JS 读取），改色两处同改
+// ================================================================
+
+// ---- 墨青（主品牌：导航、主按钮、链接）----
+$color-primary-50: #eef4f8;
+$color-primary-100: #d6e5ef;
+$color-primary-200: #adcbdf;
+$color-primary-300: #7daac8;
+$color-primary-400: #4d88ae;
+$color-primary-500: #2f6d96;
+$color-primary-600: #1f557a;
+$color-primary-700: #1a4563;
+$color-primary-800: #163850;
+$color-primary-900: #102a3d;
+
+// ---- 青绿（地图、生态、次强调）----
+$color-jade-50: #edf7f4;
+$color-jade-100: #d2ece5;
+$color-jade-200: #a6d9cc;
+$color-jade-300: #74c0b0;
+$color-jade-400: #4aa694;
+$color-jade-500: #358a7a;
+$color-jade-600: #2a6f62;
+$color-jade-700: #255a50;
+$color-jade-800: #204841;
+$color-jade-900: #1b3a35;
+
+// ---- 朱砂（印章、收藏心、关键标签，少量使用）----
+$color-cinnabar-50: #fdf0ee;
+$color-cinnabar-100: #fadcd8;
+$color-cinnabar-200: #f4b8b1;
+$color-cinnabar-300: #eb8b80;
+$color-cinnabar-400: #dd5f52;
+$color-cinnabar-500: #c8402f;
+$color-cinnabar-600: #a93226;
+$color-cinnabar-700: #8c2a21;
+$color-cinnabar-800: #722620;
+$color-cinnabar-900: #5f231f;
+
+// ---- 赭石/茶金（分类点缀、暖色辅助）----
+$color-ochre-50: #faf3e8;
+$color-ochre-100: #f2e2c8;
+$color-ochre-300: #d9b177;
+$color-ochre-500: #b98a48;
+$color-ochre-700: #8f6733;
+
+// ---- 墨色（文字层级）----
+$color-ink-900: #1c2b33; // 一级标题
+$color-ink-800: #2c3e48; // 正文强调
+$color-ink-700: #40535d; // 正文
+$color-ink-600: #5a6d76; // 次要文字
+$color-ink-500: #788991; // 辅助说明
+$color-ink-400: #9aabb2; // 占位、禁用
+
+// ---- 宣纸（背景层级）----
+$color-paper-50: #fdfbf5; // 最亮底
+$color-paper-100: #f9f4e8; // 页面底色
+$color-paper-200: #f3ecd9; // 分区底
+$color-paper-300: #e9dfc6; // 分隔/描边暖灰
+$color-card: #fffefb; // 卡片底
+
+// ---- 功能色 ----
+$color-success: #358a7a;
+$color-warning: #d9932b;
+$color-danger: #c8402f;
+$color-info: #4d88ae;
+
+// ---- 字体族 ----
+// 毛笔标题：优先开源 webfont（待接入子集化），降级 Windows 本地隶书/楷体
+$font-brush: 'Ma Shan Zheng', 'LiSu', 'STKaiti', 'KaiTi', 'STSong', serif;
+// 宋体：文化感长文、引用
+$font-song: 'Noto Serif SC', 'Source Han Serif SC', 'STSong', 'SimSun', serif;
+// 正文无衬线
+$font-sans: 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', 'Noto Sans SC',
+  system-ui, -apple-system, sans-serif;
+
+// ---- 字号阶梯 ----
+$fs-xs: 12px;
+$fs-sm: 13px;
+$fs-base: 14px;
+$fs-md: 16px;
+$fs-lg: 18px;
+$fs-xl: 20px;
+$fs-2xl: 24px;
+$fs-3xl: 30px;
+$fs-4xl: 38px;
+$fs-hero: 56px; // 首页毛笔大标题
+
+// ---- 行高 ----
+$lh-tight: 1.3;
+$lh-base: 1.6;
+$lh-loose: 1.9;
+
+// ---- 间距（4px 基准）----
+$sp-1: 4px;
+$sp-2: 8px;
+$sp-3: 12px;
+$sp-4: 16px;
+$sp-5: 20px;
+$sp-6: 24px;
+$sp-8: 32px;
+$sp-10: 40px;
+$sp-12: 48px;
+$sp-16: 64px;
+
+// ---- 圆角 ----
+$radius-sm: 6px;
+$radius-base: 10px;
+$radius-lg: 14px;
+$radius-xl: 20px;
+$radius-pill: 999px;
+
+// ---- 水墨柔影（低对比、暖调）----
+$shadow-xs: 0 1px 3px rgba(28, 43, 51, 0.06);
+$shadow-sm: 0 2px 8px rgba(28, 43, 51, 0.08);
+$shadow-base: 0 6px 18px rgba(28, 43, 51, 0.1);
+$shadow-lg: 0 14px 36px rgba(28, 43, 51, 0.14);
+// 墨晕：用于地图边界/强调元素
+$shadow-ink: 0 0 12px rgba(31, 85, 122, 0.28);
+
+// ---- 描边 ----
+$border-light: 1px solid rgba(28, 43, 51, 0.08);
+$border-warm: 1px solid $color-paper-300;
+
+// ---- 层级 ----
+$z-map-decor: 5;
+$z-header: 100;
+$z-dropdown: 500;
+$z-drawer: 1000;
+$z-modal: 1100;
+$z-toast: 1200;
+
+// ---- 过渡 ----
+$transition-base: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+$transition-slow: 0.4s ease;
+
+// ---- 布局 ----
+$layout-max-width: 1440px;
+$header-height: 72px;
+$tabbar-height: 56px; // 移动端底部导航

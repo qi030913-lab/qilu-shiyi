@@ -13,7 +13,7 @@
 | 前端 | Vue 3.5 + TypeScript + Vite + Pinia + Vue Router + ECharts 6 + Element Plus（仅教师工作台） |
 | 后端 | Django 5.2 LTS + Django Ninja + Celery（容器内 Python 3.12） |
 | 数据 | MySQL 8.4（utf8mb4 + ngram 全文 + POINT 空间字段）+ Redis 7 |
-| 存储 | MinIO（S3 兼容） |
+| 存储 | MVP 用 Django 本地文件存储；MinIO/S3 推迟到公网部署期（网络受限无法拉取镜像） |
 | 地图 | 阿里云 DataV GeoJSON + ECharts 五层水墨风格 |
 | 部署 | Docker Compose 单机 |
 
@@ -48,8 +48,8 @@ cd deploy
 docker compose -f docker-compose.dev.yml up -d --build
 
 # 2. 健康检查
-curl http://localhost:8000/api/v1/health     # => {"status":"ok",...}
-#    接口文档：http://localhost:8000/api/v1/docs
+curl http://localhost:8010/api/v1/health     # => {"status":"ok",...}
+#    接口文档：http://localhost:8010/api/v1/docs
 
 # 3. 前端（另开终端，宿主 Node）
 cd ../frontend
@@ -57,7 +57,15 @@ npm install
 npm run dev                                  # http://localhost:5173
 ```
 
-配套控制台：MinIO 管理界面 http://localhost:9001 （minioadmin / minioadmin）。
+### 端口映射（本机 3306/6379/8000 已被占用，容器整体偏移）
+
+| 服务 | 宿主端口 | 容器端口 | 用途 |
+|---|---|---|---|
+| backend (Django) | **8010** | 8000 | API / Admin / docs |
+| MySQL 8.4 | **3307** | 3306 | 宿主工具连库（root/root，库 qilu_shiyi） |
+| Redis 7 | **6380** | 6379 | 宿主调试 |
+
+容器之间仍用服务名 + 容器端口互连（如 `mysql:3306`），不受偏移影响。
 
 ## 地图边界数据
 
@@ -80,7 +88,7 @@ python scripts/fetch_geo.py --districts    # 再加区县级（体积较大，�
 
 ## 阶段进度
 
-- [x] 阶段 0 脚手架（待 Docker 安装后做联调验收）
+- [x] 阶段 0 脚手架与容器联调验收（MySQL/Redis/backend 三容器健康，API 200，迁移成功）
 - [ ] 阶段 1 国风设计系统
 - [ ] 阶段 2 水墨地图 InkMap 攻坚（最高风险）
 - [ ] 阶段 3 前台高保真 Demo（M1）

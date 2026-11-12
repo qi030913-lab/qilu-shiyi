@@ -1,0 +1,100 @@
+// ================================================================
+// 通用 mixin：响应式断点、排版工具、毛玻璃、宣纸纹理、卡片
+// 断点对齐原型双视口：PC 1440 / 小屏笔记本 1024 / 平板 768 / 手机 390
+// ================================================================
+@use 'variables' as *;
+
+// 移动端优先的 max-width 断点（PC 样式向下适配时用）
+@mixin respond-to($bp) {
+  @if $bp == xl {
+    @media (max-width: 1440px) { @content; }
+  } @else if $bp == lg {
+    @media (max-width: 1024px) { @content; }
+  } @else if $bp == md {
+    @media (max-width: 768px) { @content; }
+  } @else if $bp == sm {
+    @media (max-width: 480px) { @content; }
+  }
+}
+
+// 最小宽度（移动优先向上适配时用）
+@mixin respond-from($bp) {
+  @if $bp == md {
+    @media (min-width: 769px) { @content; }
+  } @else if $bp == lg {
+    @media (min-width: 1025px) { @content; }
+  } @else if $bp == xl {
+    @media (min-width: 1441px) { @content; }
+  }
+}
+
+// 单行省略
+@mixin ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// 多行省略（Webkit 系，移动端与现代浏览器可用）
+@mixin ellipsis-multi($lines: 2) {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: $lines;
+  -webkit-box-orient: vertical;
+}
+
+// 毛玻璃（顶部导航、浮层）
+@mixin frosted($bg: rgba(253, 251, 245, 0.82)) {
+  background: $bg;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+// 宣纸卡片
+@mixin paper-card($pad: $sp-5, $radius: $radius-lg) {
+  background: $color-card;
+  border: $border-light;
+  border-radius: $radius;
+  padding: $pad;
+  box-shadow: $shadow-sm;
+  transition: transform $transition-base, box-shadow $transition-base;
+}
+
+@mixin paper-card-hover {
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: $shadow-base;
+  }
+}
+
+// 柔性居中
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+// 自定义滚动条（国风细滚动条）
+@mixin slim-scroll {
+  &::-webkit-scrollbar { width: 6px; height: 6px; }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(28, 43, 51, 0.18);
+    border-radius: $radius-pill;
+  }
+  &::-webkit-scrollbar-track { background: transparent; }
+}
+
+// 印章红点/角标
+@mixin seal-dot($size: 8px) {
+  display: inline-block;
+  width: $size;
+  height: $size;
+  border-radius: 50%;
+  background: $color-cinnabar-500;
+}

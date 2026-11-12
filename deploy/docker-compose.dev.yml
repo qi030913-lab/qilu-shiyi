@@ -1,7 +1,11 @@
-# 齐鲁拾遗开发环境：MySQL 8.4 + Redis 7 + MinIO + Django(容器内 runserver)
+# 齐鲁拾遗开发环境：MySQL 8.4 + Redis 7 + Django(容器内 runserver)
 # 用法（在 deploy/ 目录）：
-#   docker compose -f docker-compose.dev.yml up -d
+#   docker compose -f docker-compose.dev.yml up -d --build
 #   docker compose -f docker-compose.dev.yml logs -f backend
+#
+# 说明：受本机网络限制无法拉取 minio/* 镜像，MVP 阶段文件存储降级为
+# Django 本地文件系统（backend/media 挂载持久化）；MinIO/S3 切换在
+# 公网部署阶段进行，apps/common/storage.py 保留抽象接口。
 name: qilu-shiyi-dev
 
 services:
@@ -12,11 +16,18 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-qilu_shiyi}
       TZ: Asia/Shanghai
+    # 用命令行参数替代 my.cnf 挂载：Windows 挂载文件权限为 777 会被 MySQL 忽略
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --ngram_token_size=2
+      - --default-time-zone=+08:00
+      - --max_allowed_packet=64M
     ports:
-      - "3306:3306"
+      # 宿主 3307 -> 容器 3306（本机 3306 已有 MySQL，避让）
+      - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./my.cnf:/etc/mysql/conf.d/my.cnf:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-root}"]
       interval: 5s
@@ -27,47 +38,13 @@ services:
     image: redis:7-alpine
     container_name: qilu-redis
     ports:
-      - "6379:6379"
+      # 宿主 6380 -> 容器 6379（本机 6379 已被占用，避让）
+      - "6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
-
-  minio:
-    image: minio/minio:latest
-    container_name: qilu-minio
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
-    ports:
-      - "9000:9000"   # S3 API
-      - "9001:9001"   # 管理控制台
-    volumes:
-      - minio_data:/data
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - mc alias set local http://127.0.0.1:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}" >/dev/null 2>&1 && mc ready local
-      interval: 10s
-      timeout: 5s
-      retries: 10
-
-  minio-init:
-    image: minio/mc:latest
-    container_name: qilu-minio-init
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 $${MINIO_ROOT_USER:-minioadmin} $${MINIO_ROOT_PASSWORD:-minioadmin};
-      mc mb -p local/$${MINIO_BUCKET:-qilu-media};
-      mc anonymous set download local/$${MINIO_BUCKET:-qilu-media} || true;
-      echo 'minio bucket ready';
-      exit 0;
-      "
 
   backend:
     build:
@@ -81,12 +58,14 @@ services:
       DB_HOST: mysql
       DB_PORT: "3306"
       REDIS_URL: redis://redis:6379/0
-      MINIO_ENDPOINT: minio:9000
-      MINIO_EXTERNAL_URL: http://127.0.0.1:9000
+      # 存储模式：local=本地文件系统（MVP）；minio=对象存储（部署期切换）
+      STORAGE_BACKEND: local
     volumes:
       - ../backend:/app
+      - backend_media:/app/media
     ports:
-      - "8000:8000"
+      # 宿主 8010 -> 容器 8000（本机 8000 已被占用，避让）
+      - "8010:8000"
     depends_on:
       mysql:
         condition: service_healthy
@@ -98,4 +77,4 @@ services:
 
 volumes:
   mysql_data:
-  minio_data:
+  backend_media:

@@ -95,6 +95,8 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # ---- 业务基础设施（阶段 4 起启用）----
+# 文件存储：local=本地文件系统（MVP 默认）；minio=对象存储（部署期切换）
+STORAGE_BACKEND = env("STORAGE_BACKEND", "local")
 REDIS_URL = env("REDIS_URL", "redis://127.0.0.1:6379/0")
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL

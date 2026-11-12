@@ -1,0 +1,73 @@
+@use 'variables' as *;
+@use 'mixins' as *;
+
+body {
+  font-family: $font-sans;
+  font-size: $fs-base;
+  color: $color-ink-700;
+  background-color: $color-paper-100;
+}
+
+// 毛笔书法标题（hero、页面大标题）
+.brush-title {
+  font-family: $font-brush;
+  color: $color-ink-900;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+// 宋体文化感文字（引用、条目长文）
+.song-text {
+  font-family: $font-song;
+}
+
+// 标题层级
+h1,
+.text-h1 {
+  font-size: $fs-3xl;
+  color: $color-ink-900;
+}
+h2,
+.text-h2 {
+  font-size: $fs-2xl;
+  color: $color-ink-900;
+}
+h3,
+.text-h3 {
+  font-size: $fs-xl;
+  color: $color-ink-800;
+}
+
+.text-secondary {
+  color: $color-ink-600;
+}
+.text-muted {
+  color: $color-ink-500;
+}
+.text-primary {
+  color: $color-primary-600;
+}
+.text-jade {
+  color: $color-jade-600;
+}
+.text-cinnabar {
+  color: $color-cinnabar-600;
+}
+
+// 区块标题（带墨色竖条装饰，组件化前的基础类）
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: $sp-3;
+  font-size: $fs-xl;
+  font-weight: 600;
+  color: $color-ink-900;
+
+  &::before {
+    content: '';
+    width: 4px;
+    height: 20px;
+    border-radius: $radius-pill;
+    background: linear-gradient($color-primary-500, $color-jade-500);
+  }
+}

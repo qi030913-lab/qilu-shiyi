@@ -1,0 +1,74 @@
+// ================================================================
+// 样式总入口：变量 -> reset -> 排版 -> 工具类
+// 组件内通过 @use '@/styles/variables' / 'mixins' 按需引用
+// ================================================================
+@use 'variables' as *;
+@use 'mixins' as *;
+@use 'reset';
+@use 'typography';
+
+// 运行时 CSS 变量（供非 SCSS 场景、主题切换、ECharts 外的内联样式使用）
+:root {
+  --ql-primary-500: #{$color-primary-500};
+  --ql-primary-600: #{$color-primary-600};
+  --ql-primary-700: #{$color-primary-700};
+  --ql-jade-400: #{$color-jade-400};
+  --ql-jade-500: #{$color-jade-500};
+  --ql-jade-600: #{$color-jade-600};
+  --ql-cinnabar-500: #{$color-cinnabar-500};
+  --ql-cinnabar-600: #{$color-cinnabar-600};
+  --ql-ink-900: #{$color-ink-900};
+  --ql-ink-700: #{$color-ink-700};
+  --ql-ink-500: #{$color-ink-500};
+  --ql-paper-100: #{$color-paper-100};
+  --ql-paper-200: #{$color-paper-200};
+  --ql-card: #{$color-card};
+  --ql-header-height: #{$header-height};
+  --ql-tabbar-height: #{$tabbar-height};
+}
+
+body {
+  // 宣纸底：极淡的暖白渐变 + 预留纸纹图片位（assets 纹理就绪后接入）
+  background:
+    linear-gradient(180deg, $color-paper-50 0%, $color-paper-100 100%);
+  background-attachment: fixed;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+// ---- 通用容器 ----
+.container {
+  width: 100%;
+  max-width: $layout-max-width;
+  margin: 0 auto;
+  padding: 0 $sp-6;
+
+  @include respond-to(md) {
+    padding: 0 $sp-4;
+  }
+}
+
+// ---- 通用工具类 ----
+.card {
+  @include paper-card;
+}
+
+.hover-lift {
+  @include paper-card-hover;
+}
+
+.ellipsis { @include ellipsis; }
+.ellipsis-2 { @include ellipsis-multi(2); }
+.ellipsis-3 { @include ellipsis-multi(3); }
+
+// 路由切换过渡
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
