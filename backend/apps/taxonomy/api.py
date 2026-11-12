@@ -1,0 +1,42 @@
+"""分类与标签接口。"""
+
+from __future__ import annotations
+
+from django.db.models import Count
+from ninja import Router
+
+from apps.common.choices import EntryStatus
+from apps.entries.models import Entry
+from apps.taxonomy.models import Category, Tag
+from apps.taxonomy.schemas import CategoryOut, TagOut
+
+router = Router(tags=["分类词表"])
+
+VISIBLE_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
+
+
+@router.get("/categories", response=list[CategoryOut], summary="七大分类（带可见条目计数）")
+def list_categories(request):
+    counts = {
+        row["category_id"]: row["n"]
+        for row in (
+            Entry.objects.filter(status__in=VISIBLE_STATUSES, deleted_at__isnull=True)
+            .values("category_id")
+            .annotate(n=Count("id"))
+        )
+    }
+    return [
+        {"key": c.key, "label": c.label, "count": counts.get(c.key, 0)}
+        for c in Category.objects.filter(is_active=True).order_by("sort_order", "key")
+    ]
+
+
+@router.get("/tags", response=list[TagOut], summary="高频标签")
+def list_tags(request):
+    # 只输出被可见条目实际使用的标签，按热度倒序限 100
+    tags = (
+        Tag.objects.filter(entry_tags__entry__status__in=VISIBLE_STATUSES)
+        .annotate(n=Count("id"))
+        .order_by("-n", "name")[:100]
+    )
+    return [{"id": t.id, "name": t.name} for t in tags]

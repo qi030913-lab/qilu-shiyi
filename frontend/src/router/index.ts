@@ -27,36 +27,31 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'entries',
         name: 'entries',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: '文化条目' },
+        component: () => import('@/views/EntriesListView.vue'),
         meta: { title: '文化条目 · 齐鲁拾遗' },
       },
       {
         path: 'entries/:id',
         name: 'entry-detail',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: '条目详情' },
+        component: () => import('@/views/EntryDetailView.vue'),
         meta: { title: '条目详情 · 齐鲁拾遗' },
       },
       {
         path: 'search',
         name: 'search',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: '搜索结果' },
+        component: () => import('@/views/SearchView.vue'),
         meta: { title: '搜索 · 齐鲁拾遗' },
       },
       {
         path: 'ai',
         name: 'ai',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: 'AI 研学助手', hint: 'M1 为模拟回复引擎，正式版按 OpenAI 兼容协议接入。' },
+        component: () => import('@/views/AiView.vue'),
         meta: { title: 'AI 助手 · 齐鲁拾遗' },
       },
       {
         path: 'works',
         name: 'works',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: '学生成果' },
+        component: () => import('@/views/WorksView.vue'),
         meta: { title: '学生成果 · 齐鲁拾遗' },
       },
       {
@@ -69,46 +64,45 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'about',
         name: 'about',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: '关于我们' },
+        component: () => import('@/views/AboutView.vue'),
         meta: { title: '关于我们 · 齐鲁拾遗' },
       },
       {
         path: 'submit',
         name: 'submit',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: '条目投稿' },
+        component: () => import('@/views/SubmitView.vue'),
         meta: { title: '条目投稿 · 齐鲁拾遗' },
       },
       {
         path: 'claims',
         name: 'claims',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: '素材认领' },
+        component: () => import('@/views/ClaimsView.vue'),
         meta: { title: '素材认领 · 齐鲁拾遗' },
       },
       {
         path: 'login',
         name: 'login',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: '登录' },
+        component: () => import('@/views/LoginView.vue'),
         meta: { title: '登录 · 齐鲁拾遗' },
       },
       {
         path: 'register',
         name: 'register',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: '注册' },
+        component: () => import('@/views/RegisterView.vue'),
         meta: { title: '注册 · 齐鲁拾遗' },
       },
       {
         path: 'account',
         name: 'account',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: '个人中心' },
+        component: () => import('@/views/AccountView.vue'),
         meta: { title: '个人中心 · 齐鲁拾遗' },
       },
-      { path: ':pathMatch(.*)*', redirect: '/' },
+      {
+        path: ':pathMatch(.*)*',
+        name: 'not-found',
+        component: () => import('@/views/NotFoundView.vue'),
+        meta: { title: '页面未找到 · 齐鲁拾遗' },
+      },
     ],
   },
 ]
@@ -116,7 +110,11 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior() {
+  scrollBehavior(to, _from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) {
+      return { el: to.hash, behavior: 'smooth', top: 88 }
+    }
     return { top: 0 }
   },
 })

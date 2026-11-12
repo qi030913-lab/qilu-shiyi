@@ -5,10 +5,10 @@ const groups = [
   {
     title: '内容分类',
     links: [
-      { label: '老家味道', path: '/entries?category=food' },
-      { label: '手工技艺', path: '/entries?category=craft' },
-      { label: '戏曲曲艺', path: '/entries?category=opera' },
-      { label: '信仰传说', path: '/entries?category=legend' },
+      { label: '老家味道', path: '/entries?categoryKey=food' },
+      { label: '街头巷尾', path: '/entries?categoryKey=street' },
+      { label: '齐鲁乡音', path: '/entries?categoryKey=dialect' },
+      { label: '信仰传说', path: '/entries?categoryKey=legend' },
     ],
   },
   {

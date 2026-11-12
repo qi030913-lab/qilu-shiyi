@@ -11,7 +11,7 @@ const WELCOME: AiMessage = {
   createdAt: new Date().toISOString(),
 }
 
-// AI 助手会话状态：M1 由前端 mock 引擎驱动，接口形状与后端 SSE 切换保持兼容
+// AI 助手会话状态：阶段 5 接 Ninja 关键词匹配模拟回复（无 LLM），接口形状与二期 SSE 切换保持兼容
 export const useAiStore = defineStore('ai', () => {
   const messages = ref<AiMessage[]>([WELCOME])
   const sending = ref(false)

@@ -47,13 +47,13 @@ export interface EntrySummary {
   updatedAt: string
   location: [number, number]
   geoPrecision: GeoPrecision
+  authorName?: string
+  school?: string
 }
 
 export interface EntryDetail extends EntrySummary {
   content: string
   sourceDoc?: string
-  authorName?: string
-  school?: string
   className?: string
   mediaList: EntryMedia[]
   relatedIds: number[]
@@ -74,7 +74,8 @@ export interface EntryListParams {
   categoryKey?: string
   adcode?: number
   tag?: string
-  status?: EntryStatus
+  // continuation 非条目状态，是“开放续写”筛选口径（mock 阶段映射已发布条目）
+  status?: EntryStatus | 'continuation'
   order?: 'latest' | 'hot'
 }
 
@@ -110,6 +111,59 @@ export interface AiCitation {
   entryId: number
   title: string
   regionName: string
+}
+
+export interface CommentItem {
+  id: number
+  entryId: number
+  author: string
+  role: string
+  date: string
+  content: string
+  likes: number
+}
+
+export interface PlatformStat {
+  key: string
+  label: string
+  value: string
+  sub: string
+}
+
+export interface NewsItem {
+  id: number
+  title: string
+  date: string
+  dot: string
+}
+
+export interface GrowthCurve {
+  months: string[]
+  students: number[]
+  works: number[]
+  views: number[]
+}
+
+export interface ChartSlice {
+  name: string
+  value: number
+}
+
+export interface RelationNetwork {
+  center: { name: string }
+  nodes: { name: string; value: string }[]
+}
+
+export interface SuggestedQuestion {
+  group: string
+  questions: string[]
+}
+
+export interface AiCapability {
+  key: string
+  title: string
+  desc: string
+  icon: string
 }
 
 export interface ApiError {

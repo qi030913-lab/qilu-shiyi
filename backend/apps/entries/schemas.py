@@ -1,0 +1,141 @@
+"""条目域 Ninja schema，字段名与 frontend/src/types 同构。"""
+
+from __future__ import annotations
+
+from ninja import Schema
+
+from apps.common.api_schemas import iso, media_url
+
+
+def cover_url(entry) -> str | None:
+    """EntryMedia 默认按 -is_cover 排序，取首张封面；无可用图返回 None。"""
+    link = entry.media_list.filter(is_cover=True).first()
+    if link is None:
+        return None
+    return media_url(link.media.file)
+
+
+class EntryMediaOut(Schema):
+    id: int
+    type: str
+    url: str | None = None
+    caption: str = ""
+    isLowQuality: bool = False
+
+
+class EntrySummaryOut(Schema):
+    id: int
+    title: str
+    categoryKey: str
+    categoryLabel: str
+    regionName: str
+    adcode: int
+    cover: str | None = None
+    summary: str
+    tags: list[str]
+    status: str
+    viewCount: int
+    likeCount: int
+    favoriteCount: int
+    updatedAt: str
+    location: list[float]
+    geoPrecision: str
+    authorName: str | None = None
+    school: str | None = None
+
+    @staticmethod
+    def from_entry(entry) -> EntrySummaryOut:
+        return EntrySummaryOut(
+            id=entry.id,
+            title=entry.title,
+            categoryKey=entry.category.key,
+            categoryLabel=entry.category.label,
+            regionName=entry.region_name,
+            adcode=entry.region_id,
+            cover=cover_url(entry),
+            summary=entry.summary,
+            tags=[et.tag.name for et in entry.entry_tags.all()],
+            status=entry.status,
+            viewCount=entry.view_count,
+            likeCount=entry.like_count,
+            favoriteCount=entry.favorite_count,
+            updatedAt=iso(entry.updated_at),
+            location=[float(entry.location_lng), float(entry.location_lat)],
+            geoPrecision=entry.geo_precision,
+            authorName=entry.author_name or None,
+            school=entry.school or None,
+        )
+
+
+class EntryDetailOut(EntrySummaryOut):
+    content: str
+    sourceDoc: str | None = None
+    className: str | None = None
+    mediaList: list[EntryMediaOut]
+    relatedIds: list[int]
+
+
+class EntryCreateIn(Schema):
+    title: str
+    categoryKey: str
+    adcode: int
+    regionName: str
+    summary: str
+    content: str
+    tags: list[str] = []
+    sourceDoc: str | None = None
+    reason: str | None = None
+
+
+class EntryCreateOut(Schema):
+    id: int
+    status: str
+    createdAt: str
+
+
+class CommentOut(Schema):
+    id: int
+    entryId: int
+    author: str
+    role: str
+    date: str
+    content: str
+    likes: int
+    type: str = "comment"
+
+
+class CommentCreateIn(Schema):
+    content: str
+    type: str = "comment"
+
+
+class CurationReviewOut(Schema):
+    id: int
+    teacherName: str
+    school: str
+    date: str
+    content: str
+
+
+class CitationOut(Schema):
+    style: str
+    citation: str
+
+
+class ToggleOut(Schema):
+    active: bool
+    count: int
+
+
+class ClaimOut(Schema):
+    id: int
+    entryId: int
+    entryTitle: str
+    claimantName: str
+    reason: str
+    status: str
+    createdAt: str
+
+
+class ClaimCreateIn(Schema):
+    reason: str = ""

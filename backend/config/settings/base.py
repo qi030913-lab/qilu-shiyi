@@ -21,9 +21,23 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    # 本地应用
+    # 本地应用（依赖顺序：accounts 自定义 User 必须在首次 migrate 前就绪）
     "apps.common",
+    "apps.accounts",
+    "apps.geo",
+    "apps.taxonomy",
+    "apps.entries",
+    "apps.media",
+    "apps.interaction",
+    "apps.works",
+    "apps.curation",
+    "apps.reviews",
+    "apps.stats",
+    "apps.ai",
 ]
+
+# 自定义用户模型：首次 migrate 前锁定，上线后不可更换
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -89,8 +103,17 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-MEDIA_URL = "media/"
+# 前导斜杠保证 FileField.url 输出绝对路径，前端可直接拼接 Vite 代理
+MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Ninja API：自研 HMAC JWT（仅依赖标准库，免额外镜像依赖），MVP 单令牌 7 天
+API_TOKEN_TTL_SECONDS = int(env("API_TOKEN_TTL_SECONDS", str(7 * 24 * 3600)))
+
+# 数据文件目录：本机默认取仓库内目录，容器内由 compose 环境变量指到只读挂载点
+GEO_DATA_DIR = env("GEO_DATA_DIR", str(BASE_DIR.parent / "geo"))
+SOURCE_DOC_DIR = env("SOURCE_DOC_DIR", str(BASE_DIR.parent / "齐鲁拾遗"))
+IMPORT_REPORT_DIR = env("IMPORT_REPORT_DIR", str(MEDIA_ROOT / "import_reports"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

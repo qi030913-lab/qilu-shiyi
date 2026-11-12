@@ -4,6 +4,16 @@ import { mockRegions, provinceRegion } from './data/regions'
 import { mockCategories } from './data/categories'
 import { mockEntries, mockEntrySummaries } from './data/entries'
 import { mockWorks } from './data/works'
+import { commentsOf, mockComments } from './data/comments'
+import {
+  courseSource,
+  growthCurve,
+  latestNews,
+  platformStats,
+  relationNetwork,
+  worksStats,
+} from './data/stats'
+import { aiCapabilities, suggestedQuestions } from './data/ai'
 
 function paginate<T>(items: T[], page: number, pageSize: number): PageResult<T> {
   const start = (page - 1) * pageSize
@@ -82,6 +92,7 @@ mockRoute('GET', '/entries', (ctx) => {
   const categoryKey = ctx.query.get('categoryKey') ?? undefined
   const adcode = ctx.query.get('adcode') ? Number(ctx.query.get('adcode')) : undefined
   const tag = ctx.query.get('tag') ?? undefined
+  const status = ctx.query.get('status') ?? undefined
   const order = ctx.query.get('order') ?? 'latest'
 
   let items: EntrySummary[] = [...mockEntrySummaries]
@@ -102,9 +113,24 @@ mockRoute('GET', '/entries', (ctx) => {
     items = items.filter((e) => String(e.adcode).startsWith(prefix))
   }
   if (tag) items = items.filter((e) => e.tags.includes(tag))
+  if (status === 'featured') items = items.filter((e) => e.status === 'featured')
+  else if (status === 'published') items = items.filter((e) => e.status === 'published' || e.status === 'featured')
+  // 可续写：M1 演示口径——已发布且非精选的条目开放学生续写（阶段 4 由 claims 表驱动）
+  else if (status === 'continuation') items = items.filter((e) => e.status === 'published')
   if (order === 'hot') items.sort((a, b) => b.viewCount - a.viewCount)
 
   return paginate(items, page, pageSize)
+})
+
+// M1 投稿写入：不落库，回显结构与 Ninja entries 端点同构（阶段 5 接持久化与审核流）
+mockRoute('POST', '/entries', (ctx) => {
+  const body = (ctx.body ?? {}) as Record<string, unknown>
+  return {
+    id: Date.now(),
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+    ...body,
+  }
 })
 
 mockRoute('GET', '/entries/:id', (ctx) => {
@@ -121,15 +147,68 @@ mockRoute('GET', '/entries/:id/related', (ctx) => {
     .filter((s): s is EntrySummary => Boolean(s))
 })
 
+mockRoute('GET', '/entries/:id/comments', (ctx) => {
+  const id = Number(ctx.params.id)
+  if (!mockEntries.some((e) => e.id === id)) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  // 演示池仅覆盖部分条目；无专属评论时回落到共享池，保证每个详情页都有讨论氛围
+  const own = commentsOf(id)
+  if (own.length) return own
+  return mockComments.slice(0, 2).map((c) => ({ ...c, id: c.id + id * 100, entryId: id }))
+})
+
+// M1 评论写入：不落库，回显结构与后端 schema 同构（阶段 5 接 Ninja 持久化）
+mockRoute('POST', '/entries/:id/comments', (ctx) => {
+  const id = Number(ctx.params.id)
+  if (!mockEntries.some((e) => e.id === id)) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  const body = (ctx.body ?? {}) as { content?: string; author?: string }
+  return {
+    id: Date.now(),
+    entryId: id,
+    author: body.author ?? '演示同学',
+    role: '济南市历下区实验小学',
+    date: new Date().toISOString().slice(0, 10),
+    content: body.content ?? '',
+    likes: 0,
+  }
+})
+
+// 教师策展评语：按 id 确定性生成，保证刷新后内容稳定
+mockRoute('GET', '/entries/:id/review', (ctx) => {
+  const id = Number(ctx.params.id)
+  const entry = mockEntries.find((e) => e.id === id)
+  if (!entry) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  const teachers = ['李默教授', '陈知远老师', '孟清和老师']
+  const schools = ['山东大学历史文化学院', '山东师范大学文学院', '齐鲁师范学院民俗研究所']
+  const idx = id % teachers.length
+  return {
+    id,
+    teacherName: teachers[idx],
+    school: schools[idx],
+    date: '2026-10-15',
+    content: `该条目资料翔实、图文并茂，既有实地调研的一手记录，又能结合历史文献进行梳理，较好地展现了《${entry.title}》的文化内涵与当代价值。建议在后援研究中进一步关注其当代传承与文旅融合发展。`,
+  }
+})
+
 // ---- 学生成果 ----
 mockRoute('GET', '/works', (ctx) => {
   const page = Number(ctx.query.get('page') ?? 1)
   const pageSize = Number(ctx.query.get('pageSize') ?? 9)
   const featured = ctx.query.get('featured')
+  const workType = ctx.query.get('workType') ?? undefined
   let items = [...mockWorks]
   if (featured === 'true') items = items.filter((w) => w.featured)
+  if (workType) items = items.filter((w) => w.workType === workType)
   return paginate(items, page, pageSize)
 })
+
+mockRoute('GET', '/works/stats', () => worksStats)
+
+// ---- 平台看板统计（演示口径，阶段 5 切 /stats 真实聚合）----
+mockRoute('GET', '/stats/platform', () => platformStats)
+mockRoute('GET', '/news', () => latestNews)
+mockRoute('GET', '/stats/growth-curve', () => growthCurve)
+mockRoute('GET', '/stats/course-source', () => courseSource)
+mockRoute('GET', '/stats/relation-network', () => relationNetwork)
 
 // ---- 认证（mock：不校验密码，发演示 token）----
 mockRoute('POST', '/auth/login', (ctx) => {
@@ -165,6 +244,9 @@ mockRoute('GET', '/users/me', () => ({
 }))
 
 // ---- AI 助手：关键词匹配 mock 回复引擎（阶段 6 替换为后端服务）----
+mockRoute('GET', '/ai/suggestions', () => suggestedQuestions)
+mockRoute('GET', '/ai/capabilities', () => aiCapabilities)
+
 mockRoute('POST', '/ai/conversations/messages', (ctx) => {
   const body = (ctx.body ?? {}) as { content?: string }
   const question = body.content ?? ''

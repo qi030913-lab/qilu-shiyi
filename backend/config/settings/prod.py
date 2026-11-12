@@ -1,6 +1,6 @@
 """生产配置：由 docker-compose.prod.yml 注入环境变量（阶段 7）。"""
 
-from .base import *  # noqa: F401,F403
+from .base import *
 
 DEBUG = False
 

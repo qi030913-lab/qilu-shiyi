@@ -19,14 +19,15 @@ import { listEntries } from '@/api/entry'
 const common = useCommonStore()
 const modalOpen = ref(false)
 const drawerOpen = ref(false)
-const activeTab = ref('craft')
+const activeTab = ref('festival')
 const inputValue = ref('')
 const channelResult = ref('尚未检测')
 
+// 与七大文化分类口径保持一致（后端 taxonomy 种子同口径），避免演示失效的旧分类键
 const demoTabs: TabItem[] = [
-  { key: 'food', label: '老家味道', badge: 4 },
-  { key: 'craft', label: '手工技艺' },
-  { key: 'opera', label: '戏曲曲艺', badge: 2 },
+  { key: 'festival', label: '岁时礼俗', badge: 4 },
+  { key: 'food', label: '老家味道' },
+  { key: 'street', label: '街头巷尾', badge: 2 },
   { key: 'legend', label: '信仰传说' },
 ]
 
@@ -39,7 +40,7 @@ async function testChannel(kind: 'health' | 'entries') {
       const page = await listEntries({ page: 1, pageSize: 3 })
       channelResult.value = `条目接口：共 ${page.total} 条，本页 ${page.items.length} 条 → ${page.items.map((i) => i.title).join('、')}`
     }
-    common.showToast('mock 数据通道正常', 'success')
+    common.showToast('数据通道正常', 'success')
   } catch (err) {
     channelResult.value = `请求失败：${(err as Error).message}`
     common.showToast('数据通道异常', 'error')

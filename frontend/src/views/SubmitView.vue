@@ -1,0 +1,542 @@
+<script setup lang="ts">
+// 条目投稿（补页）：POST /entries 落 pending 并自动建审核任务，教师在工作台审核
+import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import PageHero from '@/components/ink/PageHero.vue'
+import InkButton from '@/components/ink/InkButton.vue'
+import InkInput from '@/components/ink/InkInput.vue'
+import InkIcon from '@/components/common/InkIcon.vue'
+import EmptyState from '@/components/ink/EmptyState.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useCommonStore } from '@/stores/common'
+import { createEntry } from '@/api/entry'
+import { getCategories } from '@/api/taxonomy'
+import { getRegions } from '@/api/region'
+import type { Category, Region } from '@/types'
+
+const router = useRouter()
+const auth = useAuthStore()
+const common = useCommonStore()
+
+const categories = ref<Category[]>([])
+const cities = ref<Region[]>([])
+const submitting = ref(false)
+const submitted = ref(false)
+const createdId = ref(0)
+
+const form = reactive({
+  title: '',
+  categoryKey: '',
+  adcode: 0,
+  tags: '',
+  summary: '',
+  content: '',
+  sourceDoc: '',
+  agreement: false,
+})
+const errors = reactive<Record<string, string>>({})
+
+const guideSteps = [
+  { icon: 'edit', title: '填写资料', desc: '标题、分类、地区与田野记录' },
+  { icon: 'image', title: '上传素材', desc: '图片、音视频与文献出处' },
+  { icon: 'seal', title: '教师审核', desc: '校本教师与策展团队把关' },
+  { icon: 'star', title: '发布续写', desc: '通过后上线，开放社区共建' },
+]
+
+onMounted(async () => {
+  const [cats, regions] = await Promise.all([getCategories(), getRegions(370000)])
+  categories.value = cats
+  cities.value = regions.filter((r) => r.level === 'city')
+})
+
+function pickCategory(key: string) {
+  form.categoryKey = key
+  errors.categoryKey = ''
+}
+
+function onMediaTile() {
+  common.showToast('文件上传将在教师工作台阶段接入，当前可先提交文字条目', 'info')
+}
+
+function validate() {
+  Object.keys(errors).forEach((k) => delete errors[k])
+  if (form.title.trim().length < 4) errors.title = '标题至少 4 个字符'
+  if (!form.categoryKey) errors.categoryKey = '请选择文化分类'
+  if (!form.adcode) errors.adcode = '请选择所在地区'
+  if (form.summary.trim().length < 10) errors.summary = '条目简介至少 10 个字符'
+  if (form.content.trim().length < 20) errors.content = '田野记录至少 20 个字符'
+  if (!form.agreement) errors.agreement = '请勾选原创承诺后再提交'
+  return Object.keys(errors).length === 0
+}
+
+async function onSubmit() {
+  if (!validate() || submitting.value) return
+  const region = cities.value.find((r) => r.adcode === form.adcode)
+  submitting.value = true
+  try {
+    const result = await createEntry({
+      title: form.title.trim(),
+      categoryKey: form.categoryKey,
+      adcode: form.adcode,
+      regionName: region?.name ?? '',
+      summary: form.summary.trim(),
+      content: form.content.trim(),
+      tags: form.tags
+        .split(/[,，、]/)
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 5),
+      ...(form.sourceDoc.trim() ? { sourceDoc: form.sourceDoc.trim() } : {}),
+    })
+    createdId.value = result.id
+    submitted.value = true
+    common.showToast('投稿已提交，等待教师审核', 'success')
+  } catch {
+    common.showToast('提交失败，请稍后重试', 'error')
+  } finally {
+    submitting.value = false
+  }
+}
+
+function resetForm() {
+  Object.assign(form, {
+    title: '',
+    categoryKey: '',
+    adcode: 0,
+    tags: '',
+    summary: '',
+    content: '',
+    sourceDoc: '',
+    agreement: false,
+  })
+  submitted.value = false
+}
+</script>
+
+<template>
+  <div>
+    <PageHero compact title="条目投稿" subtitle="把家乡的故事讲给更多人听 · 师生共建齐鲁文化档案" />
+
+    <section class="container submit-page">
+      <EmptyState v-if="!auth.isLoggedIn" text="登录后即可投稿与认领续写" hint="投稿内容经教师审核后将收入齐鲁拾遗条目库">
+        <template #action>
+          <InkButton @click="router.push({ path: '/login', query: { redirect: '/submit' } })">
+            <InkIcon name="users" :size="16" /> 先去登录
+          </InkButton>
+        </template>
+      </EmptyState>
+
+      <!-- 提交成功态 -->
+      <div v-else-if="submitted" class="card success-card">
+        <span class="success-card__icon"><InkIcon name="check" :size="34" /></span>
+        <h1 class="brush-title">投稿已提交</h1>
+        <p>工单编号 {{ createdId }}，教师审核通过后将自动发布并通知你。</p>
+        <div class="success-card__actions">
+          <InkButton @click="router.push('/entries')"><InkIcon name="book" :size="16" /> 浏览条目</InkButton>
+          <InkButton variant="outline" @click="resetForm"><InkIcon name="edit" :size="16" /> 继续投稿</InkButton>
+        </div>
+      </div>
+
+      <template v-else>
+        <form class="submit-grid" @submit.prevent="onSubmit">
+          <!-- 主表单 -->
+          <div class="card form-card">
+            <h2 class="form-card__title"><InkIcon name="doc" :size="18" /> 条目信息</h2>
+
+            <label class="field">
+              <span class="field__label">条目标题 <em>*</em></span>
+              <InkInput
+                v-model="form.title"
+                placeholder="例如：济南油旋的百年市井香气"
+                :error="errors.title"
+                @update:model-value="errors.title = ''"
+              />
+            </label>
+
+            <div class="field">
+              <span class="field__label">文化分类 <em>*</em></span>
+              <div class="chip-row">
+                <button
+                  v-for="c in categories"
+                  :key="c.key"
+                  type="button"
+                  class="cat-chip"
+                  :class="{ 'is-active': form.categoryKey === c.key }"
+                  @click="pickCategory(c.key)"
+                >
+                  {{ c.label }}
+                </button>
+              </div>
+              <p v-if="errors.categoryKey" class="field__error">{{ errors.categoryKey }}</p>
+            </div>
+
+            <div class="field-row">
+              <label class="field">
+                <span class="field__label">所在地区 <em>*</em></span>
+                <select v-model.number="form.adcode" class="ink-select" @change="errors.adcode = ''">
+                  <option :value="0" disabled>请选择地市</option>
+                  <option v-for="c in cities" :key="c.adcode" :value="c.adcode">{{ c.name }}</option>
+                </select>
+                <p v-if="errors.adcode" class="field__error">{{ errors.adcode }}</p>
+              </label>
+              <label class="field">
+                <span class="field__label">标签</span>
+                <InkInput v-model="form.tags" placeholder="逗号分隔，最多 5 个" />
+              </label>
+            </div>
+
+            <label class="field">
+              <span class="field__label">条目简介 <em>*</em></span>
+              <InkInput
+                v-model="form.summary"
+                type="textarea"
+                :rows="3"
+                placeholder="一两句话概括这条文化记忆的核心内容"
+                :error="errors.summary"
+                @update:model-value="errors.summary = ''"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field__label">田野记录 / 正文 <em>*</em></span>
+              <InkInput
+                v-model="form.content"
+                type="textarea"
+                :rows="8"
+                placeholder="记录访谈、出处、观察过程与你的发现……"
+                :error="errors.content"
+                @update:model-value="errors.content = ''"
+              />
+            </label>
+
+            <label class="field">
+              <span class="field__label">资料来源</span>
+              <InkInput v-model="form.sourceDoc" placeholder="口述人、文献名称或调研笔记编号（选填）" />
+            </label>
+
+            <div class="field">
+              <span class="field__label">图片 / 音视频素材</span>
+              <div class="media-row">
+                <button v-for="n in 4" :key="n" type="button" class="media-tile" @click="onMediaTile">
+                  <InkIcon name="image" :size="22" />
+                  <span>上传素材 {{ n }}</span>
+                </button>
+              </div>
+            </div>
+
+            <label class="agreement">
+              <input v-model="form.agreement" type="checkbox" @change="errors.agreement = ''" />
+              <span>我承诺投稿内容为原创或已注明出处，遵守平台共建公约与乡土伦理</span>
+            </label>
+            <p v-if="errors.agreement" class="field__error">{{ errors.agreement }}</p>
+
+            <div class="form-card__actions">
+              <InkButton type="submit" size="lg" :disabled="submitting">
+                <InkIcon name="send" :size="16" /> {{ submitting ? '提交中…' : '提交审核' }}
+              </InkButton>
+              <InkButton type="button" variant="ghost" @click="resetForm">清空重写</InkButton>
+            </div>
+          </div>
+
+          <!-- 侧栏 -->
+          <aside class="submit-side">
+            <section class="card side-card">
+              <h2><InkIcon name="compass" :size="17" /> 投稿与审核流程</h2>
+              <ol class="step-list">
+                <li v-for="(s, i) in guideSteps" :key="s.title">
+                  <span class="step-list__no">{{ i + 1 }}</span>
+                  <span class="step-list__icon"><InkIcon :name="s.icon" :size="18" /></span>
+                  <div>
+                    <strong>{{ s.title }}</strong>
+                    <p>{{ s.desc }}</p>
+                  </div>
+                </li>
+              </ol>
+            </section>
+
+            <section class="card side-card">
+              <h2><InkIcon name="quote" :size="17" /> 写作建议</h2>
+              <ul class="tip-list">
+                <li>优先记录身边正在消失的民俗、手艺与口述故事</li>
+                <li>注明时间、地点、口述人，保留一手田野信息</li>
+                <li>图片建议横向拍摄，音视频不超过 5 分钟</li>
+                <li>不确定分类时可选最接近的一项，教师会协助校正</li>
+              </ul>
+            </section>
+          </aside>
+        </form>
+      </template>
+    </section>
+  </div>
+</template>
+
+<style scoped lang="scss">
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.submit-page {
+  padding-bottom: $sp-12;
+}
+
+.success-card {
+  max-width: 560px;
+  margin: $sp-10 auto;
+  padding: $sp-10 $sp-6;
+  text-align: center;
+
+  &__icon {
+    width: 72px;
+    height: 72px;
+    margin: 0 auto $sp-4;
+    border-radius: 50%;
+    @include flex-center;
+    color: #fff;
+    background: linear-gradient(145deg, $color-jade-400, $color-jade-600);
+  }
+  h1 {
+    font-size: $fs-2xl;
+    color: $color-primary-800;
+  }
+  p {
+    margin-top: $sp-3;
+    font-size: $fs-sm;
+    color: $color-ink-500;
+  }
+  &__actions {
+    margin-top: $sp-6;
+    display: flex;
+    justify-content: center;
+    gap: $sp-4;
+    flex-wrap: wrap;
+  }
+}
+
+.submit-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: $sp-5;
+  align-items: start;
+}
+
+.form-card {
+  padding: $sp-6;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: $fs-lg;
+    color: $color-ink-900;
+    margin-bottom: $sp-5;
+    padding-bottom: $sp-4;
+    border-bottom: 1px solid $color-paper-300;
+  }
+
+  &__actions {
+    display: flex;
+    gap: $sp-3;
+    margin-top: $sp-5;
+  }
+}
+
+.field {
+  display: block;
+  margin-bottom: $sp-5;
+
+  &__label {
+    display: block;
+    margin-bottom: $sp-2;
+    font-size: $fs-sm;
+    color: $color-ink-700;
+    em {
+      font-style: normal;
+      color: $color-cinnabar-500;
+    }
+  }
+
+  &__error {
+    margin-top: 4px;
+    font-size: $fs-xs;
+    color: $color-cinnabar-600;
+  }
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $sp-4;
+}
+
+.ink-select {
+  width: 100%;
+  padding: 10px $sp-4;
+  border: 1px solid $color-paper-300;
+  border-radius: $radius-base;
+  background: $color-card;
+  font-size: $fs-base;
+  color: $color-ink-800;
+  outline: none;
+  cursor: pointer;
+
+  &:focus {
+    border-color: $color-primary-400;
+    box-shadow: 0 0 0 3px rgba(77, 136, 174, 0.14);
+  }
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $sp-2;
+}
+.cat-chip {
+  padding: 6px 16px;
+  border-radius: $radius-pill;
+  border: 1px solid $color-paper-300;
+  font-size: $fs-sm;
+  color: $color-ink-600;
+  background: $color-card;
+  transition: all $transition-base;
+
+  &.is-active {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, $color-primary-500, $color-primary-700);
+  }
+}
+
+.media-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: $sp-3;
+}
+.media-tile {
+  aspect-ratio: 1.4;
+  border: 1.5px dashed $color-primary-200;
+  border-radius: $radius-base;
+  background: $color-primary-50;
+  color: $color-primary-500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: $fs-xs;
+  transition: all $transition-base;
+
+  &:hover {
+    border-color: $color-primary-500;
+    background: $color-primary-100;
+  }
+}
+
+.agreement {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: $fs-sm;
+  color: $color-ink-600;
+  line-height: 1.7;
+  input {
+    margin-top: 4px;
+    accent-color: $color-primary-500;
+  }
+}
+
+.submit-side {
+  display: flex;
+  flex-direction: column;
+  gap: $sp-5;
+  position: sticky;
+  top: calc(#{$header-height} + #{$sp-4});
+}
+
+.side-card {
+  padding: $sp-5;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: $fs-md;
+    color: $color-ink-900;
+    margin-bottom: $sp-4;
+  }
+}
+
+.step-list {
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: $sp-3;
+    padding: $sp-3 0;
+    position: relative;
+  }
+  &__no {
+    position: absolute;
+    left: 19px;
+    top: 38px;
+    font-size: 10px;
+    color: $color-ink-400;
+  }
+  &__icon {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    @include flex-center;
+    color: $color-primary-600;
+    background: $color-primary-50;
+  }
+  strong {
+    display: block;
+    font-size: $fs-sm;
+    color: $color-ink-800;
+  }
+  p {
+    font-size: $fs-xs;
+    color: $color-ink-500;
+    margin-top: 2px;
+  }
+}
+
+.tip-list {
+  li {
+    position: relative;
+    padding-left: $sp-4;
+    margin-bottom: $sp-3;
+    font-size: $fs-sm;
+    line-height: 1.7;
+    color: $color-ink-600;
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: $color-jade-500;
+    }
+  }
+}
+
+@include respond-to(lg) {
+  .submit-grid {
+    grid-template-columns: 1fr;
+  }
+  .submit-side {
+    position: static;
+  }
+}
+
+@include respond-to(md) {
+  .field-row,
+  .media-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .form-card {
+    padding: $sp-4;
+  }
+}
+</style>

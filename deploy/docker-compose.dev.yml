@@ -63,9 +63,15 @@ services:
       REDIS_URL: redis://redis:6379/0
       # 存储模式：local=本地文件系统（MVP）；minio=对象存储（部署期切换）
       STORAGE_BACKEND: local
+      # 只读挂载：GeoJSON 种子与 docx 素材源（容器内路径，settings 可被 env 覆盖）
+      GEO_DATA_DIR: /srv/geo
+      SOURCE_DOC_DIR: /srv/source_docs
+      IMPORT_REPORT_DIR: /app/media/import_reports
     volumes:
       - ../backend:/app
       - backend_media:/app/media
+      - ../geo:/srv/geo:ro
+      - ../齐鲁拾遗:/srv/source_docs:ro
     ports:
       # 宿主 8010 -> 容器 8000（本机 8000 已被占用，避让）
       - "8010:8000"

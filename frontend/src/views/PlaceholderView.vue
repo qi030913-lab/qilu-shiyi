@@ -12,11 +12,11 @@ defineProps<{
 <template>
   <PageHero :title="title" compact>
     <template #default>
-      <p class="placeholder__tag">阶段 1 骨架 · 阶段 3 高保真交付</p>
+      <p class="placeholder__tag">阶段 6 交付 · 当前为前置占位</p>
     </template>
   </PageHero>
   <section class="container placeholder__body">
-    <EmptyState :text="`「${title}」正在精心营建中`" :hint="hint ?? '设计系统与数据通道已就绪，页面内容将在 M1 里程碑完成。'" />
+    <EmptyState :text="`「${title}」正在精心营建中`" :hint="hint ?? '该模块在阶段 6 随教学工作台一起交付。'" />
   </section>
 </template>
 

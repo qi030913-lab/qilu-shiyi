@@ -5,8 +5,8 @@ export const mockEntries: EntryDetail[] = [
   {
     id: 1,
     title: '潍坊风筝',
-    categoryKey: 'craft',
-    categoryLabel: '手工技艺',
+    categoryKey: 'festival',
+    categoryLabel: '岁时礼俗',
     regionName: '潍坊市',
     adcode: 370700,
     summary: '“世界风筝都”的百年扎糊技艺，竹骨绢面，借风而舞，是国家级非物质文化遗产。',
@@ -30,8 +30,8 @@ export const mockEntries: EntryDetail[] = [
   {
     id: 2,
     title: '杨家埠木版年画',
-    categoryKey: 'craft',
-    categoryLabel: '手工技艺',
+    categoryKey: 'festival',
+    categoryLabel: '岁时礼俗',
     regionName: '潍坊市寒亭区',
     adcode: 370703,
     summary: '与天津杨柳青、苏州桃花坞齐名的三大年画之一，套色木版印出浓艳乡土祈愿。',
@@ -118,8 +118,8 @@ export const mockEntries: EntryDetail[] = [
   {
     id: 6,
     title: '东阿阿胶制作技艺',
-    categoryKey: 'craft',
-    categoryLabel: '手工技艺',
+    categoryKey: 'memory',
+    categoryLabel: '故园记忆',
     regionName: '聊城市东阿县',
     adcode: 371524,
     summary: '取东阿井水、乌驴皮，九九八十一道工序熬出的“中药三宝”之一。',
@@ -139,8 +139,8 @@ export const mockEntries: EntryDetail[] = [
   {
     id: 7,
     title: '山东快书',
-    categoryKey: 'opera',
-    categoryLabel: '戏曲曲艺',
+    categoryKey: 'dialect',
+    categoryLabel: '齐鲁乡音',
     regionName: '聊城市临清市',
     adcode: 371581,
     summary: '一副鸳鸯板、一口临清腔，专说武松豪杰的说唱曲艺，乡土里的英雄气。',
@@ -160,8 +160,8 @@ export const mockEntries: EntryDetail[] = [
   {
     id: 8,
     title: '吕剧《李二嫂改嫁》',
-    categoryKey: 'opera',
-    categoryLabel: '戏曲曲艺',
+    categoryKey: 'dialect',
+    categoryLabel: '齐鲁乡音',
     regionName: '东营市广饶县',
     adcode: 370523,
     summary: '山东最具代表性的地方剧种之一，以琴书说唱起家，唱尽齐鲁百姓家常。',
@@ -202,8 +202,8 @@ export const mockEntries: EntryDetail[] = [
   {
     id: 10,
     title: '胶东花饽饽',
-    categoryKey: 'craft',
-    categoryLabel: '手工技艺',
+    categoryKey: 'festival',
+    categoryLabel: '岁时礼俗',
     regionName: '威海市文登区',
     adcode: 371003,
     summary: '一屉面团捏出龙凤花鸟，婚嫁寿诞皆有专属饽饽，胶东女人的面艺语言。',
@@ -244,8 +244,8 @@ export const mockEntries: EntryDetail[] = [
   {
     id: 12,
     title: '淄博陶瓷琉璃烧制技艺',
-    categoryKey: 'craft',
-    categoryLabel: '手工技艺',
+    categoryKey: 'innovation',
+    categoryLabel: '文化两创',
     regionName: '淄博市博山区',
     adcode: 370304,
     summary: '“北方瓷都”千年窑火不熄，鸡油黄琉璃与雨点釉并称中华窑变双绝。',
@@ -306,4 +306,6 @@ export const mockEntries: EntryDetail[] = [
   },
 ]
 
-export const mockEntrySummaries: EntrySummary[] = mockEntries.map(({ content: _content, sourceDoc: _doc, authorName: _a, school: _s, className: _c, mediaList: _m, ...summary }) => summary)
+export const mockEntrySummaries: EntrySummary[] = mockEntries.map(
+  ({ content: _content, sourceDoc: _doc, className: _c, mediaList: _m, relatedIds: _r, ...summary }) => summary,
+)

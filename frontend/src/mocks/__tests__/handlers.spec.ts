@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mockRequest } from '@/mocks'
-import type { EntryDetail, PageResult, EntrySummary } from '@/types'
+import type { EntryDetail, PageResult, EntrySummary, Work } from '@/types'
 
 describe('mock 数据通道', () => {
   it('health 返回服务信息', async () => {
@@ -17,10 +17,10 @@ describe('mock 数据通道', () => {
 
   it('条目过滤：分类 + 市级 adcode 前缀匹配', async () => {
     const page = await mockRequest<PageResult<EntrySummary>>(
-      '/entries?categoryKey=craft&adcode=370700&pageSize=20',
+      '/entries?categoryKey=festival&adcode=370700&pageSize=20',
     )
     expect(page.items.length).toBeGreaterThan(0)
-    expect(page.items.every((e) => e.categoryKey === 'craft')).toBe(true)
+    expect(page.items.every((e) => e.categoryKey === 'festival')).toBe(true)
     expect(page.items.every((e) => String(e.adcode).startsWith('3707'))).toBe(true)
   })
 
@@ -62,6 +62,57 @@ describe('mock 数据通道', () => {
 
   it('未注册路由抛 mock_route_missing', async () => {
     await expect(mockRequest('/nope')).rejects.toMatchObject({ code: 'mock_route_missing' })
+  })
+
+  it('平台统计与看板数据可访问', async () => {
+    const stats = await mockRequest<{ key: string; value: string }[]>('/stats/platform')
+    expect(stats).toHaveLength(6)
+    const news = await mockRequest<{ id: number }[]>('/news')
+    expect(news.length).toBeGreaterThanOrEqual(5)
+    const curve = await mockRequest<{ months: string[]; students: number[] }>('/stats/growth-curve')
+    expect(curve.months).toHaveLength(6)
+    expect(curve.students.at(-1)).toBe(892)
+  })
+
+  it('成果页统计与类型过滤', async () => {
+    const stats = await mockRequest<{ label: string }[]>('/works/stats')
+    expect(stats).toHaveLength(6)
+    const page = await mockRequest<PageResult<Work>>('/works?workType=video&pageSize=20')
+    expect(page.items.every((w) => w.workType === 'video')).toBe(true)
+  })
+
+  it('条目评论：无专属评论时回落共享池', async () => {
+    const comments = await mockRequest<{ entryId: number }[]>('/entries/2/comments')
+    expect(comments.length).toBeGreaterThan(0)
+    expect(comments.every((c) => c.entryId === 2)).toBe(true)
+  })
+
+  it('AI 推荐提问与能力清单', async () => {
+    const groups = await mockRequest<{ group: string; questions: string[] }[]>('/ai/suggestions')
+    expect(groups.length).toBeGreaterThanOrEqual(4)
+    const caps = await mockRequest<{ key: string }[]>('/ai/capabilities')
+    expect(caps).toHaveLength(5)
+  })
+
+  it('投稿 POST /entries 回显待审核状态且不落库', async () => {
+    const before = await mockRequest<PageResult<EntrySummary>>('/entries?pageSize=1')
+    const resp = await mockRequest<{ id: number; status: string; title: string }>('/entries', {
+      method: 'POST',
+      body: { title: '测试投稿条目', categoryKey: 'festival', adcode: 370100, regionName: '济南市' },
+    })
+    expect(resp.status).toBe('pending')
+    expect(resp.title).toBe('测试投稿条目')
+    expect(typeof resp.id).toBe('number')
+    // 不落库：提交前后全量总数一致
+    const after = await mockRequest<PageResult<EntrySummary>>('/entries?pageSize=1')
+    expect(after.total).toBe(before.total)
+  })
+
+  it('开放续写口径只返回已发布条目（不含精选）', async () => {
+    const page = await mockRequest<PageResult<EntrySummary>>(
+      '/entries?status=continuation&pageSize=20',
+    )
+    expect(page.items.every((e) => e.status === 'published')).toBe(true)
   })
 
   it('全部条目详情可按摘要 id 取到', async () => {

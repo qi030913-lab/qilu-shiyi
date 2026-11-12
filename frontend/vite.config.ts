@@ -19,6 +19,11 @@ export default defineConfig({
         target: 'http://localhost:8010',
         changeOrigin: true,
       },
+      // FileSystemStorage 产出的封面/媒体绝对 URL（/media/...）同样代理
+      '/media': {
+        target: 'http://localhost:8010',
+        changeOrigin: true,
+      },
     },
   },
 })

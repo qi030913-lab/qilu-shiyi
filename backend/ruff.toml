@@ -1,0 +1,13 @@
+target-version = "py312"
+line-length = 120
+
+[lint]
+extend-ignore = [
+    # Windows 挂载层给文件加了可执行位，容器内 shebang 检查无意义
+    "EXE002",
+    # dataclass field(default_factory=...) 是项目既定写法
+    "RUF012",
+]
+
+[lint.per-file-ignores]
+"apps/*/migrations/*" = ["E501"]

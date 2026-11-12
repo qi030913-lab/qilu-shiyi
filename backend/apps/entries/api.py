@@ -1,0 +1,406 @@
+"""条目域接口：检索/详情/互动/投稿/认领。
+
+- 关键词走 MySQL ngram FULLTEXT（boolean mode），特殊布尔字符先清洗；
+- 可见性：公开端点只出 published/featured 且未软删；
+- 点赞/收藏为切换式（再点取消），计数器以关联表实时重算，杜绝漂移；
+- 投稿落 pending 并同步建 ReviewTask，教师审核在阶段 6 工作台闭环。
+"""
+
+from __future__ import annotations
+
+import re
+
+from django.db.models import F
+from ninja import Router
+
+from apps.accounts.models import User
+from apps.common.api_errors import ApiError, conflict, forbidden, not_found
+from apps.common.api_schemas import PageResult, iso, media_url, paginate
+from apps.common.api_security import BearerAuth
+from apps.common.choices import (
+    ClaimStatus,
+    CommentStatus,
+    CommentType,
+    EntryStatus,
+    GeoPrecision,
+    ReviewTargetType,
+)
+from apps.curation.models import CurationReview
+from apps.entries.models import Claim, ClaimParticipant, Entry, EntryRelation, EntryTag
+from apps.entries.schemas import (
+    CitationOut,
+    ClaimCreateIn,
+    ClaimOut,
+    CommentCreateIn,
+    CommentOut,
+    CurationReviewOut,
+    EntryCreateIn,
+    EntryCreateOut,
+    EntryDetailOut,
+    EntryMediaOut,
+    EntrySummaryOut,
+    ToggleOut,
+)
+from apps.geo.models import Region
+from apps.interaction.models import Comment, Favorite, Like
+from apps.reviews.models import ReviewTask
+from apps.taxonomy.models import Category, Tag
+
+router = Router(tags=["文化条目"])
+
+VISIBLE_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
+# boolean mode 的保留字符，ngram 检索前统一清洗，避免语法错误
+BOOLEAN_CHARS_RE = re.compile(r"[+\-><()~*\"@]+")
+CITATION_BASE = "https://www.qilusyi.cn/item"
+
+
+# ---------- 内部辅助 ----------
+def _visible_queryset():
+    return (
+        Entry.objects.filter(status__in=VISIBLE_STATUSES, deleted_at__isnull=True)
+        .select_related("category", "region")
+        .prefetch_related("entry_tags__tag", "media_list__media")
+    )
+
+
+def _get_visible_entry(entry_id: int) -> Entry:
+    entry = (
+        Entry.objects.filter(id=entry_id, deleted_at__isnull=True)
+        .select_related("category", "region")
+        .prefetch_related("entry_tags__tag", "media_list__media", "media_list")
+        .first()
+    )
+    if entry is None or entry.status not in VISIBLE_STATUSES:
+        raise not_found("条目不存在", "entry_not_found")
+    return entry
+
+
+def _ngram(qs, keyword: str):
+    safe = BOOLEAN_CHARS_RE.sub(" ", keyword).strip()
+    if not safe:
+        return qs
+    return qs.extra(
+        where=["MATCH(entries.title, entries.summary, entries.content) AGAINST (%s IN BOOLEAN MODE)"],
+        params=[safe],
+    )
+
+
+def _detail_out(entry: Entry) -> dict:
+    base = EntrySummaryOut.from_entry(entry).dict()
+    media_list = [
+        EntryMediaOut(
+            id=link.id,
+            type=link.media.media_type,
+            url=media_url(link.media.file),
+            caption=link.caption,
+            isLowQuality=link.media.is_low_quality,
+        )
+        for link in entry.media_list.all()
+    ]
+    base.update(
+        {
+            "content": entry.content,
+            "sourceDoc": entry.source_doc or None,
+            "className": entry.class_name or None,
+            "mediaList": media_list,
+            "relatedIds": _related_ids(entry),
+        }
+    )
+    return EntryDetailOut(**base)
+
+
+def _related_ids(entry: Entry, limit: int = 4) -> list[int]:
+    relation_ids = list(
+        EntryRelation.objects.filter(from_entry=entry)
+        .order_by("-weight", "id")
+        .values_list("to_entry_id", flat=True)[:limit]
+    )
+    if relation_ids:
+        return relation_ids
+    # 关系表一期未灌数据：同分类热门条目兜底，保证详情页相关推荐不空
+    return list(
+        Entry.objects.filter(category=entry.category, status__in=VISIBLE_STATUSES, deleted_at__isnull=True)
+        .exclude(id=entry.id)
+        .order_by("-view_count")
+        .values_list("id", flat=True)[:limit]
+    )
+
+
+# ---------- 检索与详情 ----------
+@router.get("/entries", response=PageResult[EntrySummaryOut], summary="条目分页检索（ngram 全文）")
+def list_entries(
+    request,
+    page: int = 1,
+    pageSize: int = 9,
+    keyword: str | None = None,
+    categoryKey: str | None = None,
+    adcode: int | None = None,
+    tag: str | None = None,
+    status: str | None = None,
+    order: str = "latest",
+):
+    qs = _visible_queryset()
+    if keyword:
+        qs = _ngram(qs, keyword)
+    if categoryKey:
+        qs = qs.filter(category_id=categoryKey)
+    if adcode is not None:
+        # 市级码（xx00）按 [adcode, adcode+100)  numeric 范围收拢下辖区县
+        if adcode % 100 == 0:
+            qs = qs.filter(region_id__gte=adcode, region_id__lt=adcode + 100)
+        else:
+            qs = qs.filter(region_id=adcode)
+    if tag:
+        qs = qs.filter(entry_tags__tag__name=tag).distinct()
+    if status == EntryStatus.FEATURED:
+        qs = qs.filter(status=EntryStatus.FEATURED)
+    elif status == "continuation":
+        # 开放续写口径：已发布（非精选）条目
+        qs = qs.filter(status=EntryStatus.PUBLISHED)
+    else:
+        # 默认与 status=published 同义：published + featured
+        qs = qs.filter(status__in=VISIBLE_STATUSES)
+    qs = qs.order_by("-view_count" if order == "hot" else "-updated_at")
+    return paginate(qs, page, pageSize, EntrySummaryOut.from_entry)
+
+
+@router.get("/entries/nearby", response=list[EntrySummaryOut], summary="附近条目（ST_Distance_Sphere）")
+def nearby_entries(request, lng: float, lat: float, radius: int = 50000, limit: int = 20):
+    # 轴序约定见 geo 迁移 0002：查询点必须显式 axis-order=long-lat，否则 MySQL 8.4 报 3732
+    point = "ST_GeomFromText(%s, 4326, 'axis-order=long-lat')"
+    wkt = f"POINT({lng} {lat})"
+    qs = (
+        _visible_queryset()
+        .exclude(geo_precision=GeoPrecision.TOWN)  # 乡镇吸附点不进 nearby 推荐
+        .extra(
+            where=[f"ST_Distance_Sphere(location_point, {point}) < %s"],
+            params=[wkt, radius],
+            select={"distance": f"ST_Distance_Sphere(location_point, {point})"},
+            select_params=[wkt],
+        )
+        .order_by("distance")[:limit]
+    )
+    return [EntrySummaryOut.from_entry(e) for e in qs]
+
+
+@router.get("/entries/{entry_id}", response=EntryDetailOut, summary="条目详情（浏览数 +1）")
+def entry_detail(request, entry_id: int):
+    entry = _get_visible_entry(entry_id)
+    Entry.objects.filter(id=entry.id).update(view_count=F("view_count") + 1)
+    entry.view_count += 1
+    return _detail_out(entry)
+
+
+@router.get("/entries/{entry_id}/related", response=list[EntrySummaryOut], summary="相关条目")
+def related_entries(request, entry_id: int):
+    entry = _get_visible_entry(entry_id)
+    ids = _related_ids(entry)
+    return [EntrySummaryOut.from_entry(e) for e in _visible_queryset().filter(id__in=ids)]
+
+
+@router.get("/entries/{entry_id}/citation", response=CitationOut, summary="GB/T 7714 与 APA 引用")
+def entry_citation(request, entry_id: int, style: str = "gb"):
+    entry = _get_visible_entry(entry_id)
+    date = entry.updated_at.date().isoformat()
+    if style.lower() == "apa":
+        author = entry.author_name or "Qilu Shiyi Studio"
+        text = f"{author}. ({date}). {entry.title} [Online]. 齐鲁拾遗. Retrieved from {CITATION_BASE}/{entry.id}"
+    else:
+        author = entry.author_name or "齐鲁拾遗研学社"
+        text = f"{author}. {entry.title}[EB/OL]. 齐鲁拾遗, {date}. {CITATION_BASE}/{entry.id}"
+    return {"style": style.lower(), "citation": text}
+
+
+# ---------- 评论 ----------
+@router.get("/entries/{entry_id}/comments", response=list[CommentOut], summary="可见评论")
+def entry_comments(request, entry_id: int):
+    _get_visible_entry(entry_id)
+    comments = (
+        Comment.objects.filter(entry_id=entry_id, status=CommentStatus.VISIBLE)
+        .select_related("user")
+        .order_by("-created_at")
+    )
+    return [_comment_out(c) for c in comments]
+
+
+@router.post("/entries/{entry_id}/comments", response=CommentOut, auth=BearerAuth(), summary="发表评论/续写")
+def post_comment(request, entry_id: int, payload: CommentCreateIn):
+    entry = _get_visible_entry(entry_id)
+    if payload.type not in (CommentType.COMMENT, CommentType.CONTINUATION):
+        raise ApiError(422, "评论类型仅支持 comment/continuation", "invalid_comment_type")
+    user: User = request.auth
+    comment = Comment.objects.create(
+        entry=entry,
+        user=user,
+        author_name=user.display_name or user.username,
+        type=payload.type,
+        content=payload.content.strip(),
+        status=CommentStatus.VISIBLE,
+    )
+    entry.comment_count = entry.comments.filter(status=CommentStatus.VISIBLE).count()
+    entry.save(update_fields=["comment_count", "updated_at"])
+    return _comment_out(comment)
+
+
+def _comment_out(comment: Comment) -> dict:
+    user = comment.user
+    return {
+        "id": comment.id,
+        "entryId": comment.entry_id,
+        "author": comment.author_name or (user.display_name if user else "匿名用户"),
+        "role": (user.school or user.class_name) if user else "校外参与者",
+        "date": comment.created_at.date().isoformat(),
+        "content": comment.content,
+        "likes": comment.like_count,
+        "type": comment.type,
+    }
+
+
+# ---------- 点赞 / 收藏（切换式） ----------
+@router.post("/entries/{entry_id}/like", response=ToggleOut, auth=BearerAuth(), summary="点赞/取消点赞")
+def toggle_like(request, entry_id: int):
+    return _toggle_marker(request.auth, entry_id, Like)
+
+
+@router.post("/entries/{entry_id}/favorite", response=ToggleOut, auth=BearerAuth(), summary="收藏/取消收藏")
+def toggle_favorite(request, entry_id: int):
+    return _toggle_marker(request.auth, entry_id, Favorite)
+
+
+def _toggle_marker(user: User, entry_id: int, model) -> dict:
+    entry = _get_visible_entry(entry_id)
+    existing = model.objects.filter(user=user, entry=entry).first()
+    if existing:
+        existing.delete()
+        active = False
+    else:
+        model.objects.create(user=user, entry=entry)
+        active = True
+    if model is Like:
+        entry.like_count = entry.likes.count()
+        entry.save(update_fields=["like_count", "updated_at"])
+        count = entry.like_count
+    else:
+        entry.favorite_count = entry.favorites.count()
+        entry.save(update_fields=["favorite_count", "updated_at"])
+        count = entry.favorite_count
+    return {"active": active, "count": count}
+
+
+# ---------- 策展评语 ----------
+@router.get("/entries/{entry_id}/review", response=CurationReviewOut, summary="教师策展评语")
+def entry_review(request, entry_id: int):
+    _get_visible_entry(entry_id)
+    review = (
+        CurationReview.objects.filter(entry_id=entry_id, is_published=True)
+        .select_related("teacher")
+        .order_by("-created_at")
+        .first()
+    )
+    if review is None:
+        raise not_found("该条目暂无策展评语", "review_not_found")
+    teacher = review.teacher
+    return {
+        "id": review.id,
+        "teacherName": review.teacher_name or (teacher.display_name if teacher else "指导教师"),
+        "school": teacher.school if teacher and teacher.school else "齐鲁文化职业学院",
+        "date": review.created_at.date().isoformat(),
+        "content": review.content,
+    }
+
+
+# ---------- 学生投稿 ----------
+@router.post("/entries", response=EntryCreateOut, auth=BearerAuth(), summary="学生/教师投稿（落 pending 待审）")
+def create_entry(request, payload: EntryCreateIn):
+    category = Category.objects.filter(key=payload.categoryKey, is_active=True).first()
+    if category is None:
+        raise ApiError(422, f"未知分类：{payload.categoryKey}", "unknown_category")
+    region = Region.objects.filter(adcode=payload.adcode).first()
+    if region is None:
+        raise ApiError(422, f"未知行政区代码：{payload.adcode}", "unknown_region")
+    user: User = request.auth
+    if user.role not in ("student", "teacher", "admin"):
+        raise forbidden("当前角色不能投稿", "forbidden_role")
+
+    entry = Entry.objects.create(
+        title=payload.title.strip(),
+        category=category,
+        region=region,
+        region_name=payload.regionName,
+        location_lng=region.center_lng,
+        location_lat=region.center_lat,
+        geo_precision="city",
+        summary=payload.summary.strip(),
+        content=payload.content.strip(),
+        status=EntryStatus.PENDING,
+        author=user,
+        author_name=user.display_name or user.username,
+        school=user.school,
+        class_name=user.class_name,
+        source_doc=payload.sourceDoc or "前端投稿",
+        source_course="",
+    )
+    for name in payload.tags[:10]:
+        name = name.strip()
+        if not name:
+            continue
+        tag, _ = Tag.objects.get_or_create(name=name)
+        EntryTag.objects.get_or_create(entry=entry, tag=tag)
+
+    ReviewTask.objects.create(
+        target_type=ReviewTargetType.ENTRY,
+        target_id=entry.id,
+        submitted_by=user,
+        reason=payload.reason or "",
+    )
+    return {"id": entry.id, "status": entry.status, "createdAt": iso(entry.created_at)}
+
+
+# ---------- 续写认领 ----------
+@router.get("/claims", response=list[ClaimOut], auth=BearerAuth(), summary="认领列表（教师看全部，学生看自己）")
+def list_claims(request):
+    user: User = request.auth
+    qs = Claim.objects.select_related("entry", "claimant").order_by("-created_at")
+    if user.role == "student":
+        qs = qs.filter(claimant=user)
+    return [_claim_out(c) for c in qs]
+
+
+@router.post("/entries/{entry_id}/claims", response=ClaimOut, auth=BearerAuth(), summary="学生认领开放续写条目")
+def create_claim(request, entry_id: int, payload: ClaimCreateIn):
+    entry = _get_visible_entry(entry_id)
+    user: User = request.auth
+    if user.role != "student":
+        raise forbidden("仅学生身份可认领续写", "forbidden_role")
+    duplicate = Claim.objects.filter(
+        entry=entry, claimant=user, status__in=(ClaimStatus.PENDING, ClaimStatus.APPROVED)
+    ).exists()
+    if duplicate:
+        raise conflict("你已认领该条目，请勿重复申请", "claim_duplicate")
+
+    claim = Claim.objects.create(
+        entry=entry,
+        claimant=user,
+        claimant_name=user.display_name or user.username,
+        reason=payload.reason.strip(),
+        status=ClaimStatus.PENDING,
+    )
+    ClaimParticipant.objects.create(claim=claim, user=user, role="leader")
+    return _claim_out(claim)
+
+
+def _claim_out(claim: Claim) -> dict:
+    return {
+        "id": claim.id,
+        "entryId": claim.entry_id,
+        "entryTitle": claim.entry.title,
+        "claimantName": claim.claimant_name,
+        "reason": claim.reason,
+        "status": claim.status,
+        "createdAt": iso(claim.created_at),
+    }
+
+
+# 供 stats/works 等模块复用的可见条目计数
+def visible_entry_count() -> int:
+    return Entry.objects.filter(status__in=VISIBLE_STATUSES, deleted_at__isnull=True).count()

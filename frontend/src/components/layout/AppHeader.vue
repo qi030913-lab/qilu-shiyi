@@ -67,8 +67,8 @@ function go(path: string) {
             </svg>
           </button>
         </div>
-        <InkButton variant="ghost" size="sm" class="header-actions__login">登录</InkButton>
-        <InkButton size="sm" class="header-actions__register">注册</InkButton>
+        <InkButton variant="ghost" size="sm" class="header-actions__login" @click="go('/login')">登录</InkButton>
+        <InkButton size="sm" class="header-actions__register" @click="go('/register')">注册</InkButton>
 
         <!-- 移动端汉堡 -->
         <button
