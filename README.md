@@ -1,6 +1,6 @@
 # 齐鲁拾遗 · 齐鲁乡土活态文化数字中枢
 
-"人工智能 + 在地化 + 共建式"的齐鲁文化条目共建平台。当前处于 **阶段 0：工程初始化**。
+"人工智能 + 在地化 + 共建式"的齐鲁文化条目共建平台。当前处于 **阶段 2 启动前：阶段 0/1 已验收**（设计系统、布局壳、mock 数据通道就绪）。
 
 - 原型：`步履中国参考页面/`（PC 6 屏 + 移动 7 屏）
 - 内容素材：`齐鲁拾遗/*.docx`（约 160 个结构化条目、121 个媒体文件）
@@ -34,16 +34,14 @@
 ## 环境准备
 
 1. **Node.js 20+**（已验证 Node 22.18 / npm 10.9）
-2. **Docker Desktop**（本机尚未安装，需手动）：
-   - Windows 11 下载安装 Docker Desktop，安装时勾选 **WSL 2** 后端；
-   - 启动后在终端执行 `docker compose version` 确认可用。
+2. **Docker Desktop（已安装）**：WSL 2 后端，`docker compose version` 可用；三容器均配置 `restart: unless-stopped`
    - 宿主 Python 为 3.14，不直接跑后端；Django 统一在容器内的 Python 3.12 运行。
-3. 复制环境变量：`cp .env.example .env`（开发默认值可直接用）
+3. 复制环境变量：`cp .env.example .env`（开发默认值可直接用；`.env` 不入库）
 
 ## 启动步骤
 
 ```bash
-# 1. 基础设施 + 后端（MySQL / Redis / MinIO / Django runserver）
+# 1. 基础设施 + 后端（MySQL / Redis / Django runserver）
 cd deploy
 docker compose -f docker-compose.dev.yml up -d --build
 
@@ -54,8 +52,10 @@ curl http://localhost:8010/api/v1/health     # => {"status":"ok",...}
 # 3. 前端（另开终端，宿主 Node）
 cd ../frontend
 npm install
-npm run dev                                  # http://localhost:5173
+npm run dev                                  # http://localhost:5173（被占用时 Vite 自动顺延，实测为 5174）
 ```
+
+前端验收页：`/styleguide`（设计 token、全部 Ink 组件、mock 数据通道检测）；首页已接通 mock 条目数据。
 
 ### 端口映射（本机 3306/6379/8000 已被占用，容器整体偏移）
 
@@ -82,14 +82,15 @@ python scripts/fetch_geo.py --districts    # 再加区县级（体积较大，�
 
 - 前端 mock 开关：`frontend/.env.development` 中 `VITE_USE_MOCK=true`；阶段 5 联调时切 `false`
 - 后端设置分环境：`config.settings.dev` / `config.settings.prod`
-- MySQL ngram 分词参数在 `deploy/my.cnf`（token_size=2），全文索引由阶段 4 的 RunSQL migration 创建
+- MySQL ngram 分词参数（token_size=2）写在 compose 的 mysql `command:` 中；Windows 挂载 my.cnf 会因 777 权限被 mysqld 忽略，`deploy/my.cnf` 仅作参考留档；全文索引由阶段 4 的 RunSQL migration 创建
+- 前端分层：`src/api`（axios + mock/real 统一 client）→ `src/mocks`（路由式 mock 处理器 + 演示数据集）→ `src/stores`（Pinia：auth/entry/map/ai/common）→ 视图；切真实接口只需改 `VITE_USE_MOCK`
 - AI 一期为 mock；`.env` 中填入 OpenAI 兼容网关的 `LLM_BASE_URL / LLM_API_KEY` 后切真实模型，业务代码不变
 - 坐标统一 WGS-84 入库，二期接 GCJ-02 真实地图时在前端 `utils/coord.ts` 转换
 
 ## 阶段进度
 
 - [x] 阶段 0 脚手架与容器联调验收（MySQL/Redis/backend 三容器健康，API 200，迁移成功）
-- [ ] 阶段 1 国风设计系统
-- [ ] 阶段 2 水墨地图 InkMap 攻坚（最高风险）
+- [x] 阶段 1 国风设计系统（token/12 Ink 组件/布局壳/5 store/mock 双适配器，`npm run build` strict 全绿）
+- [x] 阶段 2 水墨地图 InkMap 攻坚（16 市 GeoJSON、五级视觉、省→市→区三级下钻、Vitest 22 例全绿；走查清单见 `docs/walkthrough-phase2-map.md`，待人工视觉验收）
 - [ ] 阶段 3 前台高保真 Demo（M1）
 - [ ] 阶段 4–7 数据层 / API / 工作台 / 测试验收（M2）

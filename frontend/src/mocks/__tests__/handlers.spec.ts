@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { mockRequest } from '@/mocks'
+import type { EntryDetail, PageResult, EntrySummary } from '@/types'
+
+describe('mock 数据通道', () => {
+  it('health 返回服务信息', async () => {
+    const health = await mockRequest<{ status: string; service: string }>('/health')
+    expect(health.status).toBe('ok')
+    expect(health.service).toContain('mock')
+  })
+
+  it('条目分页：默认 9 条且 total 为全量', async () => {
+    const page = await mockRequest<PageResult<EntrySummary>>('/entries?page=1&pageSize=9')
+    expect(page.items).toHaveLength(9)
+    expect(page.total).toBeGreaterThanOrEqual(14)
+  })
+
+  it('条目过滤：分类 + 市级 adcode 前缀匹配', async () => {
+    const page = await mockRequest<PageResult<EntrySummary>>(
+      '/entries?categoryKey=craft&adcode=370700&pageSize=20',
+    )
+    expect(page.items.length).toBeGreaterThan(0)
+    expect(page.items.every((e) => e.categoryKey === 'craft')).toBe(true)
+    expect(page.items.every((e) => String(e.adcode).startsWith('3707'))).toBe(true)
+  })
+
+  it('关键词命中标题/标签/地区', async () => {
+    const page = await mockRequest<PageResult<EntrySummary>>('/entries?keyword=风筝&pageSize=20')
+    expect(page.items.some((e) => e.title === '潍坊风筝')).toBe(true)
+  })
+
+  it('热度排序：viewCount 降序', async () => {
+    const page = await mockRequest<PageResult<EntrySummary>>('/entries?order=hot&pageSize=5')
+    const counts = page.items.map((e) => e.viewCount)
+    expect([...counts].sort((a, b) => b - a)).toEqual(counts)
+  })
+
+  it('详情 404 走结构化错误', async () => {
+    await expect(mockRequest('/entries/9999')).rejects.toMatchObject({ status: 404, code: 'entry_not_found' })
+  })
+
+  it('地区密度统计按市聚合', async () => {
+    const stats = await mockRequest<{ adcode: number; entryCount: number }[]>('/regions/stats')
+    const weifang = stats.find((s) => s.adcode === 370700)
+    expect(weifang?.entryCount).toBeGreaterThanOrEqual(2)
+    expect(stats).toHaveLength(16)
+  })
+
+  it('区县级统计：潍坊只返回寒亭区且去掉市名前缀', async () => {
+    const stats = await mockRequest<{ name: string; entryCount: number }[]>('/regions/370700/stats')
+    expect(stats.some((s) => s.name === '寒亭区')).toBe(true)
+    expect(stats.every((s) => !s.name.startsWith('潍坊市'))).toBe(true)
+  })
+
+  it('AI 回复带条目引用卡', async () => {
+    const resp = await mockRequest<{ message: { citations: { entryId: number }[] } }>('/ai/conversations/messages', {
+      method: 'POST',
+      body: { content: '风筝' },
+    })
+    expect(resp.message.citations.length).toBeGreaterThan(0)
+  })
+
+  it('未注册路由抛 mock_route_missing', async () => {
+    await expect(mockRequest('/nope')).rejects.toMatchObject({ code: 'mock_route_missing' })
+  })
+
+  it('全部条目详情可按摘要 id 取到', async () => {
+    const page = await mockRequest<PageResult<EntrySummary>>('/entries?pageSize=20')
+    for (const summary of page.items) {
+      const detail = await mockRequest<EntryDetail>(`/entries/${summary.id}`)
+      expect(detail.id).toBe(summary.id)
+      expect(detail.content.length).toBeGreaterThan(20)
+    }
+  })
+})

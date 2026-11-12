@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { chartSeries, colors, inkMapPalette } from '@/styles/tokens'
 import InkButton from '@/components/ink/InkButton.vue'
 import InkCard from '@/components/ink/InkCard.vue'
@@ -6,6 +7,44 @@ import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import InkTag from '@/components/ink/InkTag.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
 import SectionTitle from '@/components/ink/SectionTitle.vue'
+import InkInput from '@/components/ink/InkInput.vue'
+import InkModal from '@/components/ink/InkModal.vue'
+import InkTabs, { type TabItem } from '@/components/ink/InkTabs.vue'
+import LoadingBlock from '@/components/ink/LoadingBlock.vue'
+import FilterDrawer from '@/components/layout/FilterDrawer.vue'
+import { useCommonStore } from '@/stores/common'
+import { getHealth, getVersion } from '@/api/common'
+import { listEntries } from '@/api/entry'
+
+const common = useCommonStore()
+const modalOpen = ref(false)
+const drawerOpen = ref(false)
+const activeTab = ref('craft')
+const inputValue = ref('')
+const channelResult = ref('尚未检测')
+
+const demoTabs: TabItem[] = [
+  { key: 'food', label: '老家味道', badge: 4 },
+  { key: 'craft', label: '手工技艺' },
+  { key: 'opera', label: '戏曲曲艺', badge: 2 },
+  { key: 'legend', label: '信仰传说' },
+]
+
+async function testChannel(kind: 'health' | 'entries') {
+  try {
+    if (kind === 'health') {
+      const [health, version] = await Promise.all([getHealth(), getVersion()])
+      channelResult.value = `${health.service} / ${version.version} · ${health.time.slice(0, 19)}`
+    } else {
+      const page = await listEntries({ page: 1, pageSize: 3 })
+      channelResult.value = `条目接口：共 ${page.total} 条，本页 ${page.items.length} 条 → ${page.items.map((i) => i.title).join('、')}`
+    }
+    common.showToast('mock 数据通道正常', 'success')
+  } catch (err) {
+    channelResult.value = `请求失败：${(err as Error).message}`
+    common.showToast('数据通道异常', 'error')
+  }
+}
 
 // 色阶分组（与 tokens.ts 同源）
 const groups = [
@@ -139,6 +178,70 @@ const typeSamples = [
         </InkCard>
       </div>
     </section>
+
+    <!-- 表单输入 -->
+    <section class="block">
+      <h2 class="section-title">输入框 InkInput</h2>
+      <div class="form-demo">
+        <InkInput v-model="inputValue" placeholder="默认输入框，回车触发" style="max-width: 320px" @enter="common.showToast(`回车提交：${inputValue || '空'}`, 'info')" />
+        <InkInput type="search" placeholder="搜索样式" style="max-width: 320px" />
+        <InkInput placeholder="错误态" error="该名称已被占用" style="max-width: 320px" />
+        <InkInput type="textarea" placeholder="多行文本：写下你的田野调查笔记…" />
+      </div>
+    </section>
+
+    <!-- 标签页 / 弹层 / 抽屉 -->
+    <section class="block">
+      <h2 class="section-title">标签页 · 弹层 · 抽屉 · 加载态</h2>
+      <InkTabs v-model="activeTab" :tabs="demoTabs" style="margin-bottom: 16px" />
+      <div class="component-row">
+        <InkButton @click="modalOpen = true">打开水墨弹层</InkButton>
+        <InkButton variant="jade" @click="drawerOpen = true">打开筛选抽屉</InkButton>
+        <InkButton variant="cinnabar" @click="common.showToast('朱砂提示示例', 'error')">错误 Toast</InkButton>
+        <InkButton variant="outline" @click="common.showToast('普通提示示例', 'info')">普通 Toast</InkButton>
+      </div>
+      <div class="component-row">
+        <LoadingBlock text="区域加载中…" />
+      </div>
+    </section>
+
+    <!-- 数据通道验收 -->
+    <section class="block">
+      <h2 class="section-title">数据通道（VITE_USE_MOCK 开关）</h2>
+      <InkCard>
+        <p class="text-muted" style="margin-bottom: 12px">
+          当前模式：<strong>{{ channelResult }}</strong>
+        </p>
+        <div class="component-row">
+          <InkButton variant="jade" @click="testChannel('health')">检测 /health</InkButton>
+          <InkButton @click="testChannel('entries')">检测 /entries 分页</InkButton>
+        </div>
+      </InkCard>
+    </section>
+
+    <InkModal v-model="modalOpen" title="水墨弹层示例" width="480px">
+      <p class="song-text" style="line-height: 2">
+        弹层采用 Teleport 挂载与宣纸底色，配合墨色柔影。此处可承载条目引用、投稿确认等交互。
+      </p>
+      <template #footer>
+        <InkButton variant="ghost" @click="modalOpen = false">取消</InkButton>
+        <InkButton @click="modalOpen = false; common.showToast('已确认', 'success')">确认</InkButton>
+      </template>
+    </InkModal>
+
+    <FilterDrawer v-model="drawerOpen" title="筛选条目" @reset="common.showToast('筛选已重置', 'info')" @apply="common.showToast('筛选已应用', 'success')">
+      <h4 class="drawer-group">文化分类</h4>
+      <div class="drawer-tags">
+        <InkTag v-for="t in demoTabs" :key="t.key" :type="activeTab === t.key ? 'primary' : 'neutral'">{{ t.label }}</InkTag>
+      </div>
+      <h4 class="drawer-group">所在地区</h4>
+      <div class="drawer-tags">
+        <InkTag type="neutral">济南市</InkTag>
+        <InkTag type="neutral">青岛市</InkTag>
+        <InkTag type="neutral">潍坊市</InkTag>
+        <InkTag type="neutral">济宁市</InkTag>
+      </div>
+    </FilterDrawer>
   </main>
 </template>
 
@@ -262,6 +365,28 @@ const typeSamples = [
   flex-direction: column;
   gap: $sp-3;
   margin-top: $sp-2;
+}
+
+.form-demo {
+  display: flex;
+  flex-direction: column;
+  gap: $sp-4;
+  margin-top: $sp-4;
+}
+
+.drawer-group {
+  font-size: $fs-md;
+  color: $color-ink-800;
+  margin-bottom: $sp-3;
+  &:not(:first-child) {
+    margin-top: $sp-6;
+  }
+}
+
+.drawer-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $sp-2;
 }
 
 .tag {
