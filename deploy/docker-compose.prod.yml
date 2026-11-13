@@ -1,0 +1,142 @@
+# 齐鲁拾遗生产栈（本机一键起）：mysql + redis + backend(gunicorn) + worker(celery) + frontend(nginx)
+# 用法（在 deploy/ 目录）：
+#   docker compose -f docker-compose.prod.yml up -d --build
+#   访问 http://localhost:8080
+#
+# 与 dev 栈完全隔离，互不影响：
+#   - 独立 project/容器名/卷/数据库（qilu_shiyi_prod）
+#   - MySQL/Redis 不发布宿主端口，仅 compose 内网可达
+#   - 唯一宿主入口：frontend 8080 -> 容器 80，不触碰 dev 的 3307/6380/8010
+name: qilu-shiyi-prod
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: qilu-prod-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: qilu_shiyi_prod
+      TZ: Asia/Shanghai
+    # 同 dev：命令行参数替代 my.cnf 挂载（Windows 挂载文件权限 777 会被忽略）
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --ngram_token_size=2
+      - --default-time-zone=+08:00
+      - --max_allowed_packet=64M
+    volumes:
+      - prod_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    container_name: qilu-prod-redis
+    restart: unless-stopped
+    # 不发布宿主端口，仅 compose 内网可达
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile.prod
+    image: qilu-prod-backend:latest
+    container_name: qilu-prod-backend
+    restart: unless-stopped
+    working_dir: /app
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      MYSQL_DATABASE: qilu_shiyi_prod
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_BACKEND: local
+      GEO_DATA_DIR: /srv/geo
+      SOURCE_DOC_DIR: /srv/source_docs
+      IMPORT_REPORT_DIR: /app/media/import_reports
+      GUNICORN_WORKERS: "3"
+    volumes:
+      - prod_media:/app/media
+      - prod_static:/app/staticfiles
+      - ../geo:/srv/geo:ro
+      - ../齐鲁拾遗:/srv/source_docs:ro
+    expose:
+      - "8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/v1/health').status==200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  worker:
+    image: qilu-prod-backend:latest
+    container_name: qilu-prod-worker
+    restart: unless-stopped
+    working_dir: /app
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      MYSQL_DATABASE: qilu_shiyi_prod
+      REDIS_URL: redis://redis:6379/0
+      STORAGE_BACKEND: local
+      CELERY_CONCURRENCY: "2"
+    # 等 backend 健康即代表 migrate 已完成，worker 再起不会打到旧表结构
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["celery-worker"]
+    volumes:
+      - prod_media:/app/media
+      - ../geo:/srv/geo:ro
+      - ../齐鲁拾遗:/srv/source_docs:ro
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        # 本机网络无法直连 Docker Hub，默认走已验证的 1ms.run 镜像源；
+        # 公网环境可用 --build-arg 或 compose override 覆盖回官方镜像
+        NODE_IMAGE: ${NODE_IMAGE:-docker.1ms.run/library/node:22-alpine}
+        NGINX_IMAGE: ${NGINX_IMAGE:-docker.1ms.run/library/nginx:alpine}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    image: qilu-prod-frontend:latest
+    container_name: qilu-prod-frontend
+    restart: unless-stopped
+    ports:
+      # 唯一宿主入口：8080 -> 容器 80（避让宿主 80/8010）
+      - "8080:80"
+    volumes:
+      # nginx 只读挂载后端产出的媒体与静态资源
+      - prod_media:/usr/share/nginx/media:ro
+      - prod_static:/usr/share/nginx/static:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  prod_mysql_data:
+  prod_media:
+  prod_static:

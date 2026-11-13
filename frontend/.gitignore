@@ -12,6 +12,14 @@ dist
 dist-ssr
 *.local
 
+# Playwright 运行产物（浏览器本体装在用户目录，不进项目）
+test-results
+playwright-report
+blob-report
+
+# Lighthouse 采样产物（阶段 7 验收证据，本机生成不入库）
+lighthouse-report
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

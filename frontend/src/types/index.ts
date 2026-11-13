@@ -57,6 +57,8 @@ export interface EntryDetail extends EntrySummary {
   className?: string
   mediaList: EntryMedia[]
   relatedIds: number[]
+  /** 是否存在已发布教师策展评语；为 false 时不请求 /review，避免 404 控制台噪音 */
+  hasReview?: boolean
 }
 
 export interface EntryMedia {
@@ -164,6 +166,194 @@ export interface AiCapability {
   title: string
   desc: string
   icon: string
+}
+
+// ---------- AI 会话持久化（阶段 6，对齐 ai Ninja schema） ----------
+export interface AiMessageResult {
+  message: AiMessage
+  // 匿名提问为 null；登录用户首问后服务端落库的会话 id，续写时回传
+  conversationId: number | null
+  // mock = 本地关键词应答；llm = OpenAI 兼容真实模型（二期切 env）
+  mode: 'mock' | 'llm' | string
+}
+
+export interface AiConversation {
+  id: number
+  title: string
+  messageCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AiConversationDetail extends AiConversation {
+  messages: AiMessage[]
+}
+
+// ---------- 个人中心与通知（阶段 6，对齐 accounts Ninja schema） ----------
+export type NotificationCategory = 'review' | 'claim' | 'comment' | 'system'
+
+export interface NotificationItem {
+  id: number
+  category: NotificationCategory | string
+  title: string
+  content: string
+  link: string
+  isRead: boolean
+  createdAt: string
+}
+
+export type MyCommentStatus = 'pending' | 'visible' | 'hidden' | string
+
+export interface MyComment {
+  id: number
+  entryId: number
+  entryTitle: string
+  type: string
+  content: string
+  status: MyCommentStatus
+  createdAt: string
+}
+
+export interface MeStats {
+  favorites: number
+  submissions: number
+  works: number
+  comments: number
+  claims: number
+  unreadNotifications: number
+}
+
+// ---------- 教师工作台（阶段 6，对齐 workspace Ninja schema） ----------
+export interface DashboardSummary {
+  pendingReviews: number
+  pendingClaims: number
+  pendingComments: number
+  students: number
+  classes: number
+  visibleEntries: number
+  visibleWorks: number
+}
+
+export type ReviewTargetType = 'entry' | 'work'
+export type ReviewTaskStatus = 'pending' | 'approved' | 'rejected' | 'changes_requested'
+
+export interface ReviewTask {
+  id: number
+  targetType: ReviewTargetType | string
+  targetId: number
+  targetTitle: string
+  targetSummary: string
+  targetStatus: string
+  submittedByName: string
+  reason: string
+  status: ReviewTaskStatus | string
+  createdAt: string
+  handledAt: string | null
+}
+
+export interface ReviewLog {
+  id: number
+  action: string
+  comment: string
+  reviewerName: string
+  createdAt: string
+}
+
+export interface ReviewTaskDetail extends ReviewTask {
+  logs: ReviewLog[]
+}
+
+export interface BatchResult {
+  processed: number
+  skipped: number[]
+}
+
+export interface FeatureResult {
+  id: number
+  featured: boolean
+  status: string
+}
+
+export interface ClaimModeration {
+  id: number
+  entryId: number
+  entryTitle: string
+  claimantName: string
+  reason: string
+  status: string
+  createdAt: string
+  handledAt: string | null
+}
+
+export interface ModerationComment {
+  id: number
+  entryId: number
+  entryTitle: string
+  authorName: string
+  type: string
+  content: string
+  status: string
+  createdAt: string
+}
+
+// ---------- 教学看板 7 图 ----------
+export interface UsagePoint {
+  date: string
+  activeUsers: number
+  views: number
+  asks: number
+  searches: number
+}
+
+export interface WordTerm {
+  name: string
+  value: number
+}
+
+export interface DifficultTopic {
+  topic: string
+  heat: number
+}
+
+export interface ClassInfo {
+  id: number
+  name: string
+  school: string
+  teacherName: string
+  studentCount: number
+}
+
+export interface StudentBrief {
+  id: number
+  username: string
+  displayName: string
+  className: string
+  eventCount: number
+  workCount: number
+}
+
+export type WatchLevel = 'info' | 'warning' | 'danger'
+
+export interface WatchlistItem {
+  id: number
+  studentId: number
+  studentName: string
+  className: string
+  level: WatchLevel | string
+  reason: string
+  isResolved: boolean
+  createdAt: string
+}
+
+export interface LearningProfile {
+  studentId: number
+  studentName: string
+  source: 'snapshot' | 'events' | string
+  viewRatio: number
+  askRatio: number
+  submitRatio: number
+  interactRatio: number
+  totalEvents: number
 }
 
 export interface ApiError {

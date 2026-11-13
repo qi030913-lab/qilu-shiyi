@@ -27,12 +27,15 @@ from apps.common.choices import (
     CommentType,
     EntryStatus,
     ExhibitionStatus,
+    ReviewTargetType,
+    ReviewTaskStatus,
     WatchLevel,
     WorkType,
 )
 from apps.curation.models import CurationReview
 from apps.entries.models import Entry
 from apps.interaction.models import Comment, Favorite, Like
+from apps.reviews.models import ReviewLog, ReviewTask
 from apps.stats.models import ActivitySnapshot, LearningEvent, StudentWatchlist
 from apps.works.models import Exhibition, ExhibitionItem, Work
 
@@ -100,7 +103,7 @@ class Command(BaseCommand):
 
         teachers = self._create_users_and_classes()
         students = list(User.objects.filter(role="student", is_synthetic=True).order_by("username"))
-        works = self._create_works(students)
+        works = self._create_works(teachers, students)
         self._create_exhibitions(teachers, works)
         touched_entries = self._create_interactions(teachers, students)
         self._recompute_entry_counters(touched_entries)
@@ -125,6 +128,8 @@ class Command(BaseCommand):
         Like.objects.filter(user__is_synthetic=True).delete()
         ExhibitionItem.objects.filter(exhibition__title__startswith=EXHIBITION_PREFIX).delete()
         Exhibition.objects.filter(title__startswith=EXHIBITION_PREFIX).delete()
+        # 作品审核单随合成作品一并清退（ReviewLog 由外键级联删除）
+        ReviewTask.objects.filter(submitted_by__is_synthetic=True).delete()
         Work.objects.filter(is_synthetic=True).delete()
         Class.objects.filter(is_synthetic=True).delete()  # 级联 ClassStudent
         User.objects.filter(is_synthetic=True).delete()
@@ -158,7 +163,7 @@ class Command(BaseCommand):
         return teachers
 
     # ---------- 作品 ----------
-    def _create_works(self, students: list[User]) -> list[Work]:
+    def _create_works(self, teachers: list[User], students: list[User]) -> list[Work]:
         entries = list(Entry.objects.filter(status=EntryStatus.PUBLISHED).order_by("?")[:WORK_NUM])
         works: list[Work] = []
         for i, entry in enumerate(entries):
@@ -185,6 +190,31 @@ class Command(BaseCommand):
                 is_synthetic=True,
             )
             works.append(work)
+            # 待审/被驳回作品同步建审核单，让教师工作台队列开箱即有 work 类型任务
+            if status == EntryStatus.PENDING:
+                ReviewTask.objects.create(
+                    target_type=ReviewTargetType.WORK,
+                    target_id=work.id,
+                    submitted_by=student,
+                    reason=f"《{COURSE}》实践周作品投稿",
+                )
+            elif status == EntryStatus.REJECTED:
+                teacher = teachers[i % len(teachers)]
+                task = ReviewTask.objects.create(
+                    target_type=ReviewTargetType.WORK,
+                    target_id=work.id,
+                    submitted_by=student,
+                    assigned_to=teacher,
+                    status=ReviewTaskStatus.REJECTED,
+                    handled_at=timezone.now(),
+                    reason=f"《{COURSE}》实践周作品投稿",
+                )
+                ReviewLog.objects.create(
+                    task=task,
+                    reviewer=teacher,
+                    action="reject",
+                    comment="演示数据：素材规范度不足，建议补充田野出处与授权说明后重新提交。",
+                )
         return works
 
     # ---------- 展览 ----------
@@ -324,7 +354,10 @@ class Command(BaseCommand):
                 "quality_distribution": {"excellent": RNG.randint(20, 32), "good": RNG.randint(35, 48),
                                          "pass": RNG.randint(18, 28), "needs_work": RNG.randint(4, 10)},
                 "asks_top_terms": RNG.sample(QUESTION_TERMS, 8),
-                "top_difficult": DIFFICULT_TOPICS,
+                # 难点热度每日小幅波动，端点取最近快照呈现 TOP5 柱图
+                "top_difficult": [
+                    {"topic": topic, "heat": RNG.randint(18, 56)} for topic in DIFFICULT_TOPICS
+                ],
             }
             ActivitySnapshot.objects.update_or_create(
                 scope="platform", ref_id=0, stat_date=day, defaults={"metrics": metrics}

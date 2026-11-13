@@ -5,9 +5,11 @@
 令牌载荷：sub=用户 id、username、role、iat、exp。
 
 权限类（在路由上按 auth= 选用）：
-- OptionalBearer：匿名可访问，带令牌则填充 request.auth
 - BearerAuth：必须登录，缺失/失效 401
 - TeacherAuth / AdminAuth：角色不足 403
+- 匿名可访问、登录则识别身份的端点：不要挂 auth（Ninja 对回调返回 None
+  一律按 AuthenticationError→401 处理，OptionalBearer 无法绕过），
+  改在视图内调用 get_optional_user(request)
 """
 
 from __future__ import annotations
@@ -75,7 +77,12 @@ def decode_token(token: str) -> dict:
 
 
 class OptionalBearer(HttpBearer):
-    """匿名通过（request.auth=None）；带合法令牌时 request.auth 为 User。"""
+    """令牌解析基类：仅负责"给 token 就换 User"，不直接挂到路由上。
+
+    Ninja 的 Operation._run_authentication 会把所有回调的 None 结果统一视为
+    未认证并抛 AuthenticationError（401），所以本类无法表达"匿名放行"。
+    需要匿名可访问的端点请用 get_optional_user()；本类作为 BearerAuth 的父类保留。
+    """
 
     def authenticate(self, request, token: str) -> User | None:
         payload = decode_token(token)
@@ -83,6 +90,26 @@ class OptionalBearer(HttpBearer):
         if user is None:
             raise unauthorized("账号不存在或已停用", "user_inactive")
         return user
+
+
+def get_optional_user(request) -> User | None:
+    """视图内可选登录解析：无 Authorization 头返回 None（匿名）；
+
+    带 Bearer 令牌则校验并返回 User，令牌非法时照常抛 401 ApiError，
+    避免坏令牌被静默当成匿名流量。
+    """
+    auth_value = request.headers.get("Authorization")
+    if not auth_value:
+        return None
+    parts = auth_value.split(" ")
+    if parts[0].lower() != "bearer":
+        return None
+    token = " ".join(parts[1:])
+    payload = decode_token(token)
+    user = User.objects.filter(id=payload.get("sub"), is_active=True).first()
+    if user is None:
+        raise unauthorized("账号不存在或已停用", "user_inactive")
+    return user
 
 
 class BearerAuth(OptionalBearer):

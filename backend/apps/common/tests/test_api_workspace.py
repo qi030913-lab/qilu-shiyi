@@ -1,0 +1,268 @@
+"""教师工作台：角色矩阵 + 审核闭环（投稿→通过/驳回/退回/批量/精选）+ 认领与评论审核。"""
+
+import pytest
+
+from apps.accounts.models import Notification
+from apps.common.choices import ClaimStatus, CommentStatus, EntryStatus
+from apps.entries.models import Claim, Entry
+from apps.interaction.models import Comment
+from apps.reviews.models import ReviewLog, ReviewTask
+from apps.works.models import Work
+
+pytestmark = pytest.mark.django_db
+
+
+def auth(token: str) -> dict:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def submit_entry(client, token: str, title: str) -> int:
+    """学生投稿，返回新建条目 id。"""
+    region = Entry.objects.values_list("region_id", flat=True).first()
+    resp = client.post(
+        "/entries",
+        json={
+            "title": title,
+            "categoryKey": "legend",
+            "adcode": region,
+            "regionName": "测试地区",
+            "summary": "工作台测试摘要",
+            "content": "工作台测试正文",
+            "tags": ["闭环测试"],
+            "reason": "请老师审核",
+        },
+        headers=auth(token),
+    )
+    assert resp.status_code == 200
+    return resp.json()["id"]
+
+
+# ---------- 角色矩阵 ----------
+def test_workspace_requires_teacher(client, student_token, teacher_token):
+    assert client.get("/workspace/summary").status_code == 401
+    assert client.get("/workspace/summary", headers=auth(student_token)).status_code == 403
+    ok = client.get("/workspace/summary", headers=auth(teacher_token))
+    assert ok.status_code == 200
+    body = ok.json()
+    assert {"pendingReviews", "pendingClaims", "pendingComments", "students", "visibleEntries"} <= set(body)
+
+    # 写操作同样在路由级拦截
+    assert client.post("/workspace/review/batch-approve", json={"ids": []}).status_code == 401
+    assert (
+        client.post(
+            "/workspace/review/batch-approve", json={"ids": []}, headers=auth(student_token)
+        ).status_code
+        == 403
+    )
+
+
+# ---------- 审核队列 ----------
+def test_review_queue_filters_and_seed_work_tasks(client, teacher_token):
+    # seed_demo 为待审作品建了 work 类型审核单
+    resp = client.get("/workspace/review/tasks?targetType=work&status=pending", headers=auth(teacher_token))
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total"] >= 1
+    assert all(item["targetType"] == "work" and item["status"] == "pending" for item in body["items"])
+    task_id = body["items"][0]["id"]
+    detail = client.get(f"/workspace/review/tasks/{task_id}", headers=auth(teacher_token)).json()
+    assert detail["targetTitle"] and detail["submittedByName"]
+
+    assert client.get("/workspace/review/tasks/999999", headers=auth(teacher_token)).status_code == 404
+
+
+# ---------- 投稿→通过 闭环 ----------
+def test_entry_submission_approve_closure(client, student_token, teacher_token):
+    entry_id = submit_entry(client, student_token, "闭环测试-通过条目")
+    task = ReviewTask.objects.get(target_type="entry", target_id=entry_id)
+    assert task.status == "pending"
+
+    resp = client.post(
+        f"/workspace/review/tasks/{task.id}/approve",
+        json={"comment": "材料完整，同意发布"},
+        headers=auth(teacher_token),
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "approved" and body["handledAt"]
+    assert body["logs"][0]["action"] == "approve"
+
+    entry = Entry.objects.get(id=entry_id)
+    assert entry.status == EntryStatus.PUBLISHED
+    task.refresh_from_db()
+    assert task.status == "approved" and task.handled_at is not None
+    assert ReviewLog.objects.filter(task=task, action="approve").exists()
+    # 提交人收到站内通知
+    assert Notification.objects.filter(category="review", title__contains="已通过审核").exists()
+
+    # 重复处理 409
+    dup = client.post(
+        f"/workspace/review/tasks/{task.id}/approve", json={"comment": "再点一次"}, headers=auth(teacher_token)
+    )
+    assert dup.status_code == 409 and dup.json()["code"] == "review_already_handled"
+
+
+# ---------- 驳回闭环 ----------
+def test_entry_submission_reject_closure(client, student_token, teacher_token):
+    entry_id = submit_entry(client, student_token, "闭环测试-驳回条目")
+    task = ReviewTask.objects.get(target_type="entry", target_id=entry_id)
+
+    # 驳回必须填原因
+    no_reason = client.post(
+        f"/workspace/review/tasks/{task.id}/reject", json={"reason": "   "}, headers=auth(teacher_token)
+    )
+    assert no_reason.status_code == 422 and no_reason.json()["code"] == "reject_reason_required"
+
+    resp = client.post(
+        f"/workspace/review/tasks/{task.id}/reject",
+        json={"reason": "出处不清，需补田野材料"},
+        headers=auth(teacher_token),
+    )
+    assert resp.status_code == 200 and resp.json()["status"] == "rejected"
+    assert Entry.objects.get(id=entry_id).status == EntryStatus.REJECTED
+    assert Notification.objects.filter(category="review", title__contains="未通过审核").exists()
+
+
+# ---------- 退回修改：对象保持待审核 ----------
+def test_changes_requested_keeps_entry_pending(client, student_token, teacher_token):
+    entry_id = submit_entry(client, student_token, "闭环测试-退回修改")
+    task = ReviewTask.objects.get(target_type="entry", target_id=entry_id)
+
+    resp = client.post(
+        f"/workspace/review/tasks/{task.id}/changes",
+        json={"reason": "摘要需要补充方言注音"},
+        headers=auth(teacher_token),
+    )
+    assert resp.status_code == 200 and resp.json()["status"] == "changes_requested"
+    assert Entry.objects.get(id=entry_id).status == EntryStatus.PENDING
+    # 退回后仍可再次审核通过
+    again = client.post(
+        f"/workspace/review/tasks/{task.id}/approve", json={"comment": "修改到位"}, headers=auth(teacher_token)
+    )
+    assert again.status_code == 200 and again.json()["status"] == "approved"
+    assert Entry.objects.get(id=entry_id).status == EntryStatus.PUBLISHED
+
+
+# ---------- 批量通过 ----------
+def test_batch_approve_skips_handled_and_missing(client, student_token, teacher_token):
+    first = submit_entry(client, student_token, "批量测试-甲")
+    second = submit_entry(client, student_token, "批量测试-乙")
+    task_ids = list(
+        ReviewTask.objects.filter(target_type="entry", target_id__in=[first, second]).values_list("id", flat=True)
+    )
+
+    resp = client.post(
+        "/workspace/review/batch-approve",
+        json={"ids": [*task_ids, 999999], "comment": "批量通过"},
+        headers=auth(teacher_token),
+    )
+    assert resp.status_code == 200
+    assert resp.json()["processed"] == 2 and resp.json()["skipped"] == [999999]
+    assert Entry.objects.filter(id__in=[first, second], status=EntryStatus.PUBLISHED).count() == 2
+
+
+# ---------- 精选 ----------
+def test_feature_entry_and_work(client, teacher_token):
+    entry = Entry.objects.filter(status=EntryStatus.PUBLISHED, deleted_at__isnull=True).first()
+    on = client.post(f"/workspace/entries/{entry.id}/feature?featured=true", headers=auth(teacher_token))
+    assert on.status_code == 200 and on.json()["featured"] is True
+    entry.refresh_from_db()
+    assert entry.status == EntryStatus.FEATURED
+
+    off = client.post(f"/workspace/entries/{entry.id}/feature?featured=false", headers=auth(teacher_token))
+    assert off.status_code == 200 and off.json()["status"] == EntryStatus.PUBLISHED
+
+    # 待审核条目不可精选
+    pending = Entry.objects.filter(status=EntryStatus.PENDING).first()
+    if pending:
+        bad = client.post(f"/workspace/entries/{pending.id}/feature?featured=true", headers=auth(teacher_token))
+        assert bad.status_code == 409 and bad.json()["code"] == "entry_not_featureable"
+
+    work = Work.objects.filter(status=EntryStatus.PUBLISHED, deleted_at__isnull=True).first()
+    w_on = client.post(f"/workspace/works/{work.id}/feature?featured=true", headers=auth(teacher_token))
+    assert w_on.status_code == 200 and w_on.json()["featured"] is True
+    work.refresh_from_db()
+    assert work.featured is True and work.status == EntryStatus.FEATURED
+
+
+# ---------- 认领审批 ----------
+def test_claim_moderation_closure(client, student_token, teacher_token):
+    entry = Entry.objects.filter(status=EntryStatus.PUBLISHED).first()
+    created = client.post(
+        f"/entries/{entry.id}/claims",
+        json={"reason": "希望参与田野续写"},
+        headers=auth(student_token),
+    )
+    assert created.status_code == 200
+    claim_id = created.json()["id"]
+
+    listing = client.get("/workspace/claims?status=pending", headers=auth(teacher_token))
+    assert listing.status_code == 200
+    assert any(item["id"] == claim_id for item in listing.json())
+
+    ok = client.post(
+        f"/workspace/claims/{claim_id}/approve",
+        json={"comment": "同意，请按时提交续写"},
+        headers=auth(teacher_token),
+    )
+    assert ok.status_code == 200 and ok.json()["status"] == ClaimStatus.APPROVED and ok.json()["handledAt"]
+    claim = Claim.objects.get(id=claim_id)
+    assert claim.status == ClaimStatus.APPROVED and claim.handled_at is not None
+    assert Notification.objects.filter(category="claim", title__contains="通过").exists()
+
+    dup = client.post(
+        f"/workspace/claims/{claim_id}/approve", json={"comment": "x"}, headers=auth(teacher_token)
+    )
+    assert dup.status_code == 409 and dup.json()["code"] == "claim_already_handled"
+
+
+def test_claim_reject_requires_reason(client, student_token, teacher_token):
+    entry = Entry.objects.filter(status=EntryStatus.PUBLISHED).first()
+    claim_id = client.post(
+        f"/entries/{entry.id}/claims", json={"reason": "再认领一条"}, headers=auth(student_token)
+    ).json()["id"]
+
+    bad = client.post(
+        f"/workspace/claims/{claim_id}/reject", json={"reason": ""}, headers=auth(teacher_token)
+    )
+    assert bad.status_code == 422 and bad.json()["code"] == "reject_reason_required"
+
+    ok = client.post(
+        f"/workspace/claims/{claim_id}/reject",
+        json={"reason": "同一条目已有在途续写"},
+        headers=auth(teacher_token),
+    )
+    assert ok.status_code == 200 and ok.json()["status"] == ClaimStatus.REJECTED
+
+
+# ---------- 评论审核 ----------
+def test_comment_moderation_recounts(client, teacher_token):
+    pending_comment = Comment.objects.filter(status=CommentStatus.PENDING).select_related("entry").first()
+    assert pending_comment is not None  # seed_demo 约 10% 评论落待审
+    entry = pending_comment.entry
+    before = entry.comment_count
+
+    ok = client.post(
+        f"/workspace/comments/{pending_comment.id}/approve", headers=auth(teacher_token)
+    )
+    assert ok.status_code == 200 and ok.json()["status"] == CommentStatus.VISIBLE
+    entry.refresh_from_db()
+    assert entry.comment_count == before + 1
+
+    hidden = client.post(
+        f"/workspace/comments/{pending_comment.id}/hide",
+        json={"reason": "内容与条目无关"},
+        headers=auth(teacher_token),
+    )
+    assert hidden.status_code == 200 and hidden.json()["status"] == CommentStatus.HIDDEN
+    entry.refresh_from_db()
+    assert entry.comment_count == before
+    assert Notification.objects.filter(category="comment", title__contains="隐藏").exists()
+
+    # 重复隐藏 409
+    dup = client.post(
+        f"/workspace/comments/{pending_comment.id}/hide",
+        json={"reason": "再隐藏一次"},
+        headers=auth(teacher_token),
+    )
+    assert dup.status_code == 409 and dup.json()["code"] == "comment_status_redundant"

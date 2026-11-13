@@ -1,0 +1,71 @@
+// ================================================================
+// Element Plus 主题覆盖：仅在 .workspace-layout 作用域生效
+// 把 EP 的 CSS 变量对齐国风 token（墨青/青绿/朱砂/宣纸），
+// 前台水墨视图不挂载该 class，零样式污染
+// ================================================================
+
+.workspace-layout {
+  // 主色：墨青 primary-500，明暗梯度取 primary 色板
+  --el-color-primary: #2f6d96;
+  --el-color-primary-light-3: #7daac8;
+  --el-color-primary-light-5: #adcbdf;
+  --el-color-primary-light-7: #d6e5ef;
+  --el-color-primary-light-8: #eef4f8;
+  --el-color-primary-light-9: #f4f8fb;
+  --el-color-primary-dark-2: #1f557a;
+
+  --el-color-success: #358a7a;
+  --el-color-success-light-9: #edf7f4;
+  --el-color-warning: #d9932b;
+  --el-color-warning-light-9: #faf3e8;
+  --el-color-danger: #c8402f;
+  --el-color-danger-light-9: #fdf0ee;
+  --el-color-info: #4d88ae;
+  --el-color-info-light-9: #eef4f8;
+
+  // 文字：墨色层级
+  --el-text-color-primary: #1c2b33;
+  --el-text-color-regular: #40535d;
+  --el-text-color-secondary: #788991;
+  --el-text-color-placeholder: #9aabb2;
+
+  // 宣纸底 + 暖灰描边
+  --el-bg-color: #fffefb;
+  --el-bg-color-page: #f9f4e8;
+  --el-fill-color-light: #f9f4e8;
+  --el-fill-color-blank: #fffefb;
+  --el-border-color: #e9dfc6;
+  --el-border-color-light: #efe7d3;
+  --el-border-color-lighter: #f3ecd9;
+  --el-border-color-extra-light: #f7f1e2;
+
+  --el-font-family:
+    'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', 'Noto Sans SC', system-ui,
+    -apple-system, sans-serif;
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+  --el-box-shadow: 0 6px 18px rgba(28, 43, 51, 0.1);
+  --el-box-shadow-light: 0 2px 8px rgba(28, 43, 51, 0.08);
+
+  // 卡片与暖调纸面对齐
+  .el-card {
+    border-color: #e9dfc6;
+    border-radius: 14px;
+  }
+
+  .el-table {
+    --el-table-border-color: #efe7d3;
+    --el-table-header-bg-color: #f9f4e8;
+    --el-table-row-hover-bg-color: #f4f8fb;
+  }
+
+  .el-menu {
+    --el-menu-bg-color: transparent;
+    --el-menu-hover-bg-color: #eef4f8;
+    --el-menu-active-color: #1f557a;
+  }
+
+  .el-tag {
+    border-radius: 999px;
+  }
+}

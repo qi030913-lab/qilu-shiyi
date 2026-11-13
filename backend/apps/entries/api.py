@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 
 from django.db.models import F
@@ -85,6 +86,32 @@ def _ngram(qs, keyword: str):
     )
 
 
+# 子午圈/赤道方向每度的保守米数（取全局最小弧长并留 0.2% 余量），
+# 保证外接矩形恒为圆域超集：粗筛只可能多放、绝不可能漏点
+_METERS_PER_DEG_LAT = 110_320.0
+_METERS_PER_DEG_LNG = 111_100.0
+_ENVELOPE_MARGIN = 1.002
+
+
+def _envelope_wkt(lng: float, lat: float, radius: int) -> str:
+    """半径（米）外接矩形 WKT（SRID 4326，轴序 long-lat）。
+
+    MySQL 8.4 的 ST_Distance_Sphere 谓词无法使用 SPATIAL 索引（只作过滤），
+    而 MBRContains 可走空间索引；先用矩形粗筛把索引纳入优化器候选，
+    再由 ST_Distance_Sphere 做精确圆域过滤，两阶段结果集与纯圆域完全一致。
+    """
+    d_lat = radius / _METERS_PER_DEG_LAT * _ENVELOPE_MARGIN
+    d_lng = (
+        radius / (_METERS_PER_DEG_LNG * max(math.cos(math.radians(lat)), 1e-6)) * _ENVELOPE_MARGIN
+    )
+    lng_w, lng_e = max(-180.0, lng - d_lng), min(180.0, lng + d_lng)
+    lat_s, lat_n = max(-89.9, lat - d_lat), min(89.9, lat + d_lat)
+    return (
+        f"POLYGON(({lng_w:.6f} {lat_s:.6f},{lng_e:.6f} {lat_s:.6f},"
+        f"{lng_e:.6f} {lat_n:.6f},{lng_w:.6f} {lat_n:.6f},{lng_w:.6f} {lat_s:.6f}))"
+    )
+
+
 def _detail_out(entry: Entry) -> dict:
     base = EntrySummaryOut.from_entry(entry).dict()
     media_list = [
@@ -104,6 +131,9 @@ def _detail_out(entry: Entry) -> dict:
             "className": entry.class_name or None,
             "mediaList": media_list,
             "relatedIds": _related_ids(entry),
+            "hasReview": CurationReview.objects.filter(
+                entry=entry, is_published=True
+            ).exists(),
         }
     )
     return EntryDetailOut(**base)
@@ -164,17 +194,28 @@ def list_entries(
     return paginate(qs, page, pageSize, EntrySummaryOut.from_entry)
 
 
-@router.get("/entries/nearby", response=list[EntrySummaryOut], summary="附近条目（ST_Distance_Sphere）")
+@router.get(
+    "/entries/nearby",
+    response=list[EntrySummaryOut],
+    summary="附近条目（MBR 信封粗筛走 SPATIAL 索引 + ST_Distance_Sphere 精筛）",
+)
 def nearby_entries(request, lng: float, lat: float, radius: int = 50000, limit: int = 20):
     # 轴序约定见 geo 迁移 0002：查询点必须显式 axis-order=long-lat，否则 MySQL 8.4 报 3732
     point = "ST_GeomFromText(%s, 4326, 'axis-order=long-lat')"
     wkt = f"POINT({lng} {lat})"
+    box = "ST_GeomFromText(%s, 4326, 'axis-order=long-lat')"
+    box_wkt = _envelope_wkt(lng, lat, radius)
     qs = (
         _visible_queryset()
         .exclude(geo_precision=GeoPrecision.TOWN)  # 乡镇吸附点不进 nearby 推荐
         .extra(
-            where=[f"ST_Distance_Sphere(location_point, {point}) < %s"],
-            params=[wkt, radius],
+            where=[
+                # 矩形粗筛：MBR 谓词让 idx_entry_location_point 进入优化器候选
+                f"MBRContains({box}, location_point)",
+                # 精确圆域：信封为圆域超集，二次过滤后结果集与纯球面距离完全一致
+                f"ST_Distance_Sphere(location_point, {point}) < %s",
+            ],
+            params=[box_wkt, wkt, radius],
             select={"distance": f"ST_Distance_Sphere(location_point, {point})"},
             select_params=[wkt],
         )

@@ -92,5 +92,8 @@ python scripts/fetch_geo.py --districts    # 再加区县级（体积较大，�
 - [x] 阶段 0 脚手架与容器联调验收（MySQL/Redis/backend 三容器健康，API 200，迁移成功）
 - [x] 阶段 1 国风设计系统（token/12 Ink 组件/布局壳/5 store/mock 双适配器，`npm run build` strict 全绿）
 - [x] 阶段 2 水墨地图 InkMap 攻坚（16 市 GeoJSON、五级视觉、省→市→区三级下钻、Vitest 22 例全绿；走查清单见 `docs/walkthrough-phase2-map.md`，待人工视觉验收）
-- [ ] 阶段 3 前台高保真 Demo（M1）
-- [ ] 阶段 4–7 数据层 / API / 工作台 / 测试验收（M2）
+- [x] 阶段 3 前台高保真 Demo（M1：13 屏双视口无死链，走查见 `docs/walkthrough-phase3-m1.md`）
+- [x] 阶段 4 数据层、Admin 与 docx 导入（36 表、ngram FULLTEXT/SPATIAL 索引、166 真实条目零静默丢失；`docs/walkthrough-phase4.md`）
+- [x] 阶段 5 Ninja API 与前后端联调（JWT 角色矩阵、ngram 检索、空间 nearby；`docs/walkthrough-phase5.md`）
+- [x] 阶段 6 工作台/投稿/AI 后端（审核闭环、教学看板 7 图、AI mock 服务化；`docs/walkthrough-phase6.md`）
+- [x] 阶段 7 测试、容器化部署与 M2 验收（后端 80 pytest / 前端 78 vitest / E2E 39+1 双视口；prod 五服务栈仅露 8080；EXPLAIN 索引硬断言 + Lighthouse 六组采样；运维手册 `docs/ops-runbook.md`、验收走查 `docs/walkthrough-phase7.md`、一键演示 `scripts/demo_prod.sh`）

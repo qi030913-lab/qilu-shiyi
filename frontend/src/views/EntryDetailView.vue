@@ -96,18 +96,17 @@ const folkQuote = computed(() => {
 async function load(id: number) {
   loading.value = true
   try {
-    // 仅 8 条条目有教师策展评语，404 时回落 null，不能让整个详情页白屏
-    const [detail, relatedResp, commentResp, reviewResp, allPage] = await Promise.all([
+    // 无策展评语的条目不请求 /review（后端 hasReview 标记），避免必然 404 的控制台噪音
+    const [detail, relatedResp, commentResp, allPage] = await Promise.all([
       getEntry(id),
       getRelatedEntries(id),
       getEntryComments(id),
-      getEntryReview(id).catch(() => null),
       listEntries({ page: 1, pageSize: 200 }),
     ])
     entry.value = detail
     related.value = relatedResp
     comments.value = commentResp
-    review.value = reviewResp
+    review.value = detail.hasReview ? await getEntryReview(id).catch(() => null) : null
     pool.value = allPage.items.filter((e) => e.id !== id)
     const near = await listEntries({ adcode: detail.adcode, page: 1, pageSize: 6 })
     nearby.value = near.items.filter((e) => e.id !== id).slice(0, 5)
@@ -202,7 +201,8 @@ onMounted(() => load(Number(route.params.id)))
 </script>
 
 <template>
-  <LoadingBlock v-if="loading" text="正在展开条目长卷…" />
+  <!-- 72vh 骨架占位：贴近详情页真实内容高度，压低数据到达后的 CLS -->
+  <LoadingBlock v-if="loading" text="正在展开条目长卷…" min-height="72vh" />
   <div v-else-if="entry" class="detail">
     <!-- ============ 题头 Hero ============ -->
     <section class="detail-hero">

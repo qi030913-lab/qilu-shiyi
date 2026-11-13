@@ -46,3 +46,36 @@ class RegisterIn(Schema):
 class AuthResult(Schema):
     token: str
     user: UserOut
+
+
+class NotificationOut(Schema):
+    id: int
+    category: str
+    title: str
+    content: str
+    link: str
+    isRead: bool
+    createdAt: str
+
+
+class MyCommentOut(Schema):
+    id: int
+    entryId: int
+    entryTitle: str
+    type: str
+    content: str
+    status: str
+    createdAt: str
+
+
+class MeStatsOut(Schema):
+    favorites: int
+    submissions: int
+    works: int
+    comments: int
+    claims: int
+    unreadNotifications: int
+
+
+class ReadAllOut(Schema):
+    updated: int

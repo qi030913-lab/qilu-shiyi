@@ -73,6 +73,9 @@ class EntryDetailOut(EntrySummaryOut):
     className: str | None = None
     mediaList: list[EntryMediaOut]
     relatedIds: list[int]
+    # 是否存在已发布教师策展评语：前端据此决定是否请求 /review，
+    # 避免无评语条目必然触发 404 并在浏览器控制台留下网络错误
+    hasReview: bool = False
 
 
 class EntryCreateIn(Schema):

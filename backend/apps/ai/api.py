@@ -1,28 +1,31 @@
-"""AI 助手一期：后端关键词 mock（无真实 LLM 调用，无 Key）。
+"""AI 助手：会话持久化 + mock/LLM 双通道 + SSE 流式占位。
 
-阶段 6 在此替换为 OpenAI 兼容服务（LLM_BASE_URL/LLM_API_KEY 仅切环境变量），
-表结构 ai_conversations/ai_messages/ai_citations 已在阶段 4 建好；
-本阶段不持久化会话，应答引用卡全部指向真实条目。
+- 匿名可问答（视图内 get_optional_user 解析，路由不挂 auth），但不持久化，消息 id 返回 0
+- 登录用户首问自动建会话，后续问答携带 conversationId 续写，消息/引用全部落库
+- Accept: text/event-stream 或 ?stream=true 时返回 SSE 流（citations → delta* → done），
+  一期 mock 分片；query 开关为 EventSequence 等无法自定义请求头的客户端预留
+- 真实 LLM 仅由 LLM_BASE_URL + LLM_API_KEY 环境变量开启，代码路径已在 services 预留
 """
 
 from __future__ import annotations
 
-import re
+import json
 
+from django.db import transaction
+from django.http import StreamingHttpResponse
 from django.utils import timezone
 from ninja import Router
 
-from apps.ai.schemas import (
-    AiCapability,
-    AiCitation,
-    AiMessage,
-    AiMessageIn,
-    AiMessageResult,
-    SuggestedQuestion,
-)
-from apps.common.choices import EntryStatus
-from apps.entries.models import Entry
+from apps.ai import schemas as ai_schemas
+from apps.ai.models import AiCitation, AiConversation, AiMessage
+from apps.ai.services import get_responder, retrieve_citations
+from apps.common.api_errors import ApiError, not_found
+from apps.common.api_schemas import iso
+from apps.common.api_security import BearerAuth, get_optional_user
+from apps.stats.models import LearningEvent
 
+# 不设路由级 auth：Ninja 对 auth 回调返回 None 一律 401，无法表达匿名放行；
+# 问答端点在视图内用 get_optional_user 可选识别身份，会话管理端点单独挂 BearerAuth。
 router = Router(tags=["AI 助手"])
 
 SUGGESTED_QUESTIONS = [
@@ -59,52 +62,213 @@ CAPABILITIES = [
     {"key": "vision", "title": "跨模态以图搜图", "desc": "上传图片，发现相似的文化遗产（敬请期待）", "icon": "image"},
 ]
 
-CJK_RE = re.compile(r"[一-鿿]")
+CONV_TITLE_MAX = 24
 
 
-@router.get("/ai/suggestions", response=list[SuggestedQuestion], summary="推荐提问分组")
+# ---------- 输出组装 ----------
+def _citation_cards(entries) -> list[ai_schemas.AiCitation]:
+    return [ai_schemas.AiCitation(entryId=e.id, title=e.title, regionName=e.region_name) for e in entries]
+
+
+def _message_out(message: AiMessage) -> ai_schemas.AiMessage:
+    return ai_schemas.AiMessage(
+        id=message.id,
+        role=message.role,
+        content=message.content,
+        citations=[
+            ai_schemas.AiCitation(
+                entryId=citation.entry_id,
+                title=citation.title,
+                regionName=citation.entry.region_name if citation.entry else "",
+            )
+            for citation in message.citations.all()
+        ],
+        createdAt=iso(message.created_at),
+    )
+
+
+def _conversation_out(conv: AiConversation) -> ai_schemas.AiConversationOut:
+    return ai_schemas.AiConversationOut(
+        id=conv.id,
+        title=conv.title,
+        messageCount=conv.message_count,
+        createdAt=iso(conv.created_at),
+        updatedAt=iso(conv.updated_at),
+    )
+
+
+def _owned_conversation(user, conversation_id: int) -> AiConversation:
+    conv = AiConversation.objects.filter(id=conversation_id, user=user).first()
+    if conv is None:
+        raise not_found("会话不存在", "ai_conversation_not_found")
+    return conv
+
+
+def _history_dicts(conv: AiConversation) -> list[dict[str, str]]:
+    return [
+        {"role": m.role, "content": m.content}
+        for m in conv.messages.order_by("created_at").only("role", "content")
+    ]
+
+
+def _persist_turn(conv: AiConversation, question: str, answer: str, entries) -> tuple[AiMessage, AiMessage]:
+    """一次问答落库：用户消息 + 助手消息 + 引用卡 + 会话计数，单事务。"""
+    with transaction.atomic():
+        user_msg = AiMessage.objects.create(conversation=conv, role="user", content=question)
+        assistant_msg = AiMessage.objects.create(conversation=conv, role="assistant", content=answer)
+        AiCitation.objects.bulk_create(
+            [
+                AiCitation(
+                    message=assistant_msg,
+                    entry=entry,
+                    title=entry.title,
+                    snippet=entry.summary[:500],
+                    position=position,
+                )
+                for position, entry in enumerate(entries)
+            ]
+        )
+        if not conv.title:
+            conv.title = question[:CONV_TITLE_MAX]
+        conv.message_count += 2
+        conv.save(update_fields=["title", "message_count", "updated_at"])
+    return user_msg, assistant_msg
+
+
+def _record_ask_event(user, conv: AiConversation | None, question: str) -> None:
+    """提问行为入学习事件流，供教学看板提问词云聚合。"""
+    LearningEvent.objects.create(
+        user=user,
+        event_type="ask",
+        target_type="ai",
+        target_id=str(conv.id) if conv else "",
+        payload={"term": question[:50]},
+    )
+
+
+def _sse(event: str, data) -> str:
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+# ---------- 静态资料 ----------
+@router.get("/ai/suggestions", response=list[ai_schemas.SuggestedQuestion], summary="推荐提问分组")
 def suggestions(request):
     return SUGGESTED_QUESTIONS
 
 
-@router.get("/ai/capabilities", response=list[AiCapability], summary="五大能力卡")
+@router.get("/ai/capabilities", response=list[ai_schemas.AiCapability], summary="五大能力卡")
 def capabilities(request):
     return CAPABILITIES
 
 
-@router.post("/ai/conversations/messages", response=AiMessageResult, summary="关键词 mock 问答（一期无 LLM）")
-def send_message(request, payload: AiMessageIn):
+# ---------- 会话管理（需登录） ----------
+# 注意：Ninja 路径参数按 [^/]+ 正则匹配，静态子路径必须先于 {conversation_id} 注册，
+# 否则 /ai/conversations/messages 会被参数路由吞掉（405）。
+@router.post("/ai/conversations", response=ai_schemas.AiConversationOut, auth=BearerAuth(), summary="新建空会话")
+def create_conversation(request, payload: ai_schemas.AiConversationCreateIn):
+    conv = AiConversation.objects.create(
+        user=request.auth, title=payload.title.strip() or f"新会话 {timezone.now():%m-%d %H:%M}"
+    )
+    return _conversation_out(conv)
+
+
+@router.get("/ai/conversations", response=list[ai_schemas.AiConversationOut], auth=BearerAuth(), summary="我的会话列表")
+def list_conversations(request):
+    convs = AiConversation.objects.filter(user=request.auth).order_by("-updated_at")[:50]
+    return [_conversation_out(conv) for conv in convs]
+
+
+# ---------- 问答（匿名可用，登录持久化）：静态路径，必须在 {id} 路由之前 ----------
+@router.post("/ai/conversations/messages", response=ai_schemas.AiMessageResult, summary="AI 问答（mock/LLM 双通道，支持 SSE）")
+def send_message(request, payload: ai_schemas.AiMessageIn, stream: bool = False):
     question = payload.content.strip()
-    entries = list(
-        Entry.objects.filter(status__in=(EntryStatus.PUBLISHED, EntryStatus.FEATURED), deleted_at__isnull=True)
-        .prefetch_related("tags")
-    )
-    tags = {tag.name for e in entries for tag in e.tags.all()}
+    if not question:
+        raise ApiError(422, "问题不能为空", "ai_question_required")
 
-    def hits(entry: Entry) -> bool:
-        if entry.title and entry.title in question:
-            return True
-        entry_tags = {t.name for t in entry.tags.all()}
-        if entry_tags & {t for t in tags if t and t in question}:
-            return True
-        return any(CJK_RE.match(ch) and ch in entry.title for ch in question)
+    user = get_optional_user(request)
+    conv = None
+    if user is not None:
+        if payload.conversationId:
+            conv = _owned_conversation(user, payload.conversationId)
+        else:
+            conv = AiConversation.objects.create(user=user, title=question[:CONV_TITLE_MAX])
 
-    picked = [e for e in entries if hits(e)][:3]
-    if not picked:
-        picked = sorted(entries, key=lambda e: e.view_count, reverse=True)[:2]
+    entries = retrieve_citations(question)
+    history = _history_dicts(conv) if conv else []
+    responder = get_responder()
 
-    citations = [AiCitation(entryId=e.id, title=e.title, regionName=e.region_name) for e in picked]
-    lines = [f'{i + 1}. 《{e.title}》——{e.summary}' for i, e in enumerate(picked)]
-    answer = (
-        f"关于“{question or '齐鲁乡土文化'}”，平台资料显示：\n"
-        + "\n".join(lines)
-        + "\n\n（当前为一期模拟回复，正式版将接入 AI 服务并标注条目出处。）"
+    # SSE 占位：同一端点按 Accept 头或 ?stream=true 切流，事件序列 citations → delta* → done
+    wants_stream = stream or "text/event-stream" in request.headers.get("Accept", "")
+    if wants_stream:
+        def event_stream():
+            yield _sse("citations", [c.dict() for c in _citation_cards(entries)])
+            buffer = ""
+            try:
+                for delta in responder.stream(question, entries, history):
+                    buffer += delta
+                    yield _sse("delta", {"content": delta})
+            except GeneratorExit:
+                # 客户端中途断连：先落库已生成片段再退出，不可在异常后继续 yield
+                if user is not None and buffer:
+                    _persist_turn(conv, question, buffer, entries)
+                    _record_ask_event(user, conv, question)
+                raise
+            if user is not None:
+                _, assistant_msg = _persist_turn(conv, question, buffer, entries)
+                _record_ask_event(user, conv, question)
+                done = {"messageId": assistant_msg.id, "conversationId": conv.id}
+            else:
+                done = {"messageId": 0, "conversationId": None}
+            yield _sse("done", done)
+
+        return StreamingHttpResponse(event_stream(), content_type="text/event-stream; charset=utf-8")
+
+    # 普通 JSON 通道
+    reply = responder.reply(question, entries, history)
+    if user is not None:
+        _, assistant_msg = _persist_turn(conv, question, reply.content, entries)
+        _record_ask_event(user, conv, question)
+        message = _message_out(assistant_msg)
+        conversation_id = conv.id
+    else:
+        message = ai_schemas.AiMessage(
+            id=0,
+            role="assistant",
+            content=reply.content,
+            citations=_citation_cards(entries),
+            createdAt=timezone.now().isoformat(),
+        )
+        conversation_id = None
+    return ai_schemas.AiMessageResult(message=message, conversationId=conversation_id, mode=reply.mode)
+
+
+# ---------- 参数化会话路由：必须排在所有静态子路径之后 ----------
+@router.get(
+    "/ai/conversations/{conversation_id}",
+    response=ai_schemas.AiConversationDetailOut,
+    auth=BearerAuth(),
+    summary="会话详情（含全部消息与引用）",
+)
+def conversation_detail(request, conversation_id: int):
+    conv = _owned_conversation(request.auth, conversation_id)
+    return ai_schemas.AiConversationDetailOut(
+        id=conv.id,
+        title=conv.title,
+        messageCount=conv.message_count,
+        createdAt=iso(conv.created_at),
+        updatedAt=iso(conv.updated_at),
+        messages=[_message_out(m) for m in conv.messages.order_by("created_at")],
     )
-    message = AiMessage(
-        id=0,  # 无持久化会话，前端只用于就地渲染；阶段 6 落库后回填真实 id
-        role="assistant",
-        content=answer,
-        citations=citations,
-        createdAt=timezone.now().isoformat(),
-    )
-    return {"message": message}
+
+
+@router.delete(
+    "/ai/conversations/{conversation_id}",
+    response=ai_schemas.AiConversationDeletedOut,
+    auth=BearerAuth(),
+    summary="删除会话（级联消息与引用）",
+)
+def delete_conversation(request, conversation_id: int):
+    conv = _owned_conversation(request.auth, conversation_id)
+    conv_id = conv.id
+    conv.delete()
+    return ai_schemas.AiConversationDeletedOut(id=conv_id, deleted=True)

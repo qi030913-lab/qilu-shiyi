@@ -1,0 +1,11 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+blob-report/
+lighthouse-report/
+e2e/
+.git/
+*.log
+.vscode/
+.idea/

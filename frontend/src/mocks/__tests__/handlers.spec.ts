@@ -35,6 +35,24 @@ describe('mock 数据通道', () => {
     expect([...counts].sort((a, b) => b - a)).toEqual(counts)
   })
 
+  it('条目 status 口径与后端同构：featured/continuation/不可见状态回落', async () => {
+    const featured = await mockRequest<PageResult<EntrySummary>>('/entries?status=featured&pageSize=50')
+    expect(featured.items.length).toBeGreaterThan(0)
+    expect(featured.items.every((e) => e.status === 'featured')).toBe(true)
+
+    const continuation = await mockRequest<PageResult<EntrySummary>>('/entries?status=continuation&pageSize=50')
+    expect(continuation.items.every((e) => e.status === 'published')).toBe(true)
+
+    // 后端 list_entries 的 queryset 起点即可见集：draft/pending/rejected 不会暴露，
+    // 回落到与默认/published 相同的可见集合（published + featured）
+    const def = await mockRequest<PageResult<EntrySummary>>('/entries?pageSize=50')
+    for (const hidden of ['draft', 'pending', 'rejected', 'published']) {
+      const resp = await mockRequest<PageResult<EntrySummary>>(`/entries?status=${hidden}&pageSize=50`)
+      expect(resp.total).toBe(def.total)
+      expect(resp.items.every((e) => e.status === 'published' || e.status === 'featured')).toBe(true)
+    }
+  })
+
   it('详情 404 走结构化错误', async () => {
     await expect(mockRequest('/entries/9999')).rejects.toMatchObject({ status: 404, code: 'entry_not_found' })
   })

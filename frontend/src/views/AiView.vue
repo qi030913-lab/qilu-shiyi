@@ -7,12 +7,14 @@ import InkInput from '@/components/ink/InkInput.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
 import { useAiStore } from '@/stores/ai'
+import { useAuthStore } from '@/stores/auth'
 import { getAiCapabilities, getSuggestedQuestions } from '@/api/ai'
 import { listEntries } from '@/api/entry'
 import type { AiCapability, EntrySummary, SuggestedQuestion } from '@/types'
 
 const aiStore = useAiStore()
-const { messages, sending } = storeToRefs(aiStore)
+const authStore = useAuthStore()
+const { messages, sending, conversations, conversationId } = storeToRefs(aiStore)
 
 const groups = ref<SuggestedQuestion[]>([])
 const capabilities = ref<AiCapability[]>([])
@@ -68,6 +70,10 @@ onMounted(async () => {
   groups.value = groupResp
   capabilities.value = capResp
   entries.value = entryPage.items
+  // 会话列表需登录；匿名访问后端 401，直接跳过
+  if (authStore.isLoggedIn) {
+    await aiStore.refreshConversations()
+  }
 })
 
 async function ask(content?: string) {
@@ -75,8 +81,26 @@ async function ask(content?: string) {
   if (!text) return
   input.value = ''
   await aiStore.ask(text)
+  if (authStore.isLoggedIn) await aiStore.refreshConversations()
   await nextTick()
   threadRef.value?.scrollTo({ top: threadRef.value.scrollHeight, behavior: 'smooth' })
+}
+
+async function openConv(id: number) {
+  if (id === conversationId.value) return
+  await aiStore.openConversation(id)
+  await nextTick()
+  threadRef.value?.scrollTo({ top: threadRef.value.scrollHeight, behavior: 'smooth' })
+}
+
+async function removeConv(id: number) {
+  await aiStore.removeConversation(id)
+}
+
+function formatConvTime(iso: string): string {
+  const d = new Date(iso)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 function shuffleGroup() {
@@ -129,12 +153,33 @@ function shuffleGroup() {
             <p class="song-text">不确定问什么？</p>
             <p>试试用一句话聊聊你的兴趣～</p>
           </div>
+
+          <div v-if="conversations.length" class="ai-left__history">
+            <h2><InkIcon name="layers" :size="15" /> 历史会话</h2>
+            <button
+              v-for="c in conversations"
+              :key="c.id"
+              class="history-row"
+              :class="{ 'is-active': c.id === conversationId }"
+              @click="openConv(c.id)"
+            >
+              <span class="history-row__title">{{ c.title || '未命名会话' }}</span>
+              <span class="history-row__meta">{{ formatConvTime(c.updatedAt) }} · {{ c.messageCount }} 条</span>
+              <span
+                class="history-row__del"
+                role="button"
+                aria-label="删除会话"
+                @click.stop="removeConv(c.id)"
+              ><InkIcon name="close" :size="12" /></span>
+            </button>
+          </div>
         </aside>
 
         <!-- 中：对话 -->
         <section class="card ai-thread">
           <div ref="threadRef" class="ai-thread__body">
-            <div v-for="m in messages" :key="m.id" class="msg" :class="`msg--${m.role}`">
+            <!-- 欢迎语与匿名临时消息 id 均为 0，key 补 role+序号避免重复 -->
+            <div v-for="(m, i) in messages" :key="`${m.role}-${m.id}-${i}`" class="msg" :class="`msg--${m.role}`">
               <span v-if="m.role === 'assistant'" class="msg__avatar msg__avatar--ai"><InkIcon name="spark" :size="18" /></span>
               <div class="msg__bubble">
                 <p class="msg__text">{{ m.content }}</p>
@@ -430,6 +475,76 @@ function shuffleGroup() {
     font-size: $fs-sm;
     color: $color-ink-700;
     line-height: 1.8;
+  }
+}
+
+.ai-left__history {
+  margin-top: $sp-4;
+  border-top: 1px dashed $color-paper-300;
+  padding-top: $sp-3;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: $fs-sm;
+    color: $color-ink-900;
+    margin-bottom: $sp-2;
+  }
+}
+
+.history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px $sp-2;
+  width: 100%;
+  padding: $sp-2 $sp-3;
+  border-radius: $radius-base;
+  text-align: left;
+  transition: background $transition-base;
+
+  &:hover {
+    background: $color-primary-50;
+    .history-row__del {
+      opacity: 1;
+    }
+  }
+
+  &.is-active {
+    background: $color-primary-50;
+    .history-row__title {
+      color: $color-primary-700;
+    }
+  }
+
+  &__title {
+    grid-column: 1;
+    font-size: $fs-sm;
+    color: $color-ink-800;
+    @include ellipsis;
+  }
+
+  &__meta {
+    grid-column: 1;
+    font-size: 11px;
+    color: $color-ink-400;
+  }
+
+  &__del {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 50%;
+    color: $color-ink-400;
+    opacity: 0;
+    transition: opacity $transition-base, color $transition-base;
+    &:hover {
+      color: $color-cinnabar-600;
+      background: $color-paper-200;
+    }
   }
 }
 

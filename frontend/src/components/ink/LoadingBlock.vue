@@ -1,16 +1,22 @@
 <script setup lang="ts">
-// 加载态：水墨圆环旋转 + 文案；可整页或嵌入区域
+// 加载态：水墨圆环旋转 + 文案；可整页或嵌入区域。
+// minHeight 用于页面级骨架占位，使加载态与真实内容高度接近，
+// 避免数据到达后页脚大幅位移（CLS）。
 withDefaults(
   defineProps<{
     text?: string
     fullscreen?: boolean
+    minHeight?: string
   }>(),
-  { text: '加载中…', fullscreen: false },
+  { text: '加载中…', fullscreen: false, minHeight: undefined },
 )
 </script>
 
 <template>
-  <div :class="['loading-block', { 'loading-block--fullscreen': fullscreen }]">
+  <div
+    :class="['loading-block', { 'loading-block--fullscreen': fullscreen }]"
+    :style="minHeight ? { minHeight } : undefined"
+  >
     <span class="loading-block__spinner" aria-hidden="true" />
     <p class="loading-block__text">{{ text }}</p>
   </div>

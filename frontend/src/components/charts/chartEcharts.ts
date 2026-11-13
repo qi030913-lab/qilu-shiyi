@@ -2,7 +2,7 @@
 // line/pie/graph 仅在学生成果等看板路由加载，避免拉大地图首屏 chunk
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
-import { LineChart, PieChart, GraphChart } from 'echarts/charts'
+import { BarChart, LineChart, PieChart, GraphChart } from 'echarts/charts'
 import {
   GridComponent,
   LegendComponent,
@@ -13,6 +13,7 @@ import VChart from 'vue-echarts'
 
 use([
   CanvasRenderer,
+  BarChart,
   LineChart,
   PieChart,
   GraphChart,

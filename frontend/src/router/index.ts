@@ -1,4 +1,10 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import {
+  createRouter,
+  createWebHistory,
+  type RouteLocationNormalized,
+  type RouteRecordRaw,
+} from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 // 公开布局嵌套：头部/页脚/移动底栏由 DefaultLayout 统一承载
 const routes: RouteRecordRaw[] = [
@@ -55,13 +61,6 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '学生成果 · 齐鲁拾遗' },
       },
       {
-        path: 'workspace',
-        name: 'workspace',
-        component: () => import('@/views/PlaceholderView.vue'),
-        props: { title: '教师策展工作台', hint: '工作台在阶段 6 基于 Element Plus 独立布局交付。' },
-        meta: { title: '教师策展 · 齐鲁拾遗' },
-      },
-      {
         path: 'about',
         name: 'about',
         component: () => import('@/views/AboutView.vue'),
@@ -105,6 +104,63 @@ const routes: RouteRecordRaw[] = [
       },
     ],
   },
+  // 教师工作台：独立布局（不挂 DefaultLayout 的头部/页脚/移动底栏），整树教师守卫
+  {
+    path: '/workspace',
+    component: () => import('@/components/layout/WorkspaceLayout.vue'),
+    meta: { requiresTeacher: true },
+    children: [
+      { path: '', redirect: '/workspace/dashboard' },
+      {
+        path: 'dashboard',
+        name: 'workspace-dashboard',
+        component: () => import('@/views/workspace/DashboardView.vue'),
+        meta: { title: '工作台首页 · 齐鲁拾遗' },
+      },
+      {
+        path: 'curation',
+        name: 'workspace-curation',
+        component: () => import('@/views/workspace/CurationView.vue'),
+        meta: { title: '策展审核 · 齐鲁拾遗' },
+      },
+      {
+        path: 'teaching-data',
+        name: 'workspace-teaching-data',
+        component: () => import('@/views/workspace/TeachingDataView.vue'),
+        meta: { title: '教学数据 · 齐鲁拾遗' },
+      },
+      {
+        path: 'classes',
+        name: 'workspace-classes',
+        component: () => import('@/views/workspace/ClassesView.vue'),
+        meta: { title: '班级管理 · 齐鲁拾遗' },
+      },
+      {
+        path: 'works',
+        name: 'workspace-works',
+        component: () => import('@/views/workspace/WorksManageView.vue'),
+        meta: { title: '作品管理 · 齐鲁拾遗' },
+      },
+      {
+        path: 'entries',
+        name: 'workspace-entries',
+        component: () => import('@/views/workspace/EntriesManageView.vue'),
+        meta: { title: '条目管理 · 齐鲁拾遗' },
+      },
+      {
+        path: 'lesson-resources',
+        name: 'workspace-lesson-resources',
+        component: () => import('@/views/workspace/LessonResourcesView.vue'),
+        meta: { title: '备课资源 · 齐鲁拾遗' },
+      },
+      {
+        path: 'messages',
+        name: 'workspace-messages',
+        component: () => import('@/views/workspace/MessagesView.vue'),
+        meta: { title: '消息通知 · 齐鲁拾遗' },
+      },
+    ],
+  },
 ]
 
 const router = createRouter({
@@ -118,6 +174,30 @@ const router = createRouter({
     return { top: 0 }
   },
 })
+
+// 教师守卫：无令牌回登录页并带 redirect；刷新后 user 未恢复时先拉 /users/me；
+// 已登录但角色不足（学生）不放行，回到首页。导出供单测直接驱动。
+export async function teacherGuard(to: RouteLocationNormalized) {
+  if (!to.matched.some((record) => record.meta.requiresTeacher)) return true
+  const auth = useAuthStore()
+  if (!auth.token) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if (!auth.user) {
+    try {
+      await auth.fetchMe()
+    } catch {
+      auth.logout()
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
+  }
+  if (auth.role !== 'teacher' && auth.role !== 'admin') {
+    return { name: 'home' }
+  }
+  return true
+}
+
+router.beforeEach(teacherGuard)
 
 router.afterEach((to) => {
   document.title = (to.meta.title as string) ?? '齐鲁拾遗'

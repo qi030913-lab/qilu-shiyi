@@ -91,6 +91,8 @@ from apps.geo.api import router as geo_router
 from apps.stats.api import router as stats_router
 from apps.taxonomy.api import router as taxonomy_router
 from apps.works.api import router as works_router
+from apps.workspace.api import router as workspace_router
+from apps.workspace.teaching import router as teaching_router
 
 api.add_router("", accounts_router)
 api.add_router("", geo_router)
@@ -99,3 +101,5 @@ api.add_router("", entries_router)
 api.add_router("", works_router)
 api.add_router("", stats_router)
 api.add_router("", ai_router)
+api.add_router("", workspace_router)
+api.add_router("", teaching_router)
