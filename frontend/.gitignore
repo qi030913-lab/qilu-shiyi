@@ -23,6 +23,9 @@ lighthouse-report
 # 视觉还原对照截图（本机生成，对照 reference/ 原型用）
 visual-review
 
+# 素材提取脚本的人工核验联系表 / 临时诊断截图（本机生成，不入库）
+.extract
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

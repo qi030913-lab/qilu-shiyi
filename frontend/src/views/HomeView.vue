@@ -12,6 +12,7 @@ import { listWorks } from '@/api/work'
 import { categorySubtitles } from '@/constants/labels'
 import { visualOf } from '@/utils/categoryVisual'
 import heroBg from '@/assets/images/home/hero-bg.webp'
+import boardBg from '@/assets/images/home/board-bg.webp'
 import InkMap from '@/components/maps/InkMap/InkMap.vue'
 import InkTabs, { type TabItem } from '@/components/ink/InkTabs.vue'
 import InkButton from '@/components/ink/InkButton.vue'
@@ -172,6 +173,8 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 
 <template>
   <div class="home">
+    <!-- ============ 山水舞台：Hero + 分类卡 + 看板共用连续水墨底，条带区换宣纸底 ============ -->
+    <div class="home-stage">
     <!-- ============ 水墨山水 Hero（实景照片 + 文字重绘） ============ -->
     <section class="home-hero">
       <div class="home-hero__media">
@@ -214,8 +217,12 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
       </RouterLink>
     </section>
 
-    <!-- ============ 三栏看板：检索 / 地图 / 数据 ============ -->
-    <section class="container home-board">
+    <!-- ============ 三栏看板：检索 / 地图 / 数据（山水雾化底 + 磨砂浮卡） ============ -->
+    <section class="home-board">
+      <div class="home-board__media" aria-hidden="true">
+        <img class="home-board__bg" :src="boardBg" alt="" />
+      </div>
+      <div class="container home-board__grid">
       <!-- 左：条目检索 -->
       <aside class="home-filter card">
         <div class="home-filter__tabs">
@@ -298,11 +305,11 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
         </InkButton>
       </aside>
 
-      <!-- 中：水墨地图预览 -->
-      <div class="home-map card">
-        <LoadingBlock v-if="mapLoading" text="正在铺陈水墨地图…" />
+      <!-- 中：水墨地图预览（InkMap 自带卡片描边，外层不再套 .card 避免双层 chrome） -->
+      <div class="home-map">
+        <LoadingBlock v-if="mapLoading" text="正在铺陈水墨地图…" min-height="480px" />
         <template v-else>
-          <InkMap :markers="markers" :region-stats="regionStats" :height="560" :show-decor="true" />
+          <InkMap :markers="markers" :region-stats="regionStats" :height="480" :show-decor="true" />
           <p class="home-map__poem brush-title">一图阅齐鲁<br />拾遗见山河</p>
           <div class="home-map__layers">
             <button
@@ -373,7 +380,10 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           </svg>
         </RouterLink>
       </aside>
+      </div>
     </section>
+    </div>
+    <!-- /.home-stage -->
 
     <!-- ============ 条目分区 ============ -->
     <section class="container home-strip">
@@ -404,6 +414,15 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+// 与素材提取脚本 MIST 常量同源：山水舞台的统一雾色，保证 hero/分类卡缝隙/看板三处无接缝
+$mist: #ecf3f8;
+
+// ---------- 山水舞台（Hero + 分类 + 看板连续水墨底） ----------
+.home-stage {
+  position: relative;
+  background: $mist;
+}
+
 // ---------- Hero ----------
 .home-hero {
   position: relative;
@@ -423,12 +442,12 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     object-position: center 26%;
   }
 
-  // 底部渐隐入宣纸页底色，与分类卡自然衔接
+  // 底部渐隐入舞台统一雾色（非宣纸暖色），与看板山水顶缘同色衔接
   &__veil {
     position: absolute;
     inset: 0;
     background:
-      linear-gradient(180deg, rgba(253, 251, 245, 0.12) 0%, rgba(253, 251, 245, 0) 30%, rgba(249, 244, 232, 0) 62%, $color-paper-100 96%),
+      linear-gradient(180deg, rgba(253, 251, 245, 0.12) 0%, rgba(253, 251, 245, 0) 30%, rgba(236, 243, 248, 0) 62%, $mist 96%),
       radial-gradient(900px 300px at 50% 38%, rgba(253, 251, 245, 0.5), transparent 72%);
   }
 
@@ -444,7 +463,8 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     padding-top: calc(#{$header-height} + #{$sp-12});
     padding-bottom: $sp-12;
     text-align: center;
-    min-height: 368px;
+    // 设计稿山水区高 ~350/1536，桌面端给足画幅让左右山景与中央标题舒展
+    min-height: 408px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -557,18 +577,62 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
   }
 }
 
-// ---------- 三栏看板 ----------
+// ---------- 三栏看板（山水雾化底 + 磨砂浮卡） ----------
 .home-board {
-  margin-top: $sp-8;
-  display: grid;
-  grid-template-columns: 248px minmax(0, 1fr) 308px;
-  gap: $sp-5;
-  align-items: start;
+  position: relative;
+  margin-top: $sp-4;
+  padding: $sp-5 0 $sp-8;
+  // 注意：section 不能加 overflow:hidden，否则左栏 position:sticky 失效；裁剪交给 media 层
 
-  // 网格子项默认 min-width:auto 会被 ECharts/长内容撑破窄屏，统一允许收缩
-  > * {
-    min-width: 0;
+  &__media {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+
+    // 素材本身被雾化得很淡，叠一层青蓝水彩晕染补足设计稿的山海气氛
+    // （右上偏蓝对应海色，顶部淡蓝对应远山），不引入任何具象形状
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(120% 95% at 78% 26%, rgba(47, 109, 150, 0.12), transparent 62%),
+        radial-gradient(90% 80% at 18% 12%, rgba(53, 138, 122, 0.07), transparent 60%),
+        linear-gradient(180deg, rgba(47, 109, 150, 0.07), rgba(236, 243, 248, 0) 55%);
+    }
   }
+
+  &__bg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    // 与 hero 一致偏上取景，保住顶部远山雾色，底缘 PAPER 渐隐交给素材本身；
+    // 素材整体偏淡，CSS 补一点饱和/对比让蓝绿水彩在卡缝间可辨
+    object-position: center 18%;
+    filter: saturate(1.5) contrast(1.08);
+  }
+
+  &__grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr) 308px;
+    gap: $sp-5;
+    align-items: start;
+
+    // 网格子项默认 min-width:auto 会被 ECharts/长内容撑破窄屏，统一允许收缩
+    > * {
+      min-width: 0;
+    }
+  }
+}
+
+// 看板浮卡：半透宣纸 + 背景模糊，山水雾色从卡面渗出，对齐设计稿磨砂白卡
+.home-board .home-filter.card,
+.home-board .home-rail__block.card {
+  background: rgba(255, 254, 251, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .home-filter {
@@ -663,9 +727,10 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 }
 
 .home-map {
-  padding: 0;
-  overflow: hidden;
+  // InkMap 自带 paper-card 描边/圆角/阴影，外层仅负责定位与加载态占位
   position: relative;
+  min-height: 480px;
+  border-radius: $radius-lg;
 
   &__poem {
     position: absolute;
@@ -799,13 +864,20 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 .dot--jade { background: $color-jade-500; }
 .dot--ochre { background: $color-ochre-500; }
 
-// AI 横幅：浅色卡 + 机器人插画
+// AI 横幅：半透浅色卡 + 机器人插画，与看板磨砂浮卡同一语言
 .home-ai {
   position: relative;
   padding: $sp-5;
   overflow: hidden;
   border: none;
-  background: linear-gradient(120deg, $color-primary-50 0%, #fffefb 62%, $color-jade-50 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(
+    120deg,
+    rgba(238, 244, 248, 0.88) 0%,
+    rgba(255, 254, 251, 0.8) 62%,
+    rgba(237, 247, 244, 0.88) 100%
+  );
 
   &__text {
     position: relative;
@@ -890,7 +962,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     grid-template-columns: repeat(4, 1fr);
     margin-top: -$sp-8;
   }
-  .home-board {
+  .home-board__grid {
     grid-template-columns: 1fr;
   }
   .home-filter {
@@ -906,8 +978,15 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     margin-top: 0;
     .home-hero__inner {
       padding-top: $sp-10;
-      min-height: 300px;
+      min-height: 320px;
     }
+    // 窄屏 cover 裁剪只剩中央窄条（已被天光擦净），改取左翼古建松树立景
+    .home-hero__bg {
+      object-position: 18% 40%;
+    }
+  }
+  .home-board {
+    padding: $sp-4 0 $sp-6;
   }
   .home-hero__title {
     font-size: $fs-4xl;
