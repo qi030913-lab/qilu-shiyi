@@ -114,9 +114,11 @@ e2e 复跑后 smoke 出现 `pendingComments 5→3`、可见条目 166→170 两�
 
 ### 修复内容（全部为内联 SVG / CSS data-URI，零新增外部请求）
 
-1. **首页 Hero 山水重构（`HomeView.vue`）**：原三层几何山形扩为完整水墨构图——日轮加 58px 光晕、最远淡墨密峰层、中景山、`feGaussianBlur` 流云横带（卡在山谷间）、渐变近景山脊、双层飞檐山亭剪影（呼应原型海面亭台）、右下三笔水纹、`feTurbulence` 宣纸颗粒覆膜（opacity 0.12）。`viewBox`/`preserveAspectRatio="xMidYMid slice"` 与全部既有 class 不变，移动端规则零改动自适应。
-2. **分类占位封面（`CategoryCover.vue`）**：单渐变升级为三层山纹（淡墨密峰/中景山/浓墨近脊）+ 同参数 `feTurbulence` 纸面颗粒（按 categoryKey 生成稳定 filter id，同页多实例不冲突）+ 径向墨晕暗角，毛笔题字更聚焦；props/插槽 API 完全不变。
-3. **可复用颗粒 mixin（`_mixins.scss` `paper-grain`）**：feTurbulence 参数与内联滤镜同源（baseFrequency 0.9 / octaves 2 / seed 7），编码为 data-URI，供非 SVG 场景复用，全站纹理语言统一。
+1. **首页 Hero 山水重构（`HomeView.vue`）**：原三层几何山形扩为完整水墨构图——日轮加 58px 光晕、最远淡墨密峰层、中景山、`feGaussianBlur` 流云横带（卡在山谷间）、渐变近景山脊、双层飞檐山亭剪影（呼应原型海面亭台）、右下三笔水纹、宣纸颗粒覆膜。`viewBox`/`preserveAspectRatio="xMidYMid slice"` 与全部既有 class 不变，移动端规则零改动自适应。
+2. **分类占位封面（`CategoryCover.vue`）**：单渐变升级为三层山纹（淡墨密峰/中景山/浓墨近脊）+ 纸面颗粒 + 径向墨晕暗角，毛笔题字更聚焦；props/插槽 API 完全不变。
+3. **可复用颗粒 mixin（`_mixins.scss` `paper-grain`）**：feTurbulence 参数全站统一（baseFrequency 0.9 / octaves 2 / seed 7），噪声预渲染进 200×200 data-URI SVG，供非 SVG 场景复用，构建期即定型、运行时零光栅化开销。
+
+> **方案演进（Lighthouse 驱动）**：颗粒初版用内联 SVG 实时 `feTurbulence` 滤镜（Hero 1 处 + 首页 7 个 CategoryCover 实例）。Lighthouse 移动采样首页 P=65、LCP 5.8s，定位 LCP 元素为 Hero 标语而瓶颈在大区域实时噪声光栅化（4x 节流 CPU）。全部改为 `paper-grain` data-URI 预渲染覆膜（含 Home Hero 的 `.home-hero__grain` 独立层与 CategoryCover 的 `::after`），视觉截图对照等价，**移动 LCP 5.8s→4.1s（−29%）、P 65→75**；同参数噪声与 InkMap 既有 data-URI 纹理实践统一。
 4. **内页 PageHero（`PageHero.vue`）**：`::before` 颗粒覆膜 + `::after` 底部两层淡墨远山脊（data-URI SVG，compact 模式降高度）；全仓无任何调用方传 `backgroundImage`，不产生覆盖冲突。关于页自带 Hero 同步加颗粒。
 5. **作品卡占位（`WorkCard.vue`）**：五类渐变封面统一加颗粒覆膜（opacity 0.16）+ 墨晕暗角，图标/类型角标/精选角标显式 z-index 浮于纹理之上。
 6. **宣纸描边节奏（`paper-card` mixin）**：卡片描边由冷灰 `$border-light`（rgba(28,43,51,.08)）换为暖赭石 `rgba(143,103,51,.22)`，贴合原型「宣纸 + 墨色描边」；只改卡片 mixin，header/modal/drawer 等直接引用 `$border-light` 的 chrome 不受影响。
@@ -129,6 +131,7 @@ e2e 复跑后 smoke 出现 `pendingComments 5→3`、可见条目 166→170 两�
 | visual-capture 16 张目验 | 桌面/移动首页 Hero 五层山形+流云+日轮光晕+山亭+水纹齐备；条目页/成果页/关于页 Hero 底部山脊与颗粒可见；分类卡三层山纹、作品卡颗粒暗角、卡片暖描边全部生效 |
 | overflow-probe（移动 390） | 窗口横向滚动=0px、页面级超界元素=0，**PASS**，D2 无回归 |
 | font-verify | 像素签名 `{2752,465941}` 与 Wave B 完全一致，woff2 200、无 4xx/console 错误，**PASS** |
+| Lighthouse 采样（非硬门禁） | 实时滤镜版首页移动 P=65/LCP 5.8s → data-URI 版 **P=75/LCP 4.1s**；桌面 LCP 1.2s/TBT 0ms 不变；地图与详情页分数持平（82–97）。桌面首页 P 在 89–95 间随 ECharts 板块初始化时序（CLS 0.075–0.177）自然波动，同构建连跑两次即覆盖两端，非本次回归 |
 | e2e:prod | 39 passed / 1 skipped，视觉改动未破坏任何功能链路 |
 | 复位 + smoke_prod | cleanup_smoke（清条目 6/审核单 6/通知 12/审计 12）+ seed_demo 重建（精选回到 12）后 **20/20 PASS**，166 条目/23 作品/七分类合计 166 基线不变 |
 
