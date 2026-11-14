@@ -14,6 +14,7 @@ declare module 'vue' {
     AppFooter: typeof import('./components/layout/AppFooter.vue')['default']
     AppHeader: typeof import('./components/layout/AppHeader.vue')['default']
     AuthShell: typeof import('./components/common/AuthShell.vue')['default']
+    BrandEmblem: typeof import('./components/common/BrandEmblem.vue')['default']
     CategoryCover: typeof import('./components/common/CategoryCover.vue')['default']
     DefaultLayout: typeof import('./components/layout/DefaultLayout.vue')['default']
     ElBadge: typeof import('element-plus/es')['ElBadge']

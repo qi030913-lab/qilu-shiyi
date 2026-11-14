@@ -1,13 +1,28 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { mainNav } from '@/router/nav'
 import InkButton from '@/components/ink/InkButton.vue'
+import BrandEmblem from '@/components/common/BrandEmblem.vue'
 
 const route = useRoute()
 const router = useRouter()
 const menuOpen = ref(false)
 const keyword = ref('')
+const scrolled = ref(false)
+
+// 首页顶部：导航透明叠在 Hero 山水上；滚动后或离开首页恢复宣纸毛玻璃
+const isTransparent = computed(() => route.path === '/' && !scrolled.value)
+
+function onScroll() {
+  scrolled.value = window.scrollY > 24
+}
+
+onMounted(() => {
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
+})
+onUnmounted(() => window.removeEventListener('scroll', onScroll))
 
 function search() {
   router.push({ path: '/search', query: keyword.value ? { q: keyword.value } : {} })
@@ -20,16 +35,12 @@ function go(path: string) {
 </script>
 
 <template>
-  <header class="app-header">
+  <header class="app-header" :class="{ 'app-header--transparent': isTransparent }">
     <div class="app-header__bar container">
       <!-- 品牌 -->
       <RouterLink to="/" class="brand" @click="menuOpen = false">
         <span class="brand__badge" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="38" height="38">
-            <circle cx="20" cy="20" r="18" fill="#1f557a" />
-            <path d="M12 26c4-8 12-8 16 0" stroke="#d9b177" stroke-width="2" fill="none" stroke-linecap="round" />
-            <circle cx="20" cy="15" r="4" fill="#a6d9cc" />
-          </svg>
+          <BrandEmblem :size="42" />
         </span>
         <span class="brand__text">
           <strong class="brand__name brush-title">齐鲁拾遗</strong>
@@ -113,6 +124,16 @@ function go(path: string) {
   z-index: $z-header;
   @include frosted;
   border-bottom: $border-light;
+  transition: background $transition-base, box-shadow $transition-base, border-color $transition-base;
+
+  // 首页顶部透明：直接叠在 Hero 山水照片上
+  &--transparent {
+    background: transparent;
+    border-bottom-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 
   &__bar {
     @include flex-between;

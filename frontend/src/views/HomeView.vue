@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useEntryStore } from '@/stores/entry'
 import { useMapStore } from '@/stores/map'
+import { useCommonStore } from '@/stores/common'
 import { getPlatformStats, getLatestNews } from '@/api/stats'
 import { getRegionStats, getRegions, type RegionStat } from '@/api/region'
 import { listEntries } from '@/api/entry'
 import { listWorks } from '@/api/work'
 import { categorySubtitles } from '@/constants/labels'
+import { visualOf } from '@/utils/categoryVisual'
+import heroBg from '@/assets/images/home/hero-bg.webp'
 import InkMap from '@/components/maps/InkMap/InkMap.vue'
 import InkTabs, { type TabItem } from '@/components/ink/InkTabs.vue'
 import InkButton from '@/components/ink/InkButton.vue'
@@ -22,6 +25,7 @@ import type { MapMarker } from '@/components/maps/InkMap/layers/scatter'
 import type { NewsItem, PlatformStat, Region, Work } from '@/types'
 
 const router = useRouter()
+const common = useCommonStore()
 const entryStore = useEntryStore()
 const mapStore = useMapStore()
 const { categories, list, loading } = storeToRefs(entryStore)
@@ -30,19 +34,22 @@ const { categories, list, loading } = storeToRefs(entryStore)
 const mapLoading = ref(true)
 const regionStats = ref<RegionStat[]>([])
 const markers = ref<MapMarker[]>([])
+const mapLayer = ref<'map' | 'satellite'>('map')
 
 // ---- 右栏数据 ----
 const stats = ref<PlatformStat[]>([])
 const news = ref<NewsItem[]>([])
 const cities = ref<Region[]>([])
 
-// ---- 条目分区 Tab ----
+// ---- 条目分区 Tab（对齐原型五项）----
 const homeTab = ref('featured')
+const stripKind = ref<'entries' | 'works'>('entries')
 const stripTabs: TabItem[] = [
   { key: 'featured', label: '精选条目' },
   { key: 'latest', label: '最新发布' },
-  { key: 'hot', label: '热门推荐' },
   { key: 'works', label: '学生佳作' },
+  { key: 'teacher', label: '教师策展' },
+  { key: 'hot', label: '热门推荐' },
 ]
 const works = ref<Work[]>([])
 const worksLoading = ref(false)
@@ -62,15 +69,6 @@ const topicChips = ['黄河文化', '运河文化', '红色文化']
 const sourceChips = ['课程', '书院', '社会']
 const filterTab = ref('entry')
 
-const statIcons: Record<string, string> = {
-  entries: 'book',
-  cities: 'mapPin',
-  students: 'users',
-  courses: 'layers',
-  exhibitions: 'school',
-  views: 'eye',
-}
-
 const dotClass: Record<string, string> = {
   primary: 'dot--primary',
   cinnabar: 'dot--cinnabar',
@@ -78,7 +76,7 @@ const dotClass: Record<string, string> = {
   ochre: 'dot--ochre',
 }
 
-const showEntries = computed(() => homeTab.value !== 'works')
+const catVisual = (key: string) => visualOf(key)
 
 onMounted(async () => {
   mapStore.reset()
@@ -123,18 +121,22 @@ async function loadRailData() {
 
 async function switchTab(key: string) {
   homeTab.value = key
-  if (key === 'works') {
-    if (!works.value.length) {
-      worksLoading.value = true
-      try {
-        const page = await listWorks({ page: 1, pageSize: 6 })
-        works.value = page.items
-      } finally {
-        worksLoading.value = false
-      }
+  if (key === 'works' || key === 'teacher') {
+    stripKind.value = 'works'
+    worksLoading.value = true
+    try {
+      const page = await listWorks({
+        page: 1,
+        pageSize: 6,
+        ...(key === 'teacher' ? { featured: true } : {}),
+      })
+      works.value = page.items
+    } finally {
+      worksLoading.value = false
     }
     return
   }
+  stripKind.value = 'entries'
   const params =
     key === 'featured'
       ? { page: 1, pageSize: 6, status: 'featured' as const }
@@ -142,6 +144,14 @@ async function switchTab(key: string) {
         ? { page: 1, pageSize: 6, order: 'hot' as const }
         : { page: 1, pageSize: 6 }
   await entryStore.fetchList(params)
+}
+
+function chooseLayer(layer: 'map' | 'satellite') {
+  if (layer === 'satellite') {
+    common.showToast('卫星图层即将上线，敬请期待', 'info')
+    return
+  }
+  mapLayer.value = 'map'
 }
 
 function searchEntries() {
@@ -162,63 +172,13 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 
 <template>
   <div class="home">
-    <!-- ============ 水墨山水 Hero ============ -->
+    <!-- ============ 水墨山水 Hero（实景照片 + 文字重绘） ============ -->
     <section class="home-hero">
-      <svg class="home-hero__mountains" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <filter id="hero-mist" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur stdDeviation="14" />
-          </filter>
-          <linearGradient id="hero-ridge" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="rgba(31,85,122,0.18)" />
-            <stop offset="100%" stop-color="rgba(16,42,61,0.30)" />
-          </linearGradient>
-        </defs>
-        <!-- 日轮与光晕 -->
-        <circle cx="1180" cy="92" r="58" fill="rgba(217,177,119,0.16)" />
-        <circle cx="1180" cy="92" r="38" fill="rgba(217,177,119,0.38)" />
-        <!-- 最远峰：淡墨密峰，托起中轴山势 -->
-        <path
-          d="M0 268 L70 226 L130 252 L200 196 L260 240 L330 158 L400 226 L470 142 L540 214 L610 168 L680 236 L760 176 L840 232 L920 190 L1000 244 L1080 200 L1160 246 L1240 206 L1320 244 L1440 214 L1440 420 L0 420 Z"
-          fill="rgba(47,109,150,0.10)"
-        />
-        <!-- 中景山 -->
-        <path
-          d="M0 300 L120 210 L210 268 L330 150 L460 252 L580 178 L720 270 L860 170 L980 250 L1100 190 L1240 262 L1360 205 L1440 248 L1440 420 L0 420 Z"
-          fill="rgba(47,109,150,0.16)"
-        />
-        <!-- 流云：高斯模糊的暖白横带，卡在山谷间 -->
-        <g filter="url(#hero-mist)" fill="rgba(253,251,245,0.62)">
-          <ellipse cx="430" cy="252" rx="260" ry="20" />
-          <ellipse cx="980" cy="278" rx="300" ry="18" />
-        </g>
-        <!-- 近景山脊 -->
-        <path
-          d="M0 340 L150 268 L300 320 L470 240 L640 322 L820 252 L990 318 L1180 258 L1320 314 L1440 280 L1440 420 L0 420 Z"
-          fill="url(#hero-ridge)"
-        />
-        <!-- 山亭：两层飞檐剪影，落在右侧近脊上（呼应原型海面亭台） -->
-        <g fill="rgba(16,42,61,0.34)">
-          <path d="M1058 268 L1092 246 L1126 268 L1118 272 L1066 272 Z" />
-          <rect x="1078" y="272" width="28" height="20" />
-          <path d="M1046 294 L1092 274 L1138 294 L1128 299 L1056 299 Z" />
-          <rect x="1070" y="299" width="44" height="26" />
-          <rect x="1064" y="325" width="56" height="6" rx="2" />
-        </g>
-        <!-- 前景浓脊 -->
-        <path
-          d="M0 380 L180 332 L380 368 L560 320 L760 372 L980 330 L1200 372 L1440 336 L1440 420 L0 420 Z"
-          fill="rgba(22,56,80,0.24)"
-        />
-        <!-- 水纹：右下三笔淡墨横线 -->
-        <g stroke="rgba(31,85,122,0.30)" stroke-width="2" stroke-linecap="round" fill="none">
-          <path d="M1180 384 Q1230 378 1280 384 T1380 384" />
-          <path d="M1210 398 Q1255 393 1300 398 T1400 398" />
-          <path d="M1240 411 Q1280 407 1320 411 T1410 411" />
-        </g>
-      </svg>
-      <!-- 纸面颗粒覆膜：data-URI 预渲染噪声，替代实时 feTurbulence，降低移动端合成开销 -->
-      <div class="home-hero__grain" aria-hidden="true" />
+      <div class="home-hero__media">
+        <img class="home-hero__bg" :src="heroBg" alt="" aria-hidden="true" />
+        <div class="home-hero__veil" aria-hidden="true" />
+        <div class="home-hero__grain" aria-hidden="true" />
+      </div>
       <div class="home-hero__inner container">
         <p class="home-hero__poem">从山到海<br />从历史到生活<br />这里是齐鲁<br />也是我们的家乡</p>
         <h1 class="home-hero__title brush-title">
@@ -227,14 +187,6 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
         </h1>
         <p class="home-hero__slogan song-text">让民间的声音，被看见 · 让齐鲁的故事，被续写</p>
         <p class="home-hero__sub">—— 人工智能 + 在地化 + 共建式 · 齐鲁乡土活态文化数字中枢 ——</p>
-        <div class="home-hero__actions">
-          <RouterLink to="/map">
-            <InkButton size="lg"><InkIcon name="map" :size="18" /> 探索水墨地图</InkButton>
-          </RouterLink>
-          <RouterLink to="/entries">
-            <InkButton variant="outline" size="lg">浏览文化条目</InkButton>
-          </RouterLink>
-        </div>
       </div>
     </section>
 
@@ -246,12 +198,18 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
         :to="`/entries?categoryKey=${cat.key}`"
         class="home-cats__item card hover-lift"
       >
-        <CategoryCover :category-key="cat.key" height="92px" :show-glyph="false">
-          <span class="home-cats__glyph brush-title">{{ cat.label.charAt(0) }}</span>
-        </CategoryCover>
+        <CategoryCover :category-key="cat.key" :show-glyph="false" class="home-cats__cover" height="96px" />
         <div class="home-cats__text">
-          <p class="home-cats__label">{{ cat.label }}</p>
-          <p class="home-cats__sub">{{ categorySubtitles[cat.key] }}</p>
+          <span
+            class="home-cats__icon"
+            :style="{ color: catVisual(cat.key).tint.fg, background: catVisual(cat.key).tint.bg }"
+          >
+            <InkIcon :name="catVisual(cat.key).icon" :size="16" :stroke-width="1.9" />
+          </span>
+          <span class="home-cats__meta">
+            <span class="home-cats__label">{{ cat.label }}</span>
+            <span class="home-cats__sub">{{ categorySubtitles[cat.key] }}</span>
+          </span>
         </div>
       </RouterLink>
     </section>
@@ -275,8 +233,11 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 
         <div class="home-filter__group">
           <p class="home-filter__name"><InkIcon name="home" :size="15" /> 按来源</p>
+          <select class="home-filter__select" disabled>
+            <option>山东省</option>
+          </select>
           <select v-model="cityAdcode" class="home-filter__select">
-            <option value="">山东省</option>
+            <option value="">选择地市</option>
             <option v-for="c in cities" :key="c.adcode" :value="String(c.adcode)">{{ c.name }}</option>
           </select>
           <select class="home-filter__select" disabled>
@@ -342,9 +303,23 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
         <LoadingBlock v-if="mapLoading" text="正在铺陈水墨地图…" />
         <template v-else>
           <InkMap :markers="markers" :region-stats="regionStats" :height="560" :show-decor="true" />
-          <RouterLink to="/map" class="home-map__cta">
-            <InkIcon name="location" :size="16" /> 探索齐鲁地图 <InkIcon name="arrowRight" :size="16" />
-          </RouterLink>
+          <p class="home-map__poem brush-title">一图阅齐鲁<br />拾遗见山河</p>
+          <div class="home-map__layers">
+            <button
+              class="home-map__layer"
+              :class="{ 'is-active': mapLayer === 'map' }"
+              @click="chooseLayer('map')"
+            >
+              地图
+            </button>
+            <button
+              class="home-map__layer"
+              :class="{ 'is-active': mapLayer === 'satellite' }"
+              @click="chooseLayer('satellite')"
+            >
+              卫星
+            </button>
+          </div>
         </template>
       </div>
 
@@ -355,13 +330,10 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
             <h2>平台数据</h2>
             <span>共建 · 共享 · 共成长</span>
           </div>
-          <div class="home-rail__stats">
-            <div v-for="s in stats" :key="s.key" class="rail-stat">
-              <span class="rail-stat__icon"><InkIcon :name="statIcons[s.key] ?? 'book'" :size="20" /></span>
-              <div>
-                <p class="rail-stat__value">{{ s.value }}</p>
-                <p class="rail-stat__label">{{ s.label }}</p>
-              </div>
+          <div class="home-stats">
+            <div v-for="s in stats" :key="s.key" class="home-stat">
+              <p class="home-stat__value">{{ s.value }}</p>
+              <p class="home-stat__label">{{ s.label }}</p>
             </div>
           </div>
         </div>
@@ -384,9 +356,21 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           <div class="home-ai__text">
             <h2>AI 让家乡故事会说话</h2>
             <p>对话齐鲁文化，开启你的探索之旅</p>
-            <span class="home-ai__btn"><InkIcon name="spark" :size="15" /> 立即体验 <InkIcon name="arrowRight" :size="14" /></span>
+            <span class="home-ai__btn"><InkIcon name="spark" :size="14" /> 立即体验 <InkIcon name="arrowRight" :size="13" /></span>
           </div>
-          <span class="home-ai__robot"><InkIcon name="chat" :size="46" /></span>
+          <svg class="home-ai__robot" viewBox="0 0 120 110" fill="none" aria-hidden="true">
+            <ellipse cx="60" cy="102" rx="34" ry="6" fill="rgba(31,85,122,0.12)" />
+            <rect x="34" y="58" width="52" height="40" rx="16" fill="#ffffff" stroke="#cddded" stroke-width="2" />
+            <circle cx="48" cy="76" r="5" fill="#2f6d96" />
+            <circle cx="72" cy="76" r="5" fill="#2f6d96" />
+            <path d="M50 88q10 8 20 0" stroke="#7daac8" stroke-width="2.4" stroke-linecap="round" />
+            <rect x="30" y="20" width="60" height="44" rx="18" fill="#fdfefb" stroke="#2f6d96" stroke-width="2.4" />
+            <path d="M60 20v-8" stroke="#2f6d96" stroke-width="2.4" stroke-linecap="round" />
+            <circle cx="60" cy="9" r="4" fill="#4aa694" />
+            <rect x="42" y="34" width="13" height="13" rx="4" fill="#1f557a" />
+            <rect x="65" y="34" width="13" height="13" rx="4" fill="#1f557a" />
+            <path d="M30 66q-12 2-12 16M90 66q12 2 12 16" stroke="#cddded" stroke-width="4" stroke-linecap="round" />
+          </svg>
         </RouterLink>
       </aside>
     </section>
@@ -395,21 +379,21 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     <section class="container home-strip">
       <div class="home-strip__head">
         <InkTabs :model-value="homeTab" :tabs="stripTabs" @change="switchTab" />
-        <RouterLink :to="homeTab === 'works' ? '/works' : '/entries'" class="home-strip__more">
+        <RouterLink :to="stripKind === 'works' ? '/works' : '/entries'" class="home-strip__more">
           查看更多 <InkIcon name="arrowRight" :size="14" />
         </RouterLink>
       </div>
 
       <LoadingBlock v-if="loading || worksLoading" text="加载中…" />
-      <div v-else-if="showEntries && list.items.length" class="home-strip__grid">
-        <EntryCard v-for="entry in list.items" :key="entry.id" :entry="entry" />
+      <div v-else-if="stripKind === 'entries' && list.items.length" class="home-strip__grid">
+        <EntryCard v-for="entry in list.items" :key="entry.id" :entry="entry" variant="home" />
       </div>
-      <div v-else-if="!showEntries && works.length" class="home-strip__grid">
+      <div v-else-if="stripKind === 'works' && works.length" class="home-strip__grid">
         <WorkCard v-for="work in works" :key="work.id" :work="work" />
       </div>
       <EmptyState
         v-else
-        :text="showEntries ? '暂无精选条目' : '暂无学生佳作'"
+        :text="stripKind === 'works' ? '暂无学生佳作' : '暂无精选条目'"
         hint="切换上方标签或稍后再来看看"
       />
     </section>
@@ -423,61 +407,76 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 // ---------- Hero ----------
 .home-hero {
   position: relative;
+  // 上提一个头部高度，让透明导航直接叠在山水照片上
+  margin-top: -#{$header-height};
   overflow: hidden;
-  padding: $sp-16 0 $sp-12;
-  text-align: center;
-  background:
-    radial-gradient(1000px 360px at 50% -100px, rgba(125, 170, 200, 0.4), transparent),
-    linear-gradient(180deg, $color-primary-50 0%, $color-paper-100 88%);
 
-  &__mountains {
+  &__media {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
   }
 
-  // 预渲染宣纸颗粒（data-URI），避免移动端实时 feTurbulence 大区域光栅化拖慢 LCP
+  &__bg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 26%;
+  }
+
+  // 底部渐隐入宣纸页底色，与分类卡自然衔接
+  &__veil {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(253, 251, 245, 0.12) 0%, rgba(253, 251, 245, 0) 30%, rgba(249, 244, 232, 0) 62%, $color-paper-100 96%),
+      radial-gradient(900px 300px at 50% 38%, rgba(253, 251, 245, 0.5), transparent 72%);
+  }
+
   &__grain {
     position: absolute;
     inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    // 透明度由 mixin 烘进 data-URI SVG，勿在此再叠 opacity
-    @include paper-grain;
+    @include paper-grain(0.1);
   }
 
   &__inner {
     position: relative;
     z-index: 1;
+    padding-top: calc(#{$header-height} + #{$sp-12});
+    padding-bottom: $sp-12;
+    text-align: center;
+    min-height: 368px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
 
   &__poem {
     position: absolute;
-    right: $sp-8;
-    top: 0;
+    right: $sp-10;
+    top: calc(#{$header-height} + #{$sp-6});
     text-align: left;
     font-family: $font-brush;
     font-size: $fs-lg;
-    line-height: 1.9;
+    line-height: 1.85;
     color: $color-primary-700;
-    opacity: 0.75;
+    opacity: 0.72;
   }
 
   &__title {
-    font-size: 64px;
+    font-size: 62px;
     color: $color-ink-900;
     letter-spacing: 0.12em;
     display: inline-flex;
     align-items: flex-start;
     gap: $sp-3;
+    text-shadow: 0 2px 16px rgba(253, 251, 245, 0.7);
   }
 
   &__seal {
     align-self: flex-start;
-    margin-top: 8px;
-    padding: 3px 6px;
+    margin-top: 10px;
+    padding: 4px 6px;
     font-size: $fs-sm;
     font-family: $font-sans;
     letter-spacing: 0.1em;
@@ -488,33 +487,26 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
   }
 
   &__slogan {
-    margin-top: $sp-4;
+    margin-top: $sp-5;
     font-size: $fs-xl;
     color: $color-ink-800;
     letter-spacing: 0.08em;
+    text-shadow: 0 1px 10px rgba(253, 251, 245, 0.8);
   }
 
   &__sub {
     margin-top: $sp-3;
     font-size: $fs-base;
-    color: $color-ink-500;
+    color: $color-ink-600;
     letter-spacing: 0.05em;
-  }
-
-  &__actions {
-    margin-top: $sp-8;
-    display: flex;
-    justify-content: center;
-    gap: $sp-4;
-    flex-wrap: wrap;
   }
 }
 
 // ---------- 分类卡 ----------
 .home-cats {
-  margin-top: -$sp-10;
   position: relative;
   z-index: 2;
+  margin-top: -#{$sp-10};
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: $sp-3;
@@ -524,25 +516,41 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     overflow: hidden;
   }
 
-  &__glyph {
-    font-size: 38px;
-    color: rgba(255, 254, 251, 0.92);
-    text-shadow: 0 2px 8px rgba(16, 42, 61, 0.3);
+  &__cover {
+    width: 100%;
+    flex-shrink: 0;
   }
 
   &__text {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
     padding: $sp-3;
-    text-align: center;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    @include flex-center;
+  }
+
+  &__meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
   }
 
   &__label {
     font-size: $fs-md;
     font-weight: 600;
     color: $color-ink-900;
+    white-space: nowrap;
   }
 
   &__sub {
-    margin-top: 2px;
+    margin-top: 1px;
     font-size: $fs-xs;
     color: $color-ink-500;
     @include ellipsis;
@@ -556,6 +564,11 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
   grid-template-columns: 248px minmax(0, 1fr) 308px;
   gap: $sp-5;
   align-items: start;
+
+  // 网格子项默认 min-width:auto 会被 ECharts/长内容撑破窄屏，统一允许收缩
+  > * {
+    min-width: 0;
+  }
 }
 
 .home-filter {
@@ -654,27 +667,44 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
   overflow: hidden;
   position: relative;
 
-  &__cta {
+  &__poem {
     position: absolute;
-    left: $sp-5;
-    bottom: $sp-5;
+    right: $sp-6;
+    bottom: 76px;
     z-index: 3;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 20px;
-    border-radius: $radius-pill;
-    font-size: $fs-sm;
-    font-weight: 600;
-    color: #fff;
-    background: linear-gradient(135deg, $color-primary-500, $color-primary-700);
-    box-shadow: $shadow-base;
-    transition: transform $transition-base;
+    font-size: $fs-xl;
+    line-height: 1.5;
+    color: $color-primary-700;
+    opacity: 0.78;
+    pointer-events: none;
+    text-shadow: 0 1px 8px rgba(253, 251, 245, 0.9);
+  }
 
-    &:hover {
-      transform: translateY(-2px);
+  &__layers {
+    position: absolute;
+    right: $sp-5;
+    bottom: $sp-5;
+    z-index: 4;
+    display: flex;
+    background: rgba(255, 254, 251, 0.92);
+    border: 1px solid $color-paper-300;
+    border-radius: $radius-base;
+    overflow: hidden;
+    box-shadow: $shadow-sm;
+  }
+
+  &__layer {
+    padding: 7px 18px;
+    font-size: $fs-sm;
+    color: $color-ink-600;
+
+    &.is-active {
+      color: #fff;
+      background: $color-primary-600;
+      font-weight: 600;
     }
   }
+
 }
 
 // ---------- 右栏 ----------
@@ -706,40 +736,31 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     font-size: $fs-xs;
     color: $color-primary-600;
   }
-
-  &__stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: $sp-3;
-  }
 }
 
-.rail-stat {
-  display: flex;
-  align-items: center;
-  gap: $sp-2;
+// 平台数据：3×2 大数字网格（对齐原型，无图标砖）
+.home-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: $sp-4 $sp-2;
+}
 
-  &__icon {
-    flex-shrink: 0;
-    width: 38px;
-    height: 38px;
-    border-radius: $radius-base;
-    @include flex-center;
-    color: $color-primary-600;
-    background: rgba(47, 109, 150, 0.1);
-  }
+.home-stat {
+  text-align: center;
 
   &__value {
-    font-size: $fs-lg;
+    font-family: $font-song;
+    font-size: $fs-2xl;
     font-weight: 700;
     color: $color-primary-700;
-    font-family: $font-song;
     line-height: 1.2;
   }
 
   &__label {
+    margin-top: 2px;
     font-size: $fs-xs;
     color: $color-ink-500;
+    @include ellipsis;
   }
 }
 
@@ -757,8 +778,8 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 
   &__dot {
     flex-shrink: 0;
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
   }
   &__title {
@@ -778,24 +799,26 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 .dot--jade { background: $color-jade-500; }
 .dot--ochre { background: $color-ochre-500; }
 
+// AI 横幅：浅色卡 + 机器人插画
 .home-ai {
   position: relative;
   padding: $sp-5;
   overflow: hidden;
-  background: linear-gradient(120deg, $color-primary-600, $color-primary-800);
   border: none;
+  background: linear-gradient(120deg, $color-primary-50 0%, #fffefb 62%, $color-jade-50 100%);
 
   &__text {
     position: relative;
     z-index: 1;
+    max-width: 70%;
     h2 {
       font-size: $fs-lg;
-      color: #fff;
+      color: $color-primary-800;
       margin-bottom: $sp-2;
     }
     p {
       font-size: $fs-sm;
-      color: rgba(255, 255, 255, 0.78);
+      color: $color-ink-500;
       margin-bottom: $sp-4;
     }
   }
@@ -808,15 +831,17 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     border-radius: $radius-pill;
     font-size: $fs-sm;
     font-weight: 600;
-    color: $color-primary-700;
-    background: rgba(255, 254, 251, 0.94);
+    color: #fff;
+    background: linear-gradient(135deg, $color-primary-500, $color-primary-700);
+    box-shadow: $shadow-xs;
   }
 
   &__robot {
     position: absolute;
     right: $sp-4;
     bottom: $sp-4;
-    color: rgba(255, 255, 255, 0.25);
+    width: 96px;
+    height: 88px;
   }
 }
 
@@ -845,12 +870,18 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 
   &__grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: $sp-5;
+    grid-template-columns: repeat(6, 1fr);
+    gap: $sp-4;
   }
 }
 
 // ---------- 响应式 ----------
+@include respond-to(xl) {
+  .home-strip__grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 @include respond-to(lg) {
   .home-hero__poem {
     display: none;
@@ -866,13 +897,17 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     position: static;
   }
   .home-strip__grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
 @include respond-to(md) {
   .home-hero {
-    padding: $sp-12 0 $sp-10;
+    margin-top: 0;
+    .home-hero__inner {
+      padding-top: $sp-10;
+      min-height: 300px;
+    }
   }
   .home-hero__title {
     font-size: $fs-4xl;
@@ -888,12 +923,28 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     @include slim-scroll;
 
     .home-cats__item {
-      flex: 0 0 148px;
+      flex: 0 0 168px;
     }
   }
-  .home-rail__stats {
-    grid-template-columns: repeat(3, 1fr);
+  // 窄屏分区头纵向堆叠：Tab 独占整行可横滑，避免五个标签被「查看更多」挤裁
+  // flex-between 自带 align-items:center，列向下会让标签按内容撑宽，需显式 stretch
+  .home-strip__head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: $sp-2;
   }
+  .home-strip__more {
+    align-self: flex-end;
+  }
+  .home-strip__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .home-map__poem {
+    display: none;
+  }
+}
+
+@include respond-to(sm) {
   .home-strip__grid {
     grid-template-columns: 1fr;
   }

@@ -9,7 +9,7 @@ import { formatCount } from '@/utils/format'
 withDefaults(
   defineProps<{
     entry: EntrySummary
-    variant?: 'grid' | 'strip' | 'row'
+    variant?: 'grid' | 'strip' | 'row' | 'home'
   }>(),
   { variant: 'grid' },
 )
@@ -19,7 +19,12 @@ withDefaults(
   <RouterLink :to="`/entries/${entry.id}`" class="entry-card card hover-lift" :class="`entry-card--${variant}`">
     <div class="entry-card__cover">
       <img v-if="entry.cover" :src="entry.cover" :alt="entry.title" class="entry-card__img" />
-      <CategoryCover v-else :category-key="entry.categoryKey" :title="entry.regionName" height="100%" />
+      <CategoryCover
+        v-else
+        :category-key="entry.categoryKey"
+        :seed="entry.id"
+        height="100%"
+      />
       <span class="entry-card__cat" :class="`is-${visualOf(entry.categoryKey).tagType}`">
         {{ entry.categoryLabel }}
       </span>
@@ -33,13 +38,13 @@ withDefaults(
         </span>
       </div>
       <h3 v-else class="entry-card__title">{{ entry.title }}</h3>
-      <p v-if="variant !== 'strip'" class="entry-card__summary">{{ entry.summary }}</p>
-      <div v-if="variant === 'row'" class="entry-card__author">
+      <p v-if="variant !== 'strip' && variant !== 'home'" class="entry-card__summary">{{ entry.summary }}</p>
+      <div v-if="variant === 'row' || variant === 'home'" class="entry-card__author">
         <span class="entry-card__avatar">{{ (entry.authorName ?? '拾').charAt(0) }}</span>
-        <span>{{ entry.authorName ?? '齐鲁拾遗研学社' }}<template v-if="entry.school"> · {{ entry.school }}</template></span>
+        <span class="entry-card__author-name">{{ entry.authorName ?? '齐鲁拾遗研学社' }}<template v-if="entry.school"> · {{ entry.school }}</template></span>
       </div>
       <div class="entry-card__meta">
-        <span v-if="variant !== 'row'" class="entry-card__region">
+        <span v-if="variant !== 'row' && variant !== 'home'" class="entry-card__region">
           <InkIcon name="mapPin" :size="13" />
           {{ entry.regionName }}
         </span>
@@ -80,6 +85,38 @@ withDefaults(
     .entry-card__title {
       font-size: $fs-base;
       @include ellipsis-multi(2);
+    }
+  }
+
+  // 首页六列条带：封面 + 标签 + 标题 + 作者 + 浏览点赞（无摘要/地区，对齐原型首页）
+  &--home {
+    flex-direction: column;
+
+    .entry-card__cover {
+      width: 100%;
+      height: 132px;
+    }
+    .entry-card__body {
+      padding: $sp-3;
+      gap: $sp-2;
+    }
+    .entry-card__title {
+      font-size: $fs-sm;
+      line-height: 1.45;
+      @include ellipsis-multi(2);
+    }
+    .entry-card__author {
+      font-size: $fs-xs;
+      color: $color-ink-500;
+      @include ellipsis;
+    }
+    .entry-card__avatar {
+      width: 22px;
+      height: 22px;
+      font-size: 11px;
+    }
+    .entry-card__meta {
+      font-size: $fs-xs;
     }
   }
 
@@ -124,6 +161,11 @@ withDefaults(
     gap: $sp-2;
     font-size: $fs-sm;
     color: $color-ink-600;
+  }
+
+  &__author-name {
+    min-width: 0;
+    @include ellipsis;
   }
 
   &__avatar {
