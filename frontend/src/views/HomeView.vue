@@ -305,11 +305,11 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
         </InkButton>
       </aside>
 
-      <!-- 中：水墨地图预览（InkMap 自带卡片描边，外层不再套 .card 避免双层 chrome） -->
+      <!-- 中：水墨地图预览（bare 悬浮模式：无纸卡白底，地图直接浮在山水背景上） -->
       <div class="home-map">
         <LoadingBlock v-if="mapLoading" text="正在铺陈水墨地图…" min-height="480px" />
         <template v-else>
-          <InkMap :markers="markers" :region-stats="regionStats" :height="480" :show-decor="true" />
+          <InkMap bare :markers="markers" :region-stats="regionStats" :height="480" :show-decor="true" />
           <p class="home-map__poem brush-title">一图阅齐鲁<br />拾遗见山河</p>
           <div class="home-map__layers">
             <button
@@ -725,10 +725,21 @@ $mist: #ecf3f8;
 }
 
 .home-map {
-  // InkMap 自带 paper-card 描边/圆角/阴影，外层仅负责定位与加载态占位
+  // bare 模式下 InkMap 无纸卡 chrome，外层仅负责定位与加载态占位
   position: relative;
   min-height: 480px;
   border-radius: $radius-lg;
+
+  // 地图边界加载前，磨砂浮层托住加载文案，避免文字直接压在山水雾色上
+  .loading-block {
+    height: 480px;
+    margin: 0;
+    border-radius: $radius-lg;
+    background: rgba(255, 254, 251, 0.66);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(143, 103, 51, 0.14);
+  }
 
   &__poem {
     position: absolute;

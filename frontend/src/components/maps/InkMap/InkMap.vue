@@ -19,8 +19,10 @@ const props = withDefaults(
     readonly?: boolean
     showDecor?: boolean
     height?: number
+    // 悬浮模式：移除纸卡白底/描边/纹理，地图直接浮在外部山水背景上（首页用）
+    bare?: boolean
   }>(),
-  { mode: 'bubble', readonly: false, showDecor: true, height: 560 },
+  { mode: 'bubble', readonly: false, showDecor: true, height: 560, bare: false },
 )
 
 const emit = defineEmits<{
@@ -52,7 +54,7 @@ defineExpose({
 </script>
 
 <template>
-  <section class="ink-map" :style="{ height: `${height}px` }">
+  <section class="ink-map" :class="{ 'ink-map--bare': bare }" :style="{ height: `${height}px` }">
     <!-- 工具栏：面包屑下钻 + 密度图例 -->
     <div class="ink-map__toolbar">
       <nav class="ink-map__crumb">
@@ -175,6 +177,34 @@ defineExpose({
     position: absolute;
     inset: 0;
     z-index: 1;
+  }
+
+  // 悬浮模式（首页）：去掉全部纸卡 chrome，透明 ECharts 画布直接落在外部山水背景上
+  &--bare {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    // 让地图形状的 drop-shadow 可以探出容器边缘
+    overflow: visible;
+    position: relative;
+
+    .ink-map__toolbar {
+      position: absolute;
+      inset: 0 0 auto 0;
+      z-index: 3;
+      background: transparent;
+      border-bottom: none;
+    }
+
+    // 不透明宣纸纹理是「纸卡感」的主来源，悬浮模式直接关闭
+    .ink-map__texture {
+      display: none;
+    }
+
+    // drop-shadow 跟随 canvas alpha，只给省域形状/标记投影，而非矩形框
+    .ink-map__stage {
+      filter: drop-shadow(0 16px 26px rgba(31, 85, 122, 0.22));
+    }
   }
 
   @include respond-to(sm) {

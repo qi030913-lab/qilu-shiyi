@@ -1,0 +1,54 @@
+{
+  "delivery_status": "complete",
+  "downloaded_count": 1,
+  "failed_download_count": 0,
+  "model": "doubao-seedream-5.0-pro",
+  "routing_reason": "显式模型选择",
+  "registry": {
+    "source": "builtin",
+    "revision": 1,
+    "offline": true,
+    "cache_age_ms": null,
+    "warning": "使用内置配置；无法获知尚未同步的远端变化",
+    "refresh_attempted": false,
+    "refresh": {
+      "refresh": false,
+      "reason": "offline",
+      "channel": "seedream",
+      "last_success_at": null,
+      "last_attempt_at": 1794632223531,
+      "next_check_at": null,
+      "next_retry_at": 1794718623531,
+      "interval_days": 7,
+      "revision": 1,
+      "source": "builtin",
+      "registry_file": false
+    },
+    "stale": false
+  },
+  "layer_decomposition": false,
+  "output_format": "jpeg",
+  "prompt": "以参考图为基准做纵向扩图与净化重绘，严格保持参考图的水墨青绿山水构图、元素位置与淡青蓝灰绿色调：左侧泰山悬崖摩崖石刻、灰瓦古寺与苍松，中部云雾缭绕的层叠远山与大片雾白留白，右侧高耸远山、平静海面、水上中式亭阁与朦胧现代城市天际线；向上延展淡青天空与薄雾，向下延展云海与水面，形成更舒展的横幅比例。彻底移除参考图中所有文字、毛笔书法、题字、竖排诗句、标语、红色印章、徽章与标志，画面纯净，无人物、无文字、无水印，宣纸纹理质感，意境空灵。",
+  "original_prompt": "以参考图为基准做纵向扩图与净化重绘，严格保持参考图的水墨青绿山水构图、元素位置与淡青蓝灰绿色调：左侧泰山悬崖摩崖石刻、灰瓦古寺与苍松，中部云雾缭绕的层叠远山与大片雾白留白，右侧高耸远山、平静海面、水上中式亭阁与朦胧现代城市天际线；向上延展淡青天空与薄雾，向下延展云海与水面，形成更舒展的横幅比例。彻底移除参考图中所有文字、毛笔书法、题字、竖排诗句、标语、红色印章、徽章与标志，画面纯净，无人物、无文字、无水印，宣纸纹理质感，意境空灵。",
+  "mode": "image-to-image",
+  "size": "2560x1080",
+  "sequential": false,
+  "count": 1,
+  "stream": false,
+  "watermark": false,
+  "generation_time": 59.49,
+  "image_count": 1,
+  "optimize": false,
+  "detected_style": null,
+  "images": [
+    {
+      "output_format": "jpeg",
+      "size": "2560x1080",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-pro/25f74b1927a1d4b50ef0482bd65d790ae7b672705723476497120/Image/2134397386/021794674327507276b7ea097d56db2840fe05b4d1a7291b47f52.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLT_REDACTED%2F20261114%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261114T163944Z&X-Tos-Expires=86400&X-Tos-Signature=fab7f63b77d8adff90ff56d6eba4035111e45e8007df0a7b5ca0e7c4a540bde4&X-Tos-SignedHeaders=host",
+      "file_name": "seedream_1794674328_1.jpg",
+      "download_success": true,
+      "download_error": null,
+      "index": 1
+    }
+  ]
+}

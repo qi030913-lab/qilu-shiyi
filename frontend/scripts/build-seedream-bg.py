@@ -2,16 +2,18 @@
 """
 Seedream 水墨山水背景生产脚本
 ================================
-输入：步履中国参考页面/步履中国参考页面/seedream-素材/01-hero-bg.jpeg
-      （2560×1080，doubao-seedream-5.0-pro 生成的无文字干净母版：
-        左泰山古建松崖 / 中央云海留白 / 右海面亭阁与城市天际线）
+输入：步履中国参考页面/步履中国参考页面/seedream-素材/15-hero-bg-tall.jpeg
+      （2560×1080，doubao-seedream-5.0-pro 以「背景图.png」为参考图生图扩高的
+        无文字干净母版：顶部淡青天空、左泰山古建松崖 / 中央云海留白 /
+        右海面亭阁与城市天际线、底部云海前景）
 输出：src/assets/images/home/
       - hero-bg.webp  ：Hero 全幅山水（轻顶幕保证透明导航对比，其余保持原画）
       - board-bg.webp ：看板区雾化山水（重模糊 + 天光提亮 + 顶雾/底宣纸渐隐）
 
-为什么不用同目录「背景图.png」：那张是在母版上二次排版的横幅，品牌字、主标题、
-竖排诗均已烤入位图，而 App 的 AppHeader / Hero 会重绘全部文字，直接使用会文字叠印；
-且其高度仅 353px，无法覆盖 Hero+看板的画幅。故统一从无文字母版制作。
+为什么不用同目录「背景图.png」：那张是在母版上二次排版的横幅（2265×353，
+6.42:1），品牌字、主标题、竖排诗均已烤入位图，而 App 的 AppHeader / Hero
+会重绘全部文字，直接使用会文字叠印；且其高度仅 353px，无法覆盖 Hero+看板
+的画幅。故以它为参考让 Seedream 纵向扩图并净化文字，得到 2.37:1 的干净母版。
 
 仅依赖 Pillow + numpy，不联网。
 """
@@ -22,7 +24,7 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 SRC = os.path.join(
     ROOT, "..", "步履中国参考页面", "步履中国参考页面",
-    "seedream-素材", "01-hero-bg.jpeg",
+    "seedream-素材", "15-hero-bg-tall.jpeg",
 )
 OUT = os.path.join(ROOT, "src", "assets", "images", "home")
 os.makedirs(OUT, exist_ok=True)
