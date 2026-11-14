@@ -173,12 +173,6 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
             <stop offset="0%" stop-color="rgba(31,85,122,0.18)" />
             <stop offset="100%" stop-color="rgba(16,42,61,0.30)" />
           </linearGradient>
-          <!-- 宣纸颗粒：与 CategoryCover 同参数，保持全站纹理语言一致 -->
-          <filter id="hero-grain" x="0" y="0" width="100%" height="100%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise" />
-            <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.16  0 0 0 0 0.2  0 0 0 0.5 0" result="grain" />
-            <feComposite in="grain" in2="SourceGraphic" operator="in" />
-          </filter>
         </defs>
         <!-- 日轮与光晕 -->
         <circle cx="1180" cy="92" r="58" fill="rgba(217,177,119,0.16)" />
@@ -222,9 +216,9 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           <path d="M1210 398 Q1255 393 1300 398 T1400 398" />
           <path d="M1240 411 Q1280 407 1320 411 T1410 411" />
         </g>
-        <!-- 纸面颗粒覆膜：低透明度，不压题字 -->
-        <rect width="1440" height="420" filter="url(#hero-grain)" opacity="0.12" />
       </svg>
+      <!-- 纸面颗粒覆膜：data-URI 预渲染噪声，替代实时 feTurbulence，降低移动端合成开销 -->
+      <div class="home-hero__grain" aria-hidden="true" />
       <div class="home-hero__inner container">
         <p class="home-hero__poem">从山到海<br />从历史到生活<br />这里是齐鲁<br />也是我们的家乡</p>
         <h1 class="home-hero__title brush-title">
@@ -442,6 +436,16 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     width: 100%;
     height: 100%;
     pointer-events: none;
+  }
+
+  // 预渲染宣纸颗粒（data-URI），避免移动端实时 feTurbulence 大区域光栅化拖慢 LCP
+  &__grain {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    // 透明度由 mixin 烘进 data-URI SVG，勿在此再叠 opacity
+    @include paper-grain;
   }
 
   &__inner {
