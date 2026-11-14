@@ -1,0 +1,54 @@
+{
+  "delivery_status": "complete",
+  "downloaded_count": 1,
+  "failed_download_count": 0,
+  "model": "doubao-seedream-5.0-pro",
+  "routing_reason": "显式模型选择",
+  "registry": {
+    "source": "builtin",
+    "revision": 1,
+    "offline": true,
+    "cache_age_ms": null,
+    "warning": "使用内置配置；无法获知尚未同步的远端变化",
+    "refresh_attempted": false,
+    "refresh": {
+      "refresh": false,
+      "reason": "offline",
+      "channel": "seedream",
+      "last_success_at": null,
+      "last_attempt_at": 1794632223531,
+      "next_check_at": null,
+      "next_retry_at": 1794718623531,
+      "interval_days": 7,
+      "revision": 1,
+      "source": "builtin",
+      "registry_file": false
+    },
+    "stale": false
+  },
+  "layer_decomposition": false,
+  "output_format": "jpeg",
+  "prompt": "中国水墨青绿山水画风格的超宽横幅背景图，左侧是泰山悬崖摩崖石刻与灰瓦古寺、苍松，中部云雾缭绕的层叠远山渐隐于云海、留出大片柔和雾白留白，右侧是平静海面、水上中式亭阁与朦胧现代城市天际线，淡青蓝与水墨灰绿色调，宣纸纹理质感，意境空灵，画面无人物、无文字、无水印",
+  "original_prompt": "中国水墨青绿山水画风格的超宽横幅背景图，左侧是泰山悬崖摩崖石刻与灰瓦古寺、苍松，中部云雾缭绕的层叠远山渐隐于云海、留出大片柔和雾白留白，右侧是平静海面、水上中式亭阁与朦胧现代城市天际线，淡青蓝与水墨灰绿色调，宣纸纹理质感，意境空灵，画面无人物、无文字、无水印",
+  "mode": "text-to-image",
+  "size": "2560x1080",
+  "sequential": false,
+  "count": 1,
+  "stream": false,
+  "watermark": false,
+  "generation_time": 56.607,
+  "image_count": 1,
+  "optimize": false,
+  "detected_style": null,
+  "images": [
+    {
+      "output_format": "jpeg",
+      "size": "2560x1080",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-pro/13ed940f79188d92a5f7726b4b4adc0b88374b859968236497120/Image/2134397386/021794632869958b47388b0cda4b4b6277f5a29d88197f049de31.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLT_REDACTED%2F20261114%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261114T050844Z&X-Tos-Expires=86400&X-Tos-Signature=d392f8931b8953531ae3ed0059a2b3c9e951c302b98537fbacdadea2ab8c95f0&X-Tos-SignedHeaders=host",
+      "file_name": "seedream_1794632870_1.jpg",
+      "download_success": true,
+      "download_error": null,
+      "index": 1
+    }
+  ]
+}
