@@ -17,6 +17,7 @@ import EntryCard from '@/components/common/EntryCard.vue'
 import WorkCard from '@/components/common/WorkCard.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
 import LoadingBlock from '@/components/ink/LoadingBlock.vue'
+import EmptyState from '@/components/ink/EmptyState.vue'
 import type { MapMarker } from '@/components/maps/InkMap/layers/scatter'
 import type { NewsItem, PlatformStat, Region, Work } from '@/types'
 
@@ -164,10 +165,65 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     <!-- ============ 水墨山水 Hero ============ -->
     <section class="home-hero">
       <svg class="home-hero__mountains" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <circle cx="1180" cy="96" r="42" fill="rgba(217,177,119,0.35)" />
-        <path d="M0 300 L120 210 L210 268 L330 150 L460 252 L580 178 L720 270 L860 170 L980 250 L1100 190 L1240 262 L1360 205 L1440 248 L1440 420 L0 420 Z" fill="rgba(47,109,150,0.16)" />
-        <path d="M0 340 L150 268 L300 320 L470 240 L640 322 L820 252 L990 318 L1180 258 L1320 314 L1440 280 L1440 420 L0 420 Z" fill="rgba(31,85,122,0.2)" />
-        <path d="M0 380 L180 332 L380 368 L560 320 L760 372 L980 330 L1200 372 L1440 336 L1440 420 L0 420 Z" fill="rgba(22,56,80,0.22)" />
+        <defs>
+          <filter id="hero-mist" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="14" />
+          </filter>
+          <linearGradient id="hero-ridge" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="rgba(31,85,122,0.18)" />
+            <stop offset="100%" stop-color="rgba(16,42,61,0.30)" />
+          </linearGradient>
+          <!-- 宣纸颗粒：与 CategoryCover 同参数，保持全站纹理语言一致 -->
+          <filter id="hero-grain" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise" />
+            <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.16  0 0 0 0 0.2  0 0 0 0.5 0" result="grain" />
+            <feComposite in="grain" in2="SourceGraphic" operator="in" />
+          </filter>
+        </defs>
+        <!-- 日轮与光晕 -->
+        <circle cx="1180" cy="92" r="58" fill="rgba(217,177,119,0.16)" />
+        <circle cx="1180" cy="92" r="38" fill="rgba(217,177,119,0.38)" />
+        <!-- 最远峰：淡墨密峰，托起中轴山势 -->
+        <path
+          d="M0 268 L70 226 L130 252 L200 196 L260 240 L330 158 L400 226 L470 142 L540 214 L610 168 L680 236 L760 176 L840 232 L920 190 L1000 244 L1080 200 L1160 246 L1240 206 L1320 244 L1440 214 L1440 420 L0 420 Z"
+          fill="rgba(47,109,150,0.10)"
+        />
+        <!-- 中景山 -->
+        <path
+          d="M0 300 L120 210 L210 268 L330 150 L460 252 L580 178 L720 270 L860 170 L980 250 L1100 190 L1240 262 L1360 205 L1440 248 L1440 420 L0 420 Z"
+          fill="rgba(47,109,150,0.16)"
+        />
+        <!-- 流云：高斯模糊的暖白横带，卡在山谷间 -->
+        <g filter="url(#hero-mist)" fill="rgba(253,251,245,0.62)">
+          <ellipse cx="430" cy="252" rx="260" ry="20" />
+          <ellipse cx="980" cy="278" rx="300" ry="18" />
+        </g>
+        <!-- 近景山脊 -->
+        <path
+          d="M0 340 L150 268 L300 320 L470 240 L640 322 L820 252 L990 318 L1180 258 L1320 314 L1440 280 L1440 420 L0 420 Z"
+          fill="url(#hero-ridge)"
+        />
+        <!-- 山亭：两层飞檐剪影，落在右侧近脊上（呼应原型海面亭台） -->
+        <g fill="rgba(16,42,61,0.34)">
+          <path d="M1058 268 L1092 246 L1126 268 L1118 272 L1066 272 Z" />
+          <rect x="1078" y="272" width="28" height="20" />
+          <path d="M1046 294 L1092 274 L1138 294 L1128 299 L1056 299 Z" />
+          <rect x="1070" y="299" width="44" height="26" />
+          <rect x="1064" y="325" width="56" height="6" rx="2" />
+        </g>
+        <!-- 前景浓脊 -->
+        <path
+          d="M0 380 L180 332 L380 368 L560 320 L760 372 L980 330 L1200 372 L1440 336 L1440 420 L0 420 Z"
+          fill="rgba(22,56,80,0.24)"
+        />
+        <!-- 水纹：右下三笔淡墨横线 -->
+        <g stroke="rgba(31,85,122,0.30)" stroke-width="2" stroke-linecap="round" fill="none">
+          <path d="M1180 384 Q1230 378 1280 384 T1380 384" />
+          <path d="M1210 398 Q1255 393 1300 398 T1400 398" />
+          <path d="M1240 411 Q1280 407 1320 411 T1410 411" />
+        </g>
+        <!-- 纸面颗粒覆膜：低透明度，不压题字 -->
+        <rect width="1440" height="420" filter="url(#hero-grain)" opacity="0.12" />
       </svg>
       <div class="home-hero__inner container">
         <p class="home-hero__poem">从山到海<br />从历史到生活<br />这里是齐鲁<br />也是我们的家乡</p>
@@ -351,12 +407,17 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
       </div>
 
       <LoadingBlock v-if="loading || worksLoading" text="加载中…" />
-      <div v-else-if="showEntries" class="home-strip__grid">
+      <div v-else-if="showEntries && list.items.length" class="home-strip__grid">
         <EntryCard v-for="entry in list.items" :key="entry.id" :entry="entry" />
       </div>
-      <div v-else class="home-strip__grid">
+      <div v-else-if="!showEntries && works.length" class="home-strip__grid">
         <WorkCard v-for="work in works" :key="work.id" :work="work" />
       </div>
+      <EmptyState
+        v-else
+        :text="showEntries ? '暂无精选条目' : '暂无学生佳作'"
+        hint="切换上方标签或稍后再来看看"
+      />
     </section>
   </div>
 </template>

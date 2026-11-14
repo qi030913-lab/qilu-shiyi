@@ -1,0 +1,13 @@
+// ================================================================
+// 离线字体：Ma Shan Zheng 子集（SIL OFL 1.1，许可证见 src/assets/fonts/OFL.txt）
+// 由 scripts/build-font-subset.mjs 从 @fontsource 聚合 woff2 裁剪生成，
+// 仅含 brush-chars.txt 枚举的静态文案字符；未命中的动态字符由
+// $font-brush 栈逐字回退 LiSu/STKaiti/KaiTi，保证任何环境不出现 .notdef
+// ================================================================
+@font-face {
+  font-family: 'Ma Shan Zheng';
+  src: url('../assets/fonts/MaShanZheng-subset.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

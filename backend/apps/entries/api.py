@@ -185,8 +185,9 @@ def list_entries(
     if status == EntryStatus.FEATURED:
         qs = qs.filter(status=EntryStatus.FEATURED)
     elif status == "continuation":
-        # 开放续写口径：已发布（非精选）条目
-        qs = qs.filter(status=EntryStatus.PUBLISHED)
+        # 开放续写口径：所有公开可见条目。精选只是策展荣誉标记，不关闭续写，
+        # 资格与 create_claim 的 _get_visible_entry 保持同一可见集合
+        pass
     else:
         # 默认与 status=published 同义：published + featured
         qs = qs.filter(status__in=VISIBLE_STATUSES)

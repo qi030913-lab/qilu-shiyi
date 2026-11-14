@@ -53,7 +53,9 @@
 // 宣纸卡片
 @mixin paper-card($pad: $sp-5, $radius: $radius-lg) {
   background: $color-card;
-  border: $border-light;
+  // 暖调赭石描边替代冷灰 border-light：贴合原型「宣纸 + 墨色描边」语言，
+  // 仅作用于卡片面，header/modal 等 chrome 仍直接引用 $border-light 不受影响
+  border: 1px solid rgba(143, 103, 51, 0.22);
   border-radius: $radius;
   padding: $pad;
   box-shadow: $shadow-sm;
@@ -65,6 +67,13 @@
     transform: translateY(-3px);
     box-shadow: $shadow-base;
   }
+}
+
+// 宣纸颗粒覆膜：data-URI 内联 SVG，零外部请求；
+// feTurbulence 参数与 CategoryCover/HomeHero 内联滤镜一致，全站纹理语言同源
+@mixin paper-grain($opacity: 0.12) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='7' result='noise'/%3E%3CfeColorMatrix in='noise' type='matrix' values='0 0 0 0 0.1 0 0 0 0 0.16 0 0 0 0 0.2 0 0 0 0.5 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='#{$opacity}'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
 }
 
 // 柔性居中

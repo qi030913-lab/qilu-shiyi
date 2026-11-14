@@ -2,6 +2,7 @@
 // 样式总入口：变量 -> reset -> 排版 -> 工具类
 // 组件内通过 @use '@/styles/variables' / 'mixins' 按需引用
 // ================================================================
+@use 'fonts';
 @use 'variables' as *;
 @use 'mixins' as *;
 @use 'reset';
@@ -32,10 +33,14 @@ body {
   background:
     linear-gradient(180deg, $color-paper-50 0%, $color-paper-100 100%);
   background-attachment: fixed;
+  // 页级横向溢出守卫：用 clip 而非 hidden，不创建滚动容器，不破坏内部 position: sticky
+  // （横向滚动条目的卡片组自带 overflow-x:auto，不受影响）
+  overflow-x: clip;
 }
 
 #app {
   min-height: 100vh;
+  max-width: 100%;
 }
 
 // ---- 通用容器 ----

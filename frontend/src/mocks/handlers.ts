@@ -150,8 +150,8 @@ mockRoute('GET', '/entries', (ctx) => {
   // 除 featured / continuation 外的任何取值（含 published、draft、pending…）都回落到可见状态过滤
   if (status === 'featured') items = items.filter((e) => e.status === 'featured')
   else if (status === 'continuation')
-    // 可续写：M1 演示口径——已发布且非精选的条目开放学生续写（阶段 4 由 claims 表驱动）
-    items = items.filter((e) => e.status === 'published')
+    // 可续写：所有公开可见条目（精选不关闭续写），与后端 create_claim 可见集合同构
+    items = items.filter((e) => e.status === 'published' || e.status === 'featured')
   else items = items.filter((e) => e.status === 'published' || e.status === 'featured')
   if (order === 'hot') items.sort((a, b) => b.viewCount - a.viewCount)
 

@@ -231,7 +231,7 @@ const roadmap: YearPlan[] = [
             </div>
           </div>
           <div class="ink-banner">
-            <p class="brush-title">根植齐鲁 · 面向未来</p>
+            <p class="brush-title">根植齐鲁 <span class="ink-banner__dot" aria-hidden="true">·</span> 面向未来</p>
             <span>做有温度、有深度、有生命力的中国乡土文化数字平台</span>
           </div>
         </section>
@@ -429,6 +429,15 @@ const roadmap: YearPlan[] = [
       radial-gradient(1.5px 1.5px at 44% 18%, rgba(31, 85, 122, 0.18), transparent);
   }
 
+  // 宣纸颗粒：与全站 Hero/CategoryCover 同源纹理
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    @include paper-grain(0.1);
+  }
+
   &__inner {
     position: relative;
     text-align: center;
@@ -619,6 +628,17 @@ const roadmap: YearPlan[] = [
     margin-top: 6px;
     font-size: $fs-xs;
     color: $color-ink-500;
+  }
+  // 间隔号单独走 sans：毛笔字体缺 U+00B7 会渲染成满 em 黑盒。
+  // 选择器带上 p 提升特异性，盖过上面的通用 .ink-banner span
+  p &__dot {
+    display: inline;
+    margin: 0 0.15em;
+    font-family: $font-sans;
+    font-size: 0.5em;
+    font-weight: 400;
+    color: inherit;
+    vertical-align: middle;
   }
 }
 

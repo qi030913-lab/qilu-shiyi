@@ -20,6 +20,9 @@ blob-report
 # Lighthouse 采样产物（阶段 7 验收证据，本机生成不入库）
 lighthouse-report
 
+# 视觉还原对照截图（本机生成，对照 reference/ 原型用）
+visual-review
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

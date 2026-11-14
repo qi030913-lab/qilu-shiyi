@@ -37,6 +37,7 @@ from apps.entries.models import Entry
 from apps.interaction.models import Comment, Favorite, Like
 from apps.reviews.models import ReviewLog, ReviewTask
 from apps.stats.models import ActivitySnapshot, LearningEvent, StudentWatchlist
+from apps.taxonomy.models import Category
 from apps.works.models import Exhibition, ExhibitionItem, Work
 
 SCHOOL = "齐鲁文化职业学院"
@@ -46,6 +47,11 @@ EXHIBITION_PREFIX = "【演示】"
 STUDENT_NUM = 30
 WORK_NUM = 36
 DAYS = 60
+# 确定性精选条目数：撑起首页/条目页「精选」Tab，纯按 id 选择保证重跑收敛到同一集合
+FEATURED_ENTRY_NUM = 12
+# 取样口径对齐前台可见集合：精选条目仍公开可见，不能因 featured 状态被排除出互动/作品池。
+# 池大小恒为 166 也保证 RNG 抽样位数不变，演示工厂的随机派生口径（如待审评论 5 条）逐跑可复现。
+VISIBLE_ENTRY_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
 RNG = random.Random(20261112)
 
 TEACHERS = [
@@ -110,10 +116,11 @@ class Command(BaseCommand):
         self._create_watchlist(teachers, students)
         events = self._create_learning_events(students)
         self._create_snapshots(students, events)
+        featured_count = self._feature_entries()
 
         self.stdout.write(self.style.SUCCESS(
             f"演示数据就绪：教师 {len(teachers)}、学生 {len(students)}、作品 {len(works)}、"
-            f"行为事件 {events}、快照 {DAYS} 天"
+            f"行为事件 {events}、快照 {DAYS} 天、精选条目 {featured_count}"
         ))
         self.stdout.write(f"登录口令统一为：{DEMO_PASSWORD}（教师账号 demo_teacher_1/2，学生 demo_student_01..30）")
 
@@ -133,6 +140,40 @@ class Command(BaseCommand):
         Work.objects.filter(is_synthetic=True).delete()
         Class.objects.filter(is_synthetic=True).delete()  # 级联 ClassStudent
         User.objects.filter(is_synthetic=True).delete()
+
+    # ---------- 精选条目（确定性，幂等收敛） ----------
+    def _feature_entries(self) -> int:
+        """把固定子集的真实条目置为精选，撑起首页/条目页「精选」口径。
+
+        先把所有精选退回已发布（吸收 E2E 策展残留），再按 id 确定性选择：
+        每个分类取 id 最小的一条保证七大分类都有代表，不足 FEATURED_ENTRY_NUM
+        再按 id 全局补齐。纯 id 排序、不用随机数，重跑结果完全一致。
+        """
+        Entry.objects.filter(status=EntryStatus.FEATURED).update(status=EntryStatus.PUBLISHED)
+
+        chosen_ids: list[int] = []
+        # Category 主键是 key（字符串）而非自增 id，按模型自然排序遍历保证确定性
+        for cat_key in Category.objects.order_by("sort_order", "key").values_list("key", flat=True):
+            entry = (
+                Entry.objects.filter(category_id=cat_key, status=EntryStatus.PUBLISHED)
+                .order_by("id")
+                .values_list("id", flat=True)
+                .first()
+            )
+            if entry is not None:
+                chosen_ids.append(entry)
+
+        if len(chosen_ids) < FEATURED_ENTRY_NUM:
+            fill = (
+                Entry.objects.filter(status=EntryStatus.PUBLISHED)
+                .exclude(id__in=chosen_ids)
+                .order_by("id")
+                .values_list("id", flat=True)[: FEATURED_ENTRY_NUM - len(chosen_ids)]
+            )
+            chosen_ids.extend(fill)
+
+        Entry.objects.filter(id__in=chosen_ids).update(status=EntryStatus.FEATURED)
+        return len(chosen_ids)
 
     # ---------- 账号与班级 ----------
     def _create_users_and_classes(self) -> list[User]:
@@ -164,7 +205,9 @@ class Command(BaseCommand):
 
     # ---------- 作品 ----------
     def _create_works(self, teachers: list[User], students: list[User]) -> list[Work]:
-        entries = list(Entry.objects.filter(status=EntryStatus.PUBLISHED).order_by("?")[:WORK_NUM])
+        entries = list(
+            Entry.objects.filter(status__in=VISIBLE_ENTRY_STATUSES).order_by("?")[:WORK_NUM]
+        )
         works: list[Work] = []
         for i, entry in enumerate(entries):
             student = students[i % len(students)]
@@ -242,7 +285,7 @@ class Command(BaseCommand):
 
     # ---------- 互动 ----------
     def _create_interactions(self, teachers: list[User], students: list[User]) -> set[int]:
-        entries = list(Entry.objects.filter(status=EntryStatus.PUBLISHED))
+        entries = list(Entry.objects.filter(status__in=VISIBLE_ENTRY_STATUSES))
         touched: set[int] = set()
         for student in students:
             for entry in RNG.sample(entries, k=RNG.randint(6, 14)):

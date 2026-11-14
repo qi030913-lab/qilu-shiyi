@@ -76,7 +76,7 @@ export interface EntryListParams {
   categoryKey?: string
   adcode?: number
   tag?: string
-  // continuation 非条目状态，是“开放续写”筛选口径（mock 阶段映射已发布条目）
+  // continuation 非条目状态，是“开放续写”筛选口径，映射全部公开可见条目（published + featured）
   status?: EntryStatus | 'continuation'
   order?: 'latest' | 'hot'
 }

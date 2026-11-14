@@ -56,18 +56,40 @@ defineProps<{ work: Work }>()
     height: 150px;
     @include flex-center;
     color: rgba(255, 254, 251, 0.9);
+    isolation: isolate;
 
     &--image_text { background: linear-gradient(135deg, #7daac8, #1f557a); }
     &--video { background: linear-gradient(135deg, #4d88ae, #163850); }
     &--audio { background: linear-gradient(135deg, #d9b177, #8f6733); }
     &--interactive { background: linear-gradient(135deg, #74c0b0, #255a50); }
     &--ai { background: linear-gradient(135deg, #4aa694, #1b3a35); }
+
+    // 宣纸颗粒 + 墨晕暗角：纯渐变占位也有纸面质感与视觉焦点
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    &::before {
+      @include paper-grain(0.16);
+    }
+    &::after {
+      background: radial-gradient(120% 90% at 50% 30%, transparent 55%, rgba(16, 42, 61, 0.22) 100%);
+    }
+    // 图标与角标浮在纹理之上
+    svg {
+      position: relative;
+      z-index: 1;
+    }
   }
 
   &__type {
     position: absolute;
     left: $sp-3;
     bottom: $sp-2;
+    z-index: 1;
     padding: 2px 10px;
     border-radius: $radius-pill;
     font-size: $fs-xs;
@@ -79,6 +101,7 @@ defineProps<{ work: Work }>()
     position: absolute;
     top: $sp-2;
     right: $sp-2;
+    z-index: 1;
     @include flex-center;
     gap: 2px;
     padding: 2px 8px;

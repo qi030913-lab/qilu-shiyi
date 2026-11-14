@@ -6,7 +6,9 @@ from django.test import override_settings
 
 from apps.accounts.models import Class, ClassStudent, User
 from apps.entries.models import Entry
+from apps.interaction.models import Comment
 from apps.stats.models import ActivitySnapshot, LearningEvent, StudentWatchlist
+from apps.taxonomy.models import Category
 from apps.works.models import Exhibition, Work
 
 pytestmark = pytest.mark.django_db
@@ -39,6 +41,9 @@ def test_demo_factory_scale_and_markers(ready):
     assert LearningEvent.objects.dates("created_at", "day").count() == 60
     assert ActivitySnapshot.objects.filter(scope="platform").count() == 60
     assert StudentWatchlist.objects.count() == 4
+    # 待审评论 5 条是 RNG 固定种子的派生口径：可见集合恒为 166（published+featured）
+    # 才能保证抽样位数不变，精选 12 条后该数字也不得漂移
+    assert Comment.objects.filter(status="pending").count() == 5
 
     # 演示账号口令可用
     teacher = User.objects.get(username="demo_teacher_1")
@@ -57,6 +62,24 @@ def test_demo_factory_rerun_is_idempotent(ready):
     # 真实导入数据不受影响
     assert Entry.objects.count() == 166
     assert not Work.objects.filter(is_synthetic=False).exists()
+
+
+def test_demo_factory_features_deterministic_entries(ready):
+    call_command("seed_demo", verbosity=0)
+
+    featured = Entry.objects.filter(status="featured")
+    assert featured.count() == 12
+    # 七大分类在精选集中都有代表
+    assert featured.values("category").distinct().count() == Category.objects.count()
+    # 精选仍属可见集合，可见总数维持 166 基线
+    assert Entry.objects.filter(status__in=["published", "featured"]).count() == 166
+
+    first = set(featured.values_list("id", flat=True))
+    # 模拟外部（如 E2E 策展）改动精选集后重跑，应收敛回同一确定性集合
+    Entry.objects.filter(id__in=list(first)[:3]).update(status="published")
+    call_command("seed_demo", verbosity=0)
+    second = set(Entry.objects.filter(status="featured").values_list("id", flat=True))
+    assert first == second
 
 
 def test_synthetic_users_leave_no_unmarked_rows(ready):

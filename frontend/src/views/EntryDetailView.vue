@@ -35,6 +35,8 @@ const auth = useAuthStore()
 
 const loading = ref(true)
 const entry = ref<EntryDetail | null>(null)
+// 毛笔字体缺 U+00B7（如《诗经·大东》），拆分标题让间隔号单独走 sans，避免满 em 黑盒
+const titleParts = computed(() => (entry.value?.title ?? '').split(/(·)/))
 const related = ref<EntrySummary[]>([])
 const comments = ref<CommentItem[]>([])
 const review = ref<CurationReview | null>(null)
@@ -218,7 +220,10 @@ onMounted(() => load(Number(route.params.id)))
         <div class="detail-hero__grid">
           <div class="detail-hero__main">
             <h1 class="brush-title detail-hero__title">
-              {{ entry.title }}
+              <template v-for="(part, i) in titleParts" :key="i">
+                <span v-if="part === '·'" class="detail-hero__dot" aria-hidden="true">·</span>
+                <template v-else>{{ part }}</template>
+              </template>
               <span class="detail-hero__seal">民俗</span>
             </h1>
             <p class="detail-hero__sub">{{ entry.tags.join(' · ') }}</p>
@@ -546,6 +551,15 @@ onMounted(() => load(Number(route.params.id)))
     background: $color-cinnabar-500;
     border-radius: 4px;
     transform: rotate(-4deg);
+  }
+
+  // 间隔号单独走 sans：毛笔字体缺 U+00B7 时退化为满 em 黑盒
+  &__dot {
+    align-self: center;
+    font-family: $font-sans;
+    font-size: 0.46em;
+    font-weight: 400;
+    margin: 0 0.12em;
   }
 
   &__sub {

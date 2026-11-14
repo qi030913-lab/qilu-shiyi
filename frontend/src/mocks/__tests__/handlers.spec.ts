@@ -41,7 +41,8 @@ describe('mock 数据通道', () => {
     expect(featured.items.every((e) => e.status === 'featured')).toBe(true)
 
     const continuation = await mockRequest<PageResult<EntrySummary>>('/entries?status=continuation&pageSize=50')
-    expect(continuation.items.every((e) => e.status === 'published')).toBe(true)
+    // 可续写 = 全部公开可见条目（精选只是荣誉标记，不关闭续写）
+    expect(continuation.items.every((e) => e.status === 'published' || e.status === 'featured')).toBe(true)
 
     // 后端 list_entries 的 queryset 起点即可见集：draft/pending/rejected 不会暴露，
     // 回落到与默认/published 相同的可见集合（published + featured）
@@ -126,11 +127,11 @@ describe('mock 数据通道', () => {
     expect(after.total).toBe(before.total)
   })
 
-  it('开放续写口径只返回已发布条目（不含精选）', async () => {
+  it('开放续写口径返回全部公开可见条目（精选不关闭续写）', async () => {
     const page = await mockRequest<PageResult<EntrySummary>>(
       '/entries?status=continuation&pageSize=20',
     )
-    expect(page.items.every((e) => e.status === 'published')).toBe(true)
+    expect(page.items.every((e) => e.status === 'published' || e.status === 'featured')).toBe(true)
   })
 
   it('全部条目详情可按摘要 id 取到', async () => {
