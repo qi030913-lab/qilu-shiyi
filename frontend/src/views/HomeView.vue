@@ -439,7 +439,8 @@ $mist: #ecf3f8;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center 26%;
+    // Seedream 母版上半部天空留白较多，取景偏下保住古建屋顶/云海/海面亭阁
+    object-position: center 38%;
   }
 
   // 底部渐隐入舞台统一雾色（非宣纸暖色），与看板山水顶缘同色衔接
@@ -589,16 +590,14 @@ $mist: #ecf3f8;
     inset: 0;
     overflow: hidden;
 
-    // 素材本身被雾化得很淡，叠一层青蓝水彩晕染补足设计稿的山海气氛
-    // （右上偏蓝对应海色，顶部淡蓝对应远山），不引入任何具象形状
+    // Seedream 雾化母版自带山海色相，仅叠一层很淡的青蓝晕染统一卡缝间色温
     &::after {
       content: '';
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(120% 95% at 78% 26%, rgba(47, 109, 150, 0.12), transparent 62%),
-        radial-gradient(90% 80% at 18% 12%, rgba(53, 138, 122, 0.07), transparent 60%),
-        linear-gradient(180deg, rgba(47, 109, 150, 0.07), rgba(236, 243, 248, 0) 55%);
+        radial-gradient(120% 95% at 78% 26%, rgba(47, 109, 150, 0.06), transparent 62%),
+        linear-gradient(180deg, rgba(47, 109, 150, 0.04), rgba(236, 243, 248, 0) 55%);
     }
   }
 
@@ -606,10 +605,9 @@ $mist: #ecf3f8;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    // 与 hero 一致偏上取景，保住顶部远山雾色，底缘 PAPER 渐隐交给素材本身；
-    // 素材整体偏淡，CSS 补一点饱和/对比让蓝绿水彩在卡缝间可辨
-    object-position: center 18%;
-    filter: saturate(1.5) contrast(1.08);
+    // 偏下取景，让层峦与云海落在卡片缝隙区，底缘 PAPER 渐隐由素材本身负责
+    object-position: center 32%;
+    filter: saturate(1.2) contrast(1.04);
   }
 
   &__grid {
@@ -980,9 +978,9 @@ $mist: #ecf3f8;
       padding-top: $sp-10;
       min-height: 320px;
     }
-    // 窄屏 cover 裁剪只剩中央窄条（已被天光擦净），改取左翼古建松树立景
+    // 窄屏 cover 只余中央窄条，改取左翼泰山古建松崖立景
     .home-hero__bg {
-      object-position: 18% 40%;
+      object-position: 16% 45%;
     }
   }
   .home-board {
