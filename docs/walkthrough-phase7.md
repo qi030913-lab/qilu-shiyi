@@ -82,6 +82,7 @@ seed_regions   → 1 省 + 16 市 + 136 区县 + 别名 2
 seed_taxonomy  → 7 分类 + 3 专题
 import_docx    → 零静默丢失，报告 JSON 落 media/import_reports/
 seed_entry_covers → 6 张 Seedream 条目级氛围封面（显式人工编目，标题+区划码双定位，sha256 去重，幂等可重跑）
+seed_relations → 知识图谱 EntryRelation 规则边（七分类轮询 20 枢纽 / 25 对双向 50 边，同分类 similar、共享标签或同地市 related，get_or_create 幂等）
 seed_demo      → 教师 2 / 学生 30 / 作品 36（可见 23）/ 事件 3412 / 快照 60 天
 ```
 
@@ -183,6 +184,7 @@ MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_regions
 MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_taxonomy
 MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py import_docx --dir /srv/source_docs
 MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_entry_covers
+MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_relations
 MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_demo
 
 # 3. 三道质量门

@@ -160,6 +160,8 @@ OpenAPI：`http://localhost:8010/api/v1/openapi.json`，Swagger UI：`/api/v1/do
 2. AI 仍为 mock provider：服务层已按 OpenAI 兼容形状预留（含 SSE 占位路径），二期仅换 env 与 provider，不动页面。
 3. 页面级交互 E2E（含双视口截图级走查）归属阶段 7 Playwright 8 链路；本阶段以 transform 冒烟 + 单测 + 22 项 API 冒烟三重保证。
 4. 知识图谱 20 节点/关系 50 节点上限、卫星视图、以图搜图、公网部署/备案、小程序维持二期，不排期。
+   > 后续更新（2026-11-15）：规则版知识图谱已由 `seed_relations` 落地（20 枢纽 / 50 双向边，
+   > 见 walkthrough-phase7 种子链）；卫星视图、以图搜图仍留二期。
 
 ## 附录：一键复现命令
 

@@ -45,7 +45,7 @@
 # 仓库根目录执行
 ./scripts/demo_prod.sh up       # 构建起栈 → 等健康 → 20 项只读冒烟 → 打印访问信息
 ./scripts/demo_prod.sh smoke    # 不起栈，仅冒烟（巡检用）
-./scripts/demo_prod.sh reset    # cleanup_smoke + seed_demo + seed_entry_covers，恢复演示基线
+./scripts/demo_prod.sh reset    # cleanup_smoke + seed_demo + seed_entry_covers + seed_relations，恢复演示基线
 ./scripts/demo_prod.sh logs     # 跟踪五服务日志
 ./scripts/demo_prod.sh down     # 停栈，保留全部命名卷（数据不丢）
 ```
@@ -82,11 +82,13 @@ MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_regions  
 MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_taxonomy   # 7 分类 + 3 专题
 MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py import_docx --dir /srv/source_docs
 MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_entry_covers  # 6 张 Seedream 条目封面
+MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_relations  # 知识图谱规则边（20 枢纽/50 双向边）
 MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_demo       # 师生/作品/事件/60 天快照
 ```
 
 - `import_docx` 零静默丢失：未映射分类/地区/异常文件全部进报告 JSON（`media/import_reports/`），不允许静默默认归类。
 - `seed_entry_covers` 把随镜像打包的 6 张 Seedream 氛围图（`backend/seed_data/entry_covers/`，容器内 `ENTRY_COVER_DIR`）挂到显式编目的真实条目；零命中 / 多重命中直接 CommandError 终止，Media 走 sha256 去重、挂载走 get_or_create，重跑幂等；支持 `--dry-run` 与 `--dir` 覆盖。
+- `seed_relations` 按规则生成知识图谱边：可见条目七分类轮询取 20 个枢纽（类内按热度），同分类连 `similar`、共享标签或同地市连 `related`，权重按命中维度计 1..4，合格对按权重取前 25 对落双向 50 边（策划 20 节点/50 关系上限）；get_or_create 重跑收敛，`--flush` 全表重建、`--dry-run` 只打印计划。枢纽外条目的详情页相关推荐仍走同分类热门兜底，二者在 `_related_ids` 内自动衔接。
 - 演示基线（干净工厂态）：**可见条目 166、可见作品 23、待审核 12、待评评论 5、学生 30、班级 3**。
 - E2E 与阶段 6 冒烟会产生落库数据（投稿/审核/收藏/认领），跑完用 `./scripts/demo_prod.sh reset` 复位；docx 真实数据不受 cleanup 影响。
 

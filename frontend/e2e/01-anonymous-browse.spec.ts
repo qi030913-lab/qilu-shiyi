@@ -20,6 +20,27 @@ test.describe('链路1 匿名浏览', () => {
     await expect(page.locator('.detail-breadcrumb')).toBeVisible()
   })
 
+  test('详情页知识图谱的相关条目节点与 /related 接口一致', async ({ page, request }) => {
+    // 取任一可见条目：有规则边时 relatedIds 来自 EntryRelation，否则同分类热门兜底
+    const first = await request.get('/api/v1/entries?pageSize=1').then((r) => r.json())
+    const id = first.items[0].id
+    // 组件实际消费 /related 列表（注意其默认排序与 detail.relatedIds 不保证一致）
+    const relatedList = await request.get(`/api/v1/entries/${id}/related`).then((r) => r.json())
+    expect(relatedList.length).toBeGreaterThan(0)
+
+    await page.goto(`/entries/${id}`)
+    // 页面含移动/PC 两个图谱实例（按视口互斥显示），首个卡片内的放射节点在
+    // 隐藏容器里属性仍可读；图谱取前两条相关条目作卫星节点
+    const graph = page.locator('.detail-card').filter({ hasText: '相关知识图谱' }).first()
+    const relatedNodes = graph.locator('.kgraph__node', { hasText: '相关条目' })
+    await expect(relatedNodes.first()).toBeAttached()
+    const hrefs = await relatedNodes.evaluateAll((nodes) =>
+      nodes.map((n) => n.getAttribute('href')),
+    )
+    const expected = relatedList.slice(0, 2).map((r: { id: number }) => `/entries/${r.id}`)
+    expect(hrefs.sort()).toEqual([...expected].sort())
+  })
+
   test('首页分类入口携带 categoryKey 跳到列表', async ({ page }) => {
     await page.goto('/')
     const catLink = page.locator('.home-cats__item').first()
