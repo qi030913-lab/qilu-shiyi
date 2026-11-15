@@ -26,7 +26,7 @@ def _parse_bounds(wkt: str) -> tuple[float, float, float, float]:
 
 
 def test_envelope_contains_full_radius_circle():
-    lng0, lat0 = 117.0, 36.65
+    lng0, _lat0 = 117.0, 36.65
     for lat in (0.0, 30.0, 60.0, 85.0):
         for radius in (1_000, 50_000, 200_000):
             lng_w, lng_e, lat_s, lat_n = _parse_bounds(_envelope_wkt(lng0, lat, radius))

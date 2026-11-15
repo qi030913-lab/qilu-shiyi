@@ -70,7 +70,6 @@ class Command(BaseCommand):
         self.stdout.write(explain_text)
 
     def _soft_check(self, name: str, expected: str, explain_text: str) -> None:
-        first_row = explain_text.splitlines()[1] if len(explain_text.splitlines()) > 1 else explain_text
         self.stdout.write(f"[INFO] {name}：预期候选 {expected}")
         self.stdout.write(explain_text)
 
