@@ -6,30 +6,25 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from django.conf import settings
-from django.core.files.base import ContentFile
 from django.db import transaction
 from docx import Document
-from PIL import Image
 
-from apps.common.choices import EntryStatus, GeoPrecision, MediaType
+from apps.common.choices import EntryStatus, GeoPrecision
 from apps.entries.models import Entry, EntryTopic
 from apps.geo.models import Region
-from apps.media.models import EntryMedia, Media
+from apps.media.models import EntryMedia
+from apps.media.services import get_or_create_image_media, validate_image_blob
 from apps.taxonomy.models import Category, Course, Tag, Topic
 
 from .base import clean_course
 from .factory import PARSERS, parse_document
 from .mapping import map_category
 from .region_match import RegionMatcher
-
-PIL_FORMAT_EXT = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp", "GIF": "gif"}
-LOW_QUALITY_WIDTH = 400
 
 
 @dataclass
@@ -74,23 +69,8 @@ def _embedded_media_parts(doc: Document) -> list[str]:
 
 
 def _validate_image(blob: bytes, original_name: str) -> dict:
-    """Pillow 校验，返回媒体元数据；无扩展名文件按 PIL 格式嗅探补齐。"""
-    had_no_ext = "." not in Path(original_name).name
-    suffix = Path(original_name).suffix.lower().lstrip(".")
-    with Image.open(io.BytesIO(blob)) as image:
-        image.load()
-        width, height = image.size
-        pil_format = (image.format or "").upper()
-    if not suffix:
-        suffix = PIL_FORMAT_EXT.get(pil_format, "bin")
-    return {
-        "width": width,
-        "height": height,
-        "ext": suffix,
-        "had_no_ext": had_no_ext,
-        "is_low_quality": width < LOW_QUALITY_WIDTH,
-        "mime": Image.MIME.get(pil_format, "application/octet-stream"),
-    }
+    """Pillow 校验薄封装：统一口径在 apps.media.services，导入报告复用同一结果。"""
+    return validate_image_blob(blob, original_name)
 
 
 def _inspect_media(doc: Document, rid: str, original_name: str, report: FileReport, dry_sha: set[str] | None):
@@ -123,36 +103,21 @@ def _inspect_media(doc: Document, rid: str, original_name: str, report: FileRepo
         report.media_created += 1
         return None
 
-    existing = Media.objects.filter(sha256=sha).first()
-    if existing:
-        report.media_reused += 1
-        return existing
-
+    # 先校验以便把低清/无扩展名计入报告（与 dry-run 同一口径）
     try:
         meta = _validate_image(blob, original_name)
     except Exception as exc:  # noqa: BLE001 - Pillow 异常类型不可枚举，入报告不静默
         report.media_errors.append(f"{original_name}: 图片校验失败 {exc}")
         return None
-
     if meta["had_no_ext"]:
         report.extension_fixed.append(original_name)
     if meta["is_low_quality"]:
         report.low_quality.append(f"{original_name}({meta['width']}x{meta['height']})")
 
-    media = Media(
-        sha256=sha,
-        media_type=MediaType.IMAGE,
-        original_name=original_name,
-        mime=meta["mime"],
-        size_bytes=len(blob),
-        width=meta["width"],
-        height=meta["height"],
-        is_low_quality=meta["is_low_quality"],
-        had_no_extension=meta["had_no_ext"],
-    )
-    media.file.save(f"{sha}.{meta['ext']}", ContentFile(blob), save=False)
-    media.save()
-    report.media_created += 1
+    # 入库统一走媒体服务：sha256 命中即复用，否则建 Media 行并落盘
+    media, created = get_or_create_image_media(blob, original_name)
+    report.media_created += 1 if created else 0
+    report.media_reused += 0 if created else 1
     return media
 
 

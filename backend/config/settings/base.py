@@ -115,6 +115,8 @@ API_TOKEN_TTL_SECONDS = int(env("API_TOKEN_TTL_SECONDS", str(7 * 24 * 3600)))
 GEO_DATA_DIR = env("GEO_DATA_DIR", str(BASE_DIR.parent / "geo"))
 SOURCE_DOC_DIR = env("SOURCE_DOC_DIR", str(BASE_DIR.parent / "齐鲁拾遗"))
 IMPORT_REPORT_DIR = env("IMPORT_REPORT_DIR", str(MEDIA_ROOT / "import_reports"))
+# Seedream 条目级氛围封面种子（随镜像打包，容器内路径固定，可用 env 覆盖）
+ENTRY_COVER_DIR = env("ENTRY_COVER_DIR", str(BASE_DIR / "seed_data" / "entry_covers"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

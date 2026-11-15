@@ -5,7 +5,7 @@
 #   ./scripts/demo_prod.sh          # 默认 = up：构建起栈 → 等健康 → 只读冒烟 → 打印访问信息
 #   ./scripts/demo_prod.sh up       # 同默认
 #   ./scripts/demo_prod.sh smoke    # 不起栈，只跑只读冒烟（要求 8080 已在服务）
-#   ./scripts/demo_prod.sh reset    # 清退冒烟残留并重建演示工厂（恢复 166/23/12/5/30/3 基线）
+#   ./scripts/demo_prod.sh reset    # 清退冒烟残留并重建演示工厂（恢复 166/23/12/5/30/3 基线 + 6 封面）
 #   ./scripts/demo_prod.sh down     # 停栈（保留命名卷，数据不丢）
 #   ./scripts/demo_prod.sh logs     # 跟踪五服务日志
 #
@@ -71,7 +71,9 @@ case "$cmd" in
     echo "🧹 清退冒烟残留并重建演示工厂..."
     MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py cleanup_smoke
     MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_demo
-    echo "✅ 基线已复位：可见条目 166 / 作品 23 / 待审 12 / 待评 5 / 学生 30 / 班级 3"
+    # 封面种子幂等：媒体卷被清空或镜像更新素材后，reset 一并自愈 6 张条目封面
+    MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_entry_covers
+    echo "✅ 基线已复位：可见条目 166 / 作品 23 / 待审 12 / 待评 5 / 学生 30 / 班级 3 / Seedream 封面 6"
     "$PYTHON_BIN" "$ROOT/scripts/smoke_prod.py"
     ;;
   down)
