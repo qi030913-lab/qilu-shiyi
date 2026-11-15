@@ -241,7 +241,11 @@ def entry_detail(request, entry_id: int):
 def related_entries(request, entry_id: int):
     entry = _get_visible_entry(entry_id)
     ids = _related_ids(entry)
-    return [EntrySummaryOut.from_entry(e) for e in _visible_queryset().filter(id__in=ids)]
+    # _related_ids 的顺序即推荐权重序（关系边 -weight,id；兜底为同分类热度序）。
+    # filter(id__in=ids) 会退回 queryset 默认排序丢掉权重，故按 ids 回排，
+    # 同时剔除期间转为不可见的目标，保证不泄露隐藏条目。
+    visible = {e.id: e for e in _visible_queryset().filter(id__in=ids)}
+    return [EntrySummaryOut.from_entry(visible[i]) for i in ids if i in visible]
 
 
 @router.get("/entries/{entry_id}/citation", response=CitationOut, summary="GB/T 7714 与 APA 引用")

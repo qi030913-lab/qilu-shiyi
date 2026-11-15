@@ -138,7 +138,8 @@ def test_related_api_serves_real_relations_after_seed(client):
     assert detail["relatedIds"] == expected
 
     related = client.get(f"/entries/{hub_id}/related").json()
-    assert {item["id"] for item in related} == set(expected)
+    # /related 必须保持 _related_ids 的权重顺序，不能退回 queryset 默认排序
+    assert [item["id"] for item in related] == expected
 
 
 def test_tag_links_use_real_entry_tags(client):
