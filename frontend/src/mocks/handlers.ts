@@ -1,5 +1,6 @@
 import type { PageResult, EntrySummary, ReviewTask, WatchLevel } from '@/types'
 import { mockRoute, type MockContext } from './registry'
+import { apaCitation, gbCitation } from '@/utils/citation'
 import { mockRegions, provinceRegion } from './data/regions'
 import { mockCategories } from './data/categories'
 import { mockEntries, mockEntrySummaries } from './data/entries'
@@ -223,6 +224,93 @@ mockRoute('GET', '/entries/:id/review', (ctx) => {
     date: '2026-10-15',
     content: `该条目资料翔实、图文并茂，既有实地调研的一手记录，又能结合历史文献进行梳理，较好地展现了《${entry.title}》的文化内涵与当代价值。建议在后援研究中进一步关注其当代传承与文旅融合发展。`,
   }
+})
+
+// 点赞 / 收藏：切换式内存标记池，与后端 _toggle_marker 同构（mock 刷新即复位）
+const likedEntryIds = new Set<number>()
+const favoredEntryIds = new Set<number>()
+
+function toggleEntryMarker(
+  marker: Set<number>,
+  id: number,
+  countField: 'likeCount' | 'favoriteCount',
+): { active: boolean; count: number } {
+  const entry = mockEntries.find((e) => e.id === id)
+  if (!entry) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  const active = !marker.has(id)
+  if (active) {
+    marker.add(id)
+    entry[countField] += 1
+  } else {
+    marker.delete(id)
+    entry[countField] -= 1
+  }
+  return { active, count: entry[countField] }
+}
+
+mockRoute('POST', '/entries/:id/like', (ctx) =>
+  toggleEntryMarker(likedEntryIds, Number(ctx.params.id), 'likeCount'),
+)
+
+mockRoute('POST', '/entries/:id/favorite', (ctx) =>
+  toggleEntryMarker(favoredEntryIds, Number(ctx.params.id), 'favoriteCount'),
+)
+
+// 学生侧续写认领内存池：与后端 Claim 同构（教师审核队列另见 workspace mockClaims）
+interface MockClaimItem {
+  id: number
+  entryId: number
+  entryTitle: string
+  claimantName: string
+  reason: string
+  status: 'pending' | 'approved' | 'rejected' | 'closed'
+  createdAt: string
+}
+
+// 演示同学初始持有 1 条待审核认领，与 /users/me/stats 的 claims:1 口径一致
+const mockMyClaims: MockClaimItem[] = [
+  {
+    id: 6201,
+    entryId: mockEntries[0].id,
+    entryTitle: mockEntries[0].title,
+    claimantName: '演示同学',
+    reason: '家乡非遗课题，希望认领后补充家族传承线索。',
+    status: 'pending',
+    createdAt: '2026-10-13',
+  },
+]
+
+mockRoute('GET', '/claims', () => mockMyClaims)
+
+mockRoute('POST', '/entries/:id/claims', (ctx) => {
+  const id = Number(ctx.params.id)
+  const entry = mockEntries.find((e) => e.id === id)
+  if (!entry) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  // 与后端 create_claim 同构：pending/approved 状态下禁止重复申请
+  if (mockMyClaims.some((c) => c.entryId === id && (c.status === 'pending' || c.status === 'approved'))) {
+    throw new MockHttpError(409, '你已认领该条目，请勿重复申请', 'claim_duplicate')
+  }
+  const body = (ctx.body ?? {}) as { reason?: string }
+  const claim: MockClaimItem = {
+    id: Date.now(),
+    entryId: id,
+    entryTitle: entry.title,
+    claimantName: '演示同学',
+    reason: body.reason?.trim() ?? '',
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  }
+  mockMyClaims.unshift(claim)
+  return claim
+})
+
+// GB/T 7714 与 APA 引用：复用前端引用工具，文案与后端 entry_citation 同口径
+mockRoute('GET', '/entries/:id/citation', (ctx) => {
+  const id = Number(ctx.params.id)
+  const entry = mockEntries.find((e) => e.id === id)
+  if (!entry) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  const style = (ctx.query.get('style') ?? 'gb').toLowerCase() === 'apa' ? 'apa' : 'gb'
+  return { style, citation: style === 'apa' ? apaCitation(entry) : gbCitation(entry) }
 })
 
 // ---- 学生成果 ----

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mockRequest } from '@/mocks'
+import { matchRoute } from '@/mocks/registry'
 import type { EntryDetail, PageResult, EntrySummary, Work } from '@/types'
 
 describe('mock 数据通道', () => {
@@ -140,6 +141,146 @@ describe('mock 数据通道', () => {
       const detail = await mockRequest<EntryDetail>(`/entries/${summary.id}`)
       expect(detail.id).toBe(summary.id)
       expect(detail.content.length).toBeGreaterThan(20)
+    }
+  })
+
+  it('点赞切换式：激活再取消，计数随标记实时增减并复位', async () => {
+    const detail = await mockRequest<EntryDetail>('/entries/1')
+    const base = detail.likeCount
+    const on = await mockRequest<{ active: boolean; count: number }>('/entries/1/like', { method: 'POST' })
+    expect(on).toEqual({ active: true, count: base + 1 })
+    const off = await mockRequest<{ active: boolean; count: number }>('/entries/1/like', { method: 'POST' })
+    expect(off).toEqual({ active: false, count: base })
+    // 未知条目走与后端同构的 404
+    await expect(mockRequest('/entries/9999/like', { method: 'POST' })).rejects.toMatchObject({
+      status: 404,
+      code: 'entry_not_found',
+    })
+  })
+
+  it('收藏切换式：激活再取消，计数随标记实时增减并复位', async () => {
+    const detail = await mockRequest<EntryDetail>('/entries/1')
+    const base = detail.favoriteCount
+    const on = await mockRequest<{ active: boolean; count: number }>('/entries/1/favorite', {
+      method: 'POST',
+    })
+    expect(on).toEqual({ active: true, count: base + 1 })
+    const off = await mockRequest<{ active: boolean; count: number }>('/entries/1/favorite', {
+      method: 'POST',
+    })
+    expect(off).toEqual({ active: false, count: base })
+  })
+
+  it('续写认领：列表 → 申请落池 → 重复申请 409 → 未知条目 404', async () => {
+    // GET /claims 返回内存池活引用，先固化长度，避免 unshift 后两个变量指向同一数组
+    const beforeCount = (await mockRequest<Array<{ entryId: number }>>('/claims')).length
+    const created = await mockRequest<{ id: number; entryId: number; status: string }>(
+      '/entries/2/claims',
+      { method: 'POST', body: { reason: '寒假研学小组计划走访作坊' } },
+    )
+    expect(created).toMatchObject({ entryId: 2, status: 'pending' })
+    const after = await mockRequest<Array<{ entryId: number }>>('/claims')
+    expect(after).toHaveLength(beforeCount + 1)
+    expect(after.some((c) => c.entryId === 2)).toBe(true)
+    await expect(
+      mockRequest('/entries/2/claims', { method: 'POST', body: { reason: '重复申请' } }),
+    ).rejects.toMatchObject({ status: 409, code: 'claim_duplicate' })
+    await expect(
+      mockRequest('/entries/9999/claims', { method: 'POST', body: { reason: 'x' } }),
+    ).rejects.toMatchObject({ status: 404, code: 'entry_not_found' })
+  })
+
+  it('引用端点：GB/T 7714 默认、APA 显式指定，文案含条目标题', async () => {
+    const gb = await mockRequest<{ style: string; citation: string }>('/entries/1/citation')
+    expect(gb.style).toBe('gb')
+    expect(gb.citation).toContain('潍坊风筝')
+    expect(gb.citation).toContain('[EB/OL]')
+    const apa = await mockRequest<{ style: string; citation: string }>('/entries/1/citation?style=apa')
+    expect(apa.style).toBe('apa')
+    expect(apa.citation).toContain('Retrieved from')
+  })
+})
+
+// 漂移守卫：api 层 request() 声明的每个端点都必须注册 mock 处理器。
+// 新增端点时同步登记本清单，漏写 mock 会在此处红灯，避免 mock 演示模式静默坏链路。
+const API_ROUTE_MANIFEST: Array<[string, string]> = [
+  ['GET', '/health'],
+  ['GET', '/version'],
+  ['GET', '/regions'],
+  ['GET', '/regions/stats'],
+  ['GET', '/regions/:adcode/children'],
+  ['GET', '/regions/:adcode/stats'],
+  ['GET', '/categories'],
+  ['GET', '/entries'],
+  ['POST', '/entries'],
+  ['GET', '/entries/:id'],
+  ['GET', '/entries/:id/related'],
+  ['GET', '/entries/:id/comments'],
+  ['POST', '/entries/:id/comments'],
+  ['GET', '/entries/:id/review'],
+  ['POST', '/entries/:id/like'],
+  ['POST', '/entries/:id/favorite'],
+  ['GET', '/claims'],
+  ['POST', '/entries/:id/claims'],
+  ['GET', '/entries/:id/citation'],
+  ['GET', '/works'],
+  ['GET', '/works/stats'],
+  ['GET', '/stats/platform'],
+  ['GET', '/news'],
+  ['GET', '/stats/growth-curve'],
+  ['GET', '/stats/course-source'],
+  ['GET', '/stats/relation-network'],
+  ['POST', '/auth/login'],
+  ['POST', '/auth/register'],
+  ['GET', '/users/me'],
+  ['GET', '/ai/suggestions'],
+  ['GET', '/ai/capabilities'],
+  ['POST', '/ai/conversations'],
+  ['GET', '/ai/conversations'],
+  ['POST', '/ai/conversations/messages'],
+  ['GET', '/ai/conversations/:id'],
+  ['DELETE', '/ai/conversations/:id'],
+  ['GET', '/users/me/favorites'],
+  ['GET', '/users/me/submissions'],
+  ['GET', '/users/me/works'],
+  ['GET', '/users/me/comments'],
+  ['GET', '/users/me/stats'],
+  ['GET', '/notifications'],
+  ['POST', '/notifications/:id/read'],
+  ['POST', '/notifications/read-all'],
+  ['GET', '/workspace/summary'],
+  ['GET', '/workspace/review/tasks'],
+  ['GET', '/workspace/review/tasks/:id'],
+  ['POST', '/workspace/review/tasks/:id/approve'],
+  ['POST', '/workspace/review/tasks/:id/reject'],
+  ['POST', '/workspace/review/tasks/:id/changes'],
+  ['POST', '/workspace/review/batch-approve'],
+  ['POST', '/workspace/entries/:id/feature'],
+  ['POST', '/workspace/works/:id/feature'],
+  ['GET', '/workspace/claims'],
+  ['POST', '/workspace/claims/:id/approve'],
+  ['POST', '/workspace/claims/:id/reject'],
+  ['GET', '/workspace/comments'],
+  ['POST', '/workspace/comments/:id/approve'],
+  ['POST', '/workspace/comments/:id/hide'],
+  ['GET', '/workspace/dashboard/usage'],
+  ['GET', '/workspace/dashboard/word-cloud'],
+  ['GET', '/workspace/dashboard/difficult'],
+  ['GET', '/workspace/dashboard/submit-types'],
+  ['GET', '/workspace/dashboard/quality'],
+  ['GET', '/workspace/dashboard/learning-profile'],
+  ['GET', '/workspace/watchlist'],
+  ['POST', '/workspace/watchlist'],
+  ['POST', '/workspace/watchlist/:id/resolve'],
+  ['GET', '/workspace/classes'],
+  ['GET', '/workspace/classes/:id/students'],
+]
+
+describe('mock 路由防漂移守卫', () => {
+  it('api 层全部 request() 端点均有 mock 处理器', () => {
+    for (const [method, template] of API_ROUTE_MANIFEST) {
+      const probe = template.replaceAll(':adcode', '370000').replaceAll(':id', '1')
+      expect(matchRoute(method, probe), `${method} ${template} 缺少 mock 处理器`).toBeDefined()
     }
   })
 })
