@@ -1,7 +1,7 @@
 # 管理控制台设计方案（管理员/教师角色分离）
 
-状态：设计待评审（2026-11-15 初稿）
-归属：二期「链」阶段首波工程，评审通过后按 C1→C4 顺序实施
+状态：评审修订稿（2026-11-15 修订：新增 C5 站点装修；原 SiteConfig 单例表取消，并入 SiteLayout JSON 树）
+归属：二期「链」阶段首波工程，评审通过后按 C1→C5 顺序实施
 关联文档：walkthrough-phase6（工作台现状）、ops-runbook（账号与种子链）、visual-fidelity-audit（视觉体系）
 
 ---
@@ -16,7 +16,12 @@
 |---|---|---|
 | Django Admin（`/admin/`） | 11 个 admin.py 注册 25+ 模型，技术上可改库内一切 | 字段是技术口径（adcode/sha256/is_low_quality），可绕过审核流直接改状态，视觉与前台割裂，只适合技术超管兜底 |
 | 教师工作台（`/workspace`） | 8 页 26 端点，两个 Router 全部 `auth=TeacherAuth()`（teacher+admin 同权） | 本质是教学流程后台：不能建/编条目、不能管分类标签、不能管展览、不能发公告、不能管用户 |
-| 硬编码与种子层 | 首页 hero 文案、关于页、`SUGGESTED_QUESTIONS`/`CAPABILITIES` 常量（ai/api.py:31,57）、footer 备案位 | 改任何一个都要改代码重新部署；`/news` 仅由展览/精选实时派生，无法主动发公告 |
+| 硬编码与种子层 | 首页 hero 文案、关于页、`SUGGESTED_QUESTIONS`/`CAPABILITIES` 常量（ai/api.py:31,57）、footer 备案位、首页 `pageSize:6`（5 处）、stripTabs 五项、三类 chips、nav.ts 导航 7+5 项 | 改任何一个都要改代码重新部署；`/news` 仅由展览/精选实时派生，无法主动发公告 |
+
+另取证两条现存坏链路（C5 一并修复，详见 §11.7）：
+
+1. HomeView 专题 chip 把中文 label（黄河文化）当 `tag` 查询参数传，而后端 `list_entries` 的 tag 过滤的是 Tag 名（entries/api.py:187），Topic 表有种子（yellow_river/grand_canal/red）却无任何 `/topics` 端点消费——该筛选实际必空；
+2. HomeView 来源 chip 传的 `source` 参数在 `list_entries` 签名中不存在，Ninja 静默忽略。
 
 角色侧的三个既成事实：
 
@@ -79,7 +84,7 @@
 后端
   apps/workspace/   教师域 Router（TeacherAuth），不搬迁，仅拆出共享服务
   apps/console/     新增：管理域 Router（AdminAuth），前缀 /console，无模型
-  apps/siteops/     新增：站点运营模型（SiteConfig/Announcement/Banner/AiContentSetting）
+  apps/siteops/     新增：站点运营模型（SiteLayout/Announcement/Banner/AiContentSetting）
   apps/entries 等   领域模型不动；精选等跨域动作下沉为 services 供两个 Router 复用
   config/           配置包保持原名；新 app 不得命名 config 以免导入冲突
 ```
@@ -90,18 +95,11 @@
 
 全部新表走独立迁移，旧表零结构变更（除下文标注的种子数据）。
 
-### 5.1 SiteConfig（站点配置，单例 id=1）
+### 5.1 展示型配置统一收口到 SiteLayout（原 SiteConfig 方案取消）
 
-| 字段 | 类型 | 说明 |
-|---|---|---|
-| site_name | CharField(64) | 站点名，默认「齐鲁拾遗」 |
-| hero_title / hero_subtitle | CharField | 首页 hero 主副标题，替代 HomeView 硬编码 |
-| global_announcement | CharField(255, blank) | 全局公告条，空串即不渲染 |
-| footer_text / icp_number | CharField(blank) | 页脚与备案号（公网部署前置位） |
-| updated_by | FK User SET_NULL | 最后修改人 |
-| updated_at | DateTimeField | 单例更新时间 |
-
-数据迁移播种默认行，取值等于当前前端硬编码文案，保证切换前后视觉零变化。
+初稿规划的 SiteConfig 单例表**取消**：站点名、hero 文案、footer、备案位等标量字段与首页分区、
+导航、chips 同属「展示型配置」，若分表存储会产生「改树还是改表」两套发布机制。
+全部并入 §5.5 的 SiteLayout JSON 树 `branding` 节点，随草稿/发布链路统一生效。
 
 ### 5.2 Announcement（公告）
 
@@ -132,7 +130,77 @@
 - 数据迁移把 ai/api.py 的 `SUGGESTED_QUESTIONS`、`CAPABILITIES` 原样播种；
 - 端点读取改为「DB 优先，查询失败回落模块常量」，常量保留为兜底而不是删除。
 
-### 5.5 复用而不新建的模型
+### 5.5 SiteLayout（站点装修树，单例 id=1，C5 核心模型）
+
+承载全部**展示型配置**：文案、导航、首页分区、卡片数量、Tab、chips、网格列数。
+选单例双 JSONField 而非行级多表的理由：① 草稿预览/原子发布只需一次行复制；
+② 拖拽排序即数组重排，无需 sort_order 批量回写；③ 前台启动一次 GET 取全树，契合 60s 进程缓存。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| draft | JSONField(default=dict) | 草稿树，控制台所有编辑只写这里 |
+| published | JSONField(default=dict) | 已发布树，前台公开端点只读这里 |
+| version | PositiveIntegerField(default=0) | 发布版本号，乐观锁令牌 |
+| draft_updated_by / at | FK User SET_NULL / DateTimeField(null) | 草稿最后修改人与时间 |
+| published_by / at | FK User SET_NULL（related_name 区分）/ DateTimeField(null) | 发布人与时间 |
+
+树契约（键名即前后端契约，**key 白名单制**：tab/nav/section 的 key 只允许改 label/visible/sort，
+不允许发明新 key，因为前端 switchTab、MobileTabBar icons 等均按键分支）：
+
+```
+SiteLayoutTree {
+  branding: {
+    siteName, brandSub,
+    hero: { poem: string[4], title, sealText, slogan, sub, imageUrl: string|null }, // imageUrl=null 回退打包资产
+    globalAnnouncement: string,            // 空串不渲染公告条
+    footer: { name, slogan, desc, copyright, icpText, icpNumber }
+  }
+  nav: {
+    main: Array<{key,label,path,visible,sort}>    // 现 nav.ts 七项
+    mobile: Array<{key,label,path,visible,sort}>  // 现移动底栏五项
+    footerQuick: { source:'main', sliceStart:1, sliceEnd:6 } // 替代 AppFooter 写死的 slice(1,6)
+    footerGroups: [...]                           // 现 AppFooter 三个静态链接组
+  }
+  home: {
+    sections: Array<{key:'hero'|'cats'|'board'|'strip'|'aiBanner', visible, sort}>
+    cats: { grid: { base:7, lg:4 } }              // md 以下横滑由 CSS 保留，不进配置
+    board: { blocks: { filter:true, map:true, rail:true } }
+    strip: {
+      pageSize: 6,                                 // 消灭 HomeView 五处写死
+      tabs: Array<{key:'featured'|'latest'|'works'|'teacher'|'hot', label, visible, sort}>,
+      grid: { base:6, xl:3, lg:3, md:2, sm:1 }
+    }
+    filterPanel: {
+      statusChips: Array<{key,label}>,             // 现四项
+      topicChips: Array<{key,label}>,              // key 对齐 Topic 表 yellow_river/grand_canal/red
+      sourceChips: Array<{key,label}>              // 课程/书院/社会（一期展示型，后端无过滤）
+    }
+    rail: { statsTitle, statsSub, newsTitle }
+    aiBanner: { visible, title, desc, buttonText, link }
+  }
+}
+```
+
+服务层 `siteops/services.py` 职责：`default_tree()` 为唯一常量源（字面值逐项等于当前前端硬编码，
+保证切换零视觉变化）、`validate_tree()` 枚举白名单与数值钳制（pageSize 1–24、列数 1–12）、
+缺键默认值深合并容忍旧树、60s 进程内缓存且发布即失效。
+
+**草稿/预览/发布链路**：
+
+- `PUT /console/site-layout/draft` 整树回写（前端先 GET 再改），审计 detail 存变更键路径与 before/after 摘要；
+- `POST /console/site-layout/publish` 单事务内 draft→published、version+1、记 published_by/at、失效缓存；
+  请求体带 expectedVersion，与当前 version 不符返回 409 `conflict`；
+- `POST /console/site-layout/draft/reset` 弃稿，published 回灌 draft；
+- 公开 `GET /site/layout` 默认读 published（缓存）；`?preview=1` 时视图内调 `get_optional_user(request)`
+  （api_security.py:95）：无令牌或非 admin 返回 403 `forbidden_role`，admin 返回 draft。
+  公开 Router **绝不挂 auth=**（Ninja 对 None 一律 401）；静态子路径注册先于任何 `{id}` 参数路由；
+- 发布审计 detail 存全量旧树，支撑日后一键回滚（一期不做回滚 UI、不另建历史表）。
+
+**与内容型数据的边界**：Banner/Announcement/AiContentSetting 不进 JSON 树——它们有独立生命周期
+（草稿/发布/置顶/定时）、挂 Media 外键、需要 ORM 过滤与分页、审计粒度是单条内容；
+其预览同样走 `?preview=1` + admin JWT，公开端点在预览态并入未发布行。
+
+### 5.6 复用而不新建的模型
 
 用户/班级（accounts）、条目/标签/关系边（entries）、分类/专题（taxonomy）、作品/展览（works）、策展评语（curation）、审核单（reviews）、审计日志（accounts.AuditLog）、媒体（media）。其中 AuditLog 现有字段（actor/action/target_type/target_id/detail JSON/ip/created_at）完全够用，不扩列。
 
@@ -171,17 +239,34 @@
 
 精选（feature）不搬迁端点，而是把 workspace/api.py 里的状态机逻辑下沉为 `entries/services.py` 共享函数，workspace 与 console 各保留薄路由包装；教师既有权限与前端调用零变化。
 
-### C4 站点运营期
+### C4 站点运营·内容型期（行表数据，不含展示配置）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET/PUT | `/console/site-config` | 单例读取/更新 |
-| GET/POST/PATCH/DELETE | `/console/announcements` | 公告全生命周期 |
-| GET/POST/PATCH/DELETE | `/console/banners` | 运营位管理 |
-| GET/PUT | `/console/ai-content/{key}` | AI 推荐提问/能力卡运营 |
-| GET | `/site-config` `/banners`（公开，无 auth） | 前台动态消费，走缓存 |
+| GET/POST/PATCH/DELETE | `/console/announcements` | 公告全生命周期（含显式 publish/unpublish） |
+| GET/POST/PATCH/DELETE | `/console/banners` | 运营位管理，图片复用 `/media/uploads` |
+| GET/PUT | `/console/ai-content/{key}` | AI 推荐提问/能力卡运营（DB 优先、常量兜底） |
+| GET | `/announcements` `/banners`（公开，无 auth） | 前台动态消费；`?preview=1` 并入未发布行，走缓存 |
 
-缓存策略：公开配置进程内缓存 60s（一期无 Redis 强依赖需求），PUT 后主动失效；不引入新基础设施。
+展示型配置（站点名/hero/footer/nav/卡片数等）不在本期，统一归 C5 的 SiteLayout 树。
+缓存策略：公开数据进程内缓存 60s（一期无 Redis 强依赖需求），写操作后主动失效；不引入新基础设施。
+多 worker 部署下缓存各自独立，发布后的最长滞后窗口为 60s（runbook 需写明此口径）。
+
+### C5 站点装修期（JSON 树配置，用户核心诉求：动态控制卡片多少）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/console/site-layout` | 取 draft + published 双树与 version |
+| PUT | `/console/site-layout/draft` | 整树回写草稿（先 GET 再改），落审计 |
+| POST | `/console/site-layout/publish` | draft→published 原子复制、version+1、失效缓存；expectedVersion 不符返 409 |
+| POST | `/console/site-layout/draft/reset` | 弃稿，published 回灌 draft |
+| GET | `/site/layout`（公开，无 auth） | 读 published（60s 缓存）；`?preview=1` 经 get_optional_user 验 admin 后读 draft |
+| GET | `/topics`（公开，无 auth） | 补齐 taxonomy 缺失端点，输出 key/label/sortOrder，修复专题 chip 空链路 |
+
+路由注册注意：`/site-layout/draft`、`/site-layout/publish` 等静态子路径必须先于任何
+`/site-layout/{key}` 形式的参数路由声明，避免被参数路由吞掉；公开 Router 一律不挂 `auth=`，
+预览鉴权只在视图函数内调 `get_optional_user`。配套 `list_entries` 新增 `topicKey` 参数
+（经 EntryTopic 过滤），CategoryOut 增补 subtitle 字段。
 
 ## 七、前端设计
 
@@ -194,7 +279,7 @@ router/index.ts 新增与 `/workspace` 平级的 `/console` 路由树，`meta.re
   path: '/console',
   component: () => import('@/components/layout/ConsoleLayout.vue'),
   meta: { requiresAdmin: true },
-  children: [/* summary/users/audit/entries/taxonomy/exhibitions/site-config ... */],
+  children: [/* summary/users/audit/entries/taxonomy/exhibitions/announcements/banners/site-layout ... */],
 }
 ```
 
@@ -205,15 +290,15 @@ router/index.ts 新增与 `/workspace` 平级的 `/console` 路由树，`meta.re
 以 WorkspaceLayout 为骨架复制（el-config-provider、桌面侧栏+移动抽屉、sticky topbar、双视口断点全部保留），差异点：
 
 - 品牌区改为「管理控制台」，印章色与教师台区分（建议朱砂系，复用 cinnabar 变量，不新增视觉语言）；
-- 导航按 §6 四期菜单分组，消息角标等通用件复用；
+- 导航按 §6 五期菜单分组，消息角标等通用件复用；
 - 账号菜单（AppHeader）按角色出不同入口：教师见「教师工作台」，管理员见「管理控制台」；管理员侧导航不出现工作台链接（深链仍可访问，对应 §3 矩阵）。
 
 ### 7.3 API 与 mock 通道
 
 - 新增 `src/api/console.ts`，全部走统一 `request()` 出口，自动获得 mock 开关与错误归一化；
-- mock 侧 handlers.ts 同步注册全部 `/console/*` 处理器与内存数据池；
-- 既有 **67 端点 manifest 漂移守卫**（handlers.spec.ts）同步扩表，漏写即红灯；
-- 公开配置在 mock 通道提供对应 `/site-config`、`/banners` 处理器，保证无后端演示模式不碎。
+- mock 侧 handlers.ts 同步注册全部 `/console/*` 处理器与内存数据池；mock 登录处理器按用户名映射角色（demo_admin→admin），否则 mock 模式进不了控制台，该映射必须有测试；
+- 既有 **70 端点 manifest 漂移守卫**（handlers.spec.ts，修订时实测 70 条元组、70 个 mockRoute 注册）同步扩表，漏写即红灯；
+- 公开数据在 mock 通道提供对应 `/site/layout`、`/banners`、`/announcements`、`/topics` 处理器，保证无后端演示模式不碎。
 
 ## 八、审计设计
 
@@ -229,18 +314,19 @@ def record_audit(actor, action, target_type, target_id, detail, ip=None) -> None
 
 - workspace 既有调用改为引用该服务，行为不变、旧测试不破；
 - console 每个写端点强制调用，直编类操作 detail 记录变更字段的 before/after 摘要；
-- action 采用 `域.动作` 命名（如 `user.role_change`、`entry.update`、`site_config.update`、`announcement.publish`），便于审计页筛选；
+- action 采用 `域.动作` 命名（如 `user.role_change`、`entry.update`、`site_layout.draft_update`、`site_layout.publish`、`announcement.publish`），便于审计页筛选；
 - C2 交付审计查询页后，控制台自身操作立即可自查，形成闭环。
 
 ## 九、测试与验收计划
 
 ### 后端（pytest，真实 MySQL，容器内）
 
-- 新增 `apps/console/tests/test_api_console.py`，按 C1–C4 分期扩充；
-- 每个端点必须有角色矩阵四连：匿名 401、学生 403、教师 403、admin 200；
+- 新增 `apps/console/tests/test_api_console.py` 与 `apps/siteops/tests/`，按 C1–C5 分期扩充；
+- 每个端点必须有角色矩阵四连：匿名 401、学生 403、教师 403、admin 200；conftest.py 新增 `admin_token` fixture，与既有 student_token/teacher_token 同构；
 - 审计断言：写操作后 AuditLog 新增行且 action/target/actor 正确；
-- 种子断言：reset 口径下 demo_admin 幂等唯一；
-- 既有 103 条测试零回归，ruff 保持全绿。
+- 种子断言：reset 口径下 demo_admin 幂等唯一且可登录；**test_seed_demo.py 两处合成账号计数 `==32` 必须在同一提交改为 `==33`**（demo_admin 纳入合成账号）；
+- SiteLayout 专项：播种树与前端常量双向字符串断言防漂移、非法 key/越界数值拒绝、publish 复制+version+1+缓存失效、expectedVersion 冲突 409、预览四态（匿名读 published 200 / 匿名 `?preview=1` 403 / 学生 preview 403 / admin preview 200 且内容为 draft）；
+- 既有测试零回归（基线数以 `pytest --collect-only -q` 实测为准，修订时为 103 条），ruff 保持全绿；每期收尾执行 `makemigrations --check --dry-run` 确认无漏迁移。
 
 ### 前端（vitest + vue-tsc + build）
 
@@ -254,12 +340,13 @@ def record_audit(actor, action, target_type, target_id, detail, ip=None) -> None
 
 1. 学生与教师访问 `/console` 均被拒（落地 403/首页）；
 2. demo_admin 登录后可见控制台、不见教师台导航；
-3. 每期至少一条业务 happy path（C2 改角色、C3 直编条目并核对 AuditLog、C4 发公告后首页可见）；
-4. 收尾经 cleanup_smoke + seed_demo 复位，不污染 166/23/12/5/30/3 基线。
+3. 每期至少一条业务 happy path（C2 改角色、C3 直编条目并核对 AuditLog、C4 冒烟公告/Banner 上首页）；
+4. C5 核心断言：装修页草稿把 strip pageSize 6→3，`?preview=1` 窗口见 3 列、普通窗口仍 6 列；发布后普通窗口变 3 列；reset 复位回 6 列；
+5. 收尾经 cleanup_smoke + reset_site_layout + seed_demo 复位，不污染 166/23/12/5/30/3 基线。
 
 ### 文档与运维同步
 
-- ops-runbook：账号章节增 demo_admin、角色矩阵、控制台入口；种子链不变（仍由 seed_demo 承载）；
+- ops-runbook：账号章节增 demo_admin、角色矩阵、控制台入口、reset_site_layout 复位命令、多 worker 60s 缓存滞后口径；种子链新增 reset_site_layout 挂入 demo_prod.sh reset 链；
 - walkthrough-phase6：工作台边界段加指引链接到本文档；
 - smoke_prod.py：增控制台 401/403 只读探针；
 - prod 镜像 rebuild 与 `/console` 上线合并为一次授权动作，不单独触发。
@@ -268,18 +355,44 @@ def record_audit(actor, action, target_type, target_id, detail, ip=None) -> None
 
 | 期 | 交付内容 | 预计提交粒度 |
 |---|---|---|
-| C1 骨架 | siteops/console 建 app + 迁移 + AdminAuth 挂载 + summary 端点 + demo_admin 种子 + ConsoleLayout/adminGuard/403 + 角色矩阵测试 | 1 笔（后端+前端可拆 2 笔） |
-| C2 权限审计 | 用户管理端点 + record_audit 服务化 + 审计查询页 | 2 笔（后端、前端各一） |
-| C3 内容治理 | 条目直编/软删、taxonomy、展览、评语、关系边；feature 服务下沉 | 3 笔（共享服务、后端端点、前端页面） |
-| C4 站点运营 | SiteConfig/Announcement/Banner/AiContentSetting + 公开消费端点 + 前台动态化改造 | 2–3 笔 |
+| C1 骨架 | siteops/console 建 app + AdminAuth 挂载 + summary 端点 + demo_admin 种子（32→33 断言同步）+ ConsoleLayout/adminGuard/403 + 角色矩阵测试 | 2 笔（后端、前端各一），完成后停检 |
+| C2 权限审计 | 用户管理 4 端点 + record_audit 服务化 + 审计查询页 | 2 笔（后端、前端各一），完成后停检 |
+| C3 内容治理 | 条目直编/软删、taxonomy、展览、评语、关系边；feature 服务下沉（先纯重构一笔） | 3–4 笔，完成后停检 |
+| C4 站点运营·内容型 | Announcement/Banner/AiContentSetting 行表 + 公开消费端点 + /news 合并 + 前台公告条/轮播 | 2–3 笔，完成后停检 |
+| C5 站点装修 | SiteLayout 双 JSON 树 + 草稿/预览/发布/乐观锁 + sortablejs 装修页 + HomeView 等动态化 + CSS 变量网格 + /topics 修空链路 + e2e 09 + runbook | 4 笔（后端、装修页、前台动态化、e2e/文档各一），完成后停检 |
 
 每笔提交遵循现行规矩：本地提交不 push、message 带 Co-Authored-By、提交前三道门禁全绿、e2e 残留当轮复位。
+**交付节奏：逐期交付、每期停检**——一期全部提交落盘并跑通门禁后暂停，等用户验收再开下一期。
 
-## 十一、风险与待决策项
+## 十一、风险口径、已关闭决策与排除项
+
+### 11.1 持续风险与口径
 
 1. **管理员直编与审核流的边界**：直编默认直发（落审计），还是生成 ReviewTask 走自审？本方案取前者并以审计兜底；若校方要求留痕审批，C3 需加开关，工作量上修。
 2. **用户删除策略**：一期只做停用（is_active）不做物理删除，保护审核单/审计的外键完整性；硬删除保留在 Django Admin。
 3. **Banner 二进制存储**：一期复用 FileSystemStorage + `/media/uploads`；MinIO 落地（二期 D2）后经 storage 抽象层无感切换，控制台不返工。
 4. **公告定时上下线**：publish_at/expire_at 字段先行，自动到期依赖 Celery beat（二期基建），上线前控制台仅支持手动启停。
 5. **演示账号口径**：demo_admin 纳入 seed_demo 合成账号体系，reset 即重建；真实管理员账号由控制台创建、is_synthetic=False，cleanup 永不触碰——此口径需在 C1 测试中固化。
-6. **关于页长文案**：C4 仅收编 hero/footer/公告等短文本；AboutView 整页富文本是否运营化，待校方确认更新频率后再定，避免提前造 CMS。
+6. **多 worker 缓存滞后**：公开配置的 60s 缓存为进程内缓存，多 worker 各自独立，publish 后最长 60s 全局生效；预览链路不读缓存所以管理员侧零滞后。runbook 写明该口径，不提前引入 Redis 强一致方案。
+7. **key 白名单漂移**：tab/nav/section 的 key 与前端 switchTab、MobileTabBar 图标映射、CSS 选择器耦合，后端 validate_tree 拒绝白名单外 key；default_tree 与前端 `constants/siteLayout.ts` 做双向字符串断言。
+
+### 11.2 已关闭的决策项（2026-11-15 评审）
+
+| 决策点 | 结论 | 理由摘要 |
+|---|---|---|
+| 展示型配置存储形态 | **方案 A：SiteLayout 单例 + draft/published 双 JSONField**（原 SiteConfig 行表取消） | 原子发布一次行复制、拖拽即数组重排、前台单请求取全树；内容型实体仍保留行表，边界见 §5.5 |
+| 拖拽实现 | **引入 sortablejs + @types/sortablejs**，控制台 chunk 内动态 `import()`，前台 bundle 零增量；onEnd 只做数组 splice，禁止直接操作 DOM | 自研拖拽成本高且触屏兼容差；动态导入保证不拖慢首屏 |
+| 预览机制 | **`?preview=1` + get_optional_user 视图内鉴权**（不挂 Router 级 auth），admin 读 draft、其他人 403；publish 走 expectedVersion 乐观锁（409 conflict） | 公开 Router 挂 auth= 会令匿名请求一律 401；乐观锁防止双标签页互相覆盖 |
+| 网格列数动态化 | **CSS 自定义属性注入**（`repeat(var(--strip-cols, 6), 1fr)`），不用 auto-fill | 精确保留 xl/lg/md/sm 四断点现网表现，切换零视觉变化 |
+
+### 11.3 本期明确排除项
+
+- **AboutView 整页富文本 CMS**：关于页长文案更新频率低，一期不收编，避免提前造富文本编辑器；
+- **MapView 16 地市 tagline 与地图文案**：与地理种子数据强绑定，仍由 seed 层管理；
+- **枚举字典统一管理**：EntryStatus/UserRole 等代码级枚举不进运营配置；
+- **富文本编辑器、回滚 UI、字段级 RBAC、多租户**：均不在 C1–C5 范围。
+
+### 11.4 两条现存坏链路的修补口径（C5 收口）
+
+1. **专题 chip 空链路**（§1.1 取证①）：C5 新增公开 `GET /topics`（taxonomy 模型与种子已就绪，只缺端点），`list_entries` 新增 `topicKey` 参数经 EntryTopic 过滤；HomeView 改为发送 topicKey 而非把中文 label 塞进 `tag`；SiteLayout 的 topicChips 以 Topic key 为白名单。
+2. **来源 chip 假筛选**（§1.1 取证②）：后端无 source 维度表，C5 不造表；sourceChips 保留在装修树中可显隐/改文案，但代码注释明确标注「展示型、不触发过滤」的已知缺口，避免后人误接。
