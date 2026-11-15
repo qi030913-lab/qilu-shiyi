@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import re
 
+from django.db import transaction
 from django.db.models import F
 from ninja import Router
 
@@ -44,6 +45,7 @@ from apps.entries.schemas import (
 )
 from apps.geo.models import Region
 from apps.interaction.models import Comment, Favorite, Like
+from apps.media.models import EntryMedia, Media
 from apps.reviews.models import ReviewTask
 from apps.taxonomy.models import Category, Tag
 
@@ -53,6 +55,8 @@ VISIBLE_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
 # boolean mode 的保留字符，ngram 检索前统一清洗，避免语法错误
 BOOLEAN_CHARS_RE = re.compile(r"[+\-><()~*\"@]+")
 CITATION_BASE = "https://www.qilusyi.cn/item"
+# 单条投稿最多挂载的图片数（与前端投稿页上传位数量一致）
+MAX_SUBMISSION_MEDIA = 6
 
 
 # ---------- 内部辅助 ----------
@@ -352,6 +356,49 @@ def entry_review(request, entry_id: int):
 
 
 # ---------- 学生投稿 ----------
+def _attach_entry_media(entry: Entry, user: User, media_ids: list[int]) -> None:
+    """把投稿前已上传的媒体按序挂到新条目；首张非低清图自动作封面。
+
+    零静默丢失：未知 id、非本人素材、超量全部显式 4xx，不悄悄丢弃。
+    """
+    if not media_ids:
+        return
+    # 去重保序，防止同一 id 重复传入撑出重复挂载
+    media_ids = list(dict.fromkeys(media_ids))
+    if len(media_ids) > MAX_SUBMISSION_MEDIA:
+        raise ApiError(
+            422,
+            f"单条投稿最多挂载 {MAX_SUBMISSION_MEDIA} 张图片",
+            "too_many_media",
+        )
+
+    media_map = {m.id: m for m in Media.objects.filter(id__in=media_ids)}
+    missing = [mid for mid in media_ids if mid not in media_map]
+    if missing:
+        raise ApiError(422, f"媒体素材不存在：{missing}", "media_not_found")
+
+    # 学生只能挂自己上传的图；教师/管理员可代挂任意素材（如协助补图）
+    if user.role not in ("teacher", "admin"):
+        foreign = [
+            mid for mid in media_ids if media_map[mid].uploader_id not in (user.id, None)
+        ]
+        if foreign:
+            raise forbidden("只能挂载本人上传的图片素材", "media_not_owned")
+
+    # 低清图禁作封面：全部低清时该条目宁可不挂封面，也不违反口径
+    cover_id = next((mid for mid in media_ids if not media_map[mid].is_low_quality), None)
+    for order, mid in enumerate(media_ids):
+        EntryMedia.objects.get_or_create(
+            entry=entry,
+            media=media_map[mid],
+            defaults={
+                "sort_order": order,
+                "is_cover": mid == cover_id,
+                "caption": "",
+            },
+        )
+
+
 @router.post("/entries", response=EntryCreateOut, auth=BearerAuth(), summary="学生/教师投稿（落 pending 待审）")
 def create_entry(request, payload: EntryCreateIn):
     category = Category.objects.filter(key=payload.categoryKey, is_active=True).first()
@@ -364,37 +411,41 @@ def create_entry(request, payload: EntryCreateIn):
     if user.role not in ("student", "teacher", "admin"):
         raise forbidden("当前角色不能投稿", "forbidden_role")
 
-    entry = Entry.objects.create(
-        title=payload.title.strip(),
-        category=category,
-        region=region,
-        region_name=payload.regionName,
-        location_lng=region.center_lng,
-        location_lat=region.center_lat,
-        geo_precision="city",
-        summary=payload.summary.strip(),
-        content=payload.content.strip(),
-        status=EntryStatus.PENDING,
-        author=user,
-        author_name=user.display_name or user.username,
-        school=user.school,
-        class_name=user.class_name,
-        source_doc=payload.sourceDoc or "前端投稿",
-        source_course="",
-    )
-    for name in payload.tags[:10]:
-        name = name.strip()
-        if not name:
-            continue
-        tag, _ = Tag.objects.get_or_create(name=name)
-        EntryTag.objects.get_or_create(entry=entry, tag=tag)
+    # 条目 / 标签 / 媒体 / 审核任务同一事务：媒体挂载校验失败时不留孤儿待审条目
+    with transaction.atomic():
+        entry = Entry.objects.create(
+            title=payload.title.strip(),
+            category=category,
+            region=region,
+            region_name=payload.regionName,
+            location_lng=region.center_lng,
+            location_lat=region.center_lat,
+            geo_precision="city",
+            summary=payload.summary.strip(),
+            content=payload.content.strip(),
+            status=EntryStatus.PENDING,
+            author=user,
+            author_name=user.display_name or user.username,
+            school=user.school,
+            class_name=user.class_name,
+            source_doc=payload.sourceDoc or "前端投稿",
+            source_course="",
+        )
+        for name in payload.tags[:10]:
+            name = name.strip()
+            if not name:
+                continue
+            tag, _ = Tag.objects.get_or_create(name=name)
+            EntryTag.objects.get_or_create(entry=entry, tag=tag)
 
-    ReviewTask.objects.create(
-        target_type=ReviewTargetType.ENTRY,
-        target_id=entry.id,
-        submitted_by=user,
-        reason=payload.reason or "",
-    )
+        _attach_entry_media(entry, user, payload.mediaIds)
+
+        ReviewTask.objects.create(
+            target_type=ReviewTargetType.ENTRY,
+            target_id=entry.id,
+            submitted_by=user,
+            reason=payload.reason or "",
+        )
     return {"id": entry.id, "status": entry.status, "createdAt": iso(entry.created_at)}
 
 

@@ -15,7 +15,7 @@ export interface CurationReview {
   content: string
 }
 
-// 投稿载荷：与 Ninja entries POST 对齐，媒体上传在阶段 4 接入后扩展
+// 投稿载荷：与 Ninja entries POST 对齐；mediaIds 来自先一步的 /media/uploads
 export interface EntryCreatePayload {
   title: string
   categoryKey: string
@@ -25,6 +25,7 @@ export interface EntryCreatePayload {
   content: string
   tags: string[]
   sourceDoc?: string
+  mediaIds?: number[]
 }
 
 export interface EntryCreateResult {

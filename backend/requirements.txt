@@ -1,6 +1,7 @@
 # 齐鲁拾遗后端运行时依赖（容器内 Python 3.12）
 Django>=5.2,<5.3            # 当前 LTS
 django-ninja>=1.3           # Pydantic 风格 REST API，自动生成 OpenAPI
+python-multipart>=0.0.20    # Ninja multipart/form-data 解析（投稿图片上传）
 PyMySQL>=1.1.1              # 纯 Python MySQL 驱动，免编译
 celery[redis]>=5.4          # 异步任务：缩略图、AI 摘要、向量写入；[redis] extra 带入 kombu redis 传输层所需 packaging
 redis>=5.2                  # Celery broker / 缓存

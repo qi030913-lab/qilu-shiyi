@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// 条目投稿（补页）：POST /entries 落 pending 并自动建审核任务，教师在工作台审核
-import { onMounted, reactive, ref } from 'vue'
+// 条目投稿（补页）：先 /media/uploads 传图拿 id，再 POST /entries 落 pending
+// 并自动建审核任务，教师在工作台审核
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHero from '@/components/ink/PageHero.vue'
 import InkButton from '@/components/ink/InkButton.vue'
@@ -10,9 +11,15 @@ import EmptyState from '@/components/ink/EmptyState.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCommonStore } from '@/stores/common'
 import { createEntry } from '@/api/entry'
+import {
+  ACCEPTED_IMAGE_TYPES,
+  MAX_SUBMISSION_IMAGES,
+  MAX_UPLOAD_BYTES,
+  uploadImage,
+} from '@/api/media'
 import { getCategories } from '@/api/taxonomy'
 import { getRegions } from '@/api/region'
-import type { Category, Region } from '@/types'
+import type { Category, Region, UploadedMedia } from '@/types'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -38,7 +45,7 @@ const errors = reactive<Record<string, string>>({})
 
 const guideSteps = [
   { icon: 'edit', title: '填写资料', desc: '标题、分类、地区与田野记录' },
-  { icon: 'image', title: '上传素材', desc: '图片、音视频与文献出处' },
+  { icon: 'image', title: '上传素材', desc: '田野图片与文献出处' },
   { icon: 'seal', title: '教师审核', desc: '校本教师与策展团队把关' },
   { icon: 'star', title: '发布续写', desc: '通过后上线，开放社区共建' },
 ]
@@ -54,9 +61,67 @@ function pickCategory(key: string) {
   errors.categoryKey = ''
 }
 
-function onMediaTile() {
-  common.showToast('文件上传将在教师工作台阶段接入，当前可先提交文字条目', 'info')
+// ---------- 图片素材：选择即上传，投稿时只回传媒体 id ----------
+interface PendingImage {
+  localUrl: string
+  name: string
+  status: 'uploading' | 'done' | 'error'
+  media: UploadedMedia | null
 }
+
+const images = ref<PendingImage[]>([])
+const fileInput = ref<HTMLInputElement | null>(null)
+const anyUploading = computed(() => images.value.some((i) => i.status === 'uploading'))
+
+function pickImages() {
+  fileInput.value?.click()
+}
+
+async function onFileSelect(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files ?? [])
+  input.value = '' // 允许再次选择同一文件
+  for (const file of files) {
+    if (images.value.length >= MAX_SUBMISSION_IMAGES) {
+      common.showToast(`单条投稿最多上传 ${MAX_SUBMISSION_IMAGES} 张图片`, 'info')
+      break
+    }
+    if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      common.showToast(`「${file.name}」格式不支持，仅收 JPEG / PNG / WEBP / GIF`, 'error')
+      continue
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      common.showToast(`「${file.name}」超过 10MB 上限`, 'error')
+      continue
+    }
+    const item: PendingImage = {
+      localUrl: URL.createObjectURL(file),
+      name: file.name,
+      status: 'uploading',
+      media: null,
+    }
+    images.value.push(item)
+    // 必须经数组取出的响应式代理回写：裸 item 的变更不触发视图更新，
+    // 末张图片会因再无后续 push 借不到重渲染而永久停在「上传中」
+    const target = images.value[images.value.length - 1]
+    try {
+      target.media = await uploadImage(file)
+      target.status = 'done'
+    } catch {
+      target.status = 'error'
+      common.showToast(`「${file.name}」上传失败，请移除后重试`, 'error')
+    }
+  }
+}
+
+function removeImage(index: number) {
+  const [item] = images.value.splice(index, 1)
+  URL.revokeObjectURL(item.localUrl)
+}
+
+onUnmounted(() => {
+  images.value.forEach((i) => URL.revokeObjectURL(i.localUrl))
+})
 
 function validate() {
   Object.keys(errors).forEach((k) => delete errors[k])
@@ -71,6 +136,14 @@ function validate() {
 
 async function onSubmit() {
   if (!validate() || submitting.value) return
+  if (anyUploading.value) {
+    common.showToast('图片仍在上传中，请稍候再提交', 'info')
+    return
+  }
+  if (images.value.some((i) => i.status === 'error')) {
+    common.showToast('存在上传失败的图片，请移除后再提交', 'info')
+    return
+  }
   const region = cities.value.find((r) => r.adcode === form.adcode)
   submitting.value = true
   try {
@@ -87,6 +160,7 @@ async function onSubmit() {
         .filter(Boolean)
         .slice(0, 5),
       ...(form.sourceDoc.trim() ? { sourceDoc: form.sourceDoc.trim() } : {}),
+      mediaIds: images.value.map((i) => i.media!.id),
     })
     createdId.value = result.id
     submitted.value = true
@@ -109,6 +183,8 @@ function resetForm() {
     sourceDoc: '',
     agreement: false,
   })
+  images.value.forEach((i) => URL.revokeObjectURL(i.localUrl))
+  images.value = []
   submitted.value = false
 }
 </script>
@@ -215,13 +291,46 @@ function resetForm() {
             </label>
 
             <div class="field">
-              <span class="field__label">图片 / 音视频素材</span>
+              <span class="field__label">图片素材（选填，最多 {{ MAX_SUBMISSION_IMAGES }} 张）</span>
               <div class="media-row">
-                <button v-for="n in 4" :key="n" type="button" class="media-tile" @click="onMediaTile">
+                <div
+                  v-for="(img, i) in images"
+                  :key="img.localUrl"
+                  class="media-tile media-tile--filled"
+                  :class="`is-${img.status}`"
+                >
+                  <img :src="img.localUrl" :alt="img.name" loading="lazy" />
+                  <span v-if="img.status === 'uploading'" class="media-tile__mask">上传中…</span>
+                  <span v-else-if="img.status === 'error'" class="media-tile__mask">上传失败</span>
+                  <span v-else-if="img.media?.isLowQuality" class="media-tile__badge">低清</span>
+                  <button
+                    type="button"
+                    class="media-tile__remove"
+                    :aria-label="`移除图片 ${img.name}`"
+                    @click="removeImage(i)"
+                  >
+                    <InkIcon name="close" :size="12" />
+                  </button>
+                </div>
+                <button
+                  v-if="images.length < MAX_SUBMISSION_IMAGES"
+                  type="button"
+                  class="media-tile"
+                  @click="pickImages"
+                >
                   <InkIcon name="image" :size="22" />
-                  <span>上传素材 {{ n }}</span>
+                  <span>上传素材 {{ images.length + 1 }}</span>
                 </button>
               </div>
+              <input
+                ref="fileInput"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                multiple
+                class="media-row__input"
+                @change="onFileSelect"
+              />
+              <p class="field__hint">支持 JPEG / PNG / WEBP / GIF，单张不超过 10MB</p>
             </div>
 
             <label class="agreement">
@@ -259,7 +368,7 @@ function resetForm() {
               <ul class="tip-list">
                 <li>优先记录身边正在消失的民俗、手艺与口述故事</li>
                 <li>注明时间、地点、口述人，保留一手田野信息</li>
-                <li>图片建议横向拍摄，音视频不超过 5 分钟</li>
+                <li>图片建议横向拍摄，单张不超过 10MB，首张非低清图自动作封面</li>
                 <li>不确定分类时可选最接近的一项，教师会协助校正</li>
               </ul>
             </section>
@@ -410,6 +519,14 @@ function resetForm() {
   grid-template-columns: repeat(4, 1fr);
   gap: $sp-3;
 }
+.media-row__input {
+  display: none;
+}
+.field__hint {
+  margin-top: 4px;
+  font-size: $fs-xs;
+  color: $color-ink-400;
+}
 .media-tile {
   aspect-ratio: 1.4;
   border: 1.5px dashed $color-primary-200;
@@ -427,6 +544,69 @@ function resetForm() {
   &:hover {
     border-color: $color-primary-500;
     background: $color-primary-100;
+  }
+
+  // 已选素材：缩略图 + 状态遮罩 + 移除钮
+  &--filled {
+    position: relative;
+    border-style: solid;
+    border-color: $color-paper-300;
+    background: $color-paper-100;
+    overflow: hidden;
+    padding: 0;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    &.is-error {
+      border-color: $color-cinnabar-500;
+    }
+  }
+
+  &__mask {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(16, 42, 61, 0.55);
+    color: #fff;
+    font-size: $fs-xs;
+  }
+
+  &__badge {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    padding: 1px 8px;
+    border-radius: $radius-pill;
+    background: rgba(16, 42, 61, 0.72);
+    color: #fff;
+    font-size: 11px;
+  }
+
+  &__remove {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(16, 42, 61, 0.65);
+    color: #fff;
+    cursor: pointer;
+    transition: background $transition-base;
+
+    &:hover {
+      background: $color-cinnabar-600;
+    }
   }
 }
 

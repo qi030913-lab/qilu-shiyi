@@ -88,6 +88,8 @@ class EntryCreateIn(Schema):
     tags: list[str] = []
     sourceDoc: str | None = None
     reason: str | None = None
+    # 先经 POST /media/uploads 拿到的媒体 id，按数组顺序挂载，首张非低清图作封面
+    mediaIds: list[int] = []
 
 
 class EntryCreateOut(Schema):

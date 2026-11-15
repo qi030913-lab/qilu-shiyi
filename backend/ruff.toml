@@ -7,6 +7,8 @@ extend-ignore = [
     "EXE002",
     # dataclass field(default_factory=...) 是项目既定写法
     "RUF012",
+    # Ninja File(...)/Payload(...) 声明式入参是框架约定，并非运行期可变默认值
+    "B008",
 ]
 
 [lint.per-file-ignores]

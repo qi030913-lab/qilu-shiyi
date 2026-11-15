@@ -69,6 +69,19 @@ export interface EntryMedia {
   isLowQuality?: boolean
 }
 
+/** POST /media/uploads 返回：先上传拿 id，投稿时再按序挂载到条目 */
+export interface UploadedMedia {
+  id: number
+  type: 'image' | 'video' | 'audio'
+  url: string
+  originalName: string
+  mime: string
+  sizeBytes: number
+  width?: number | null
+  height?: number | null
+  isLowQuality: boolean
+}
+
 export interface EntryListParams {
   page?: number
   pageSize?: number

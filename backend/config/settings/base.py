@@ -111,6 +111,9 @@ MEDIA_ROOT = BASE_DIR / "media"
 # Ninja API：自研 HMAC JWT（仅依赖标准库，免额外镜像依赖），MVP 单令牌 7 天
 API_TOKEN_TTL_SECONDS = int(env("API_TOKEN_TTL_SECONDS", str(7 * 24 * 3600)))
 
+# 投稿图片上传大小上限（multipart 文件字段，手动守门；默认 10MB）
+MEDIA_UPLOAD_MAX_BYTES = int(env("MEDIA_UPLOAD_MAX_BYTES", str(10 * 1024 * 1024)))
+
 # 数据文件目录：本机默认取仓库内目录，容器内由 compose 环境变量指到只读挂载点
 GEO_DATA_DIR = env("GEO_DATA_DIR", str(BASE_DIR.parent / "geo"))
 SOURCE_DOC_DIR = env("SOURCE_DOC_DIR", str(BASE_DIR.parent / "齐鲁拾遗"))
