@@ -24,6 +24,7 @@ from apps.common.choices import (
     ReviewTaskStatus,
 )
 from apps.entries.models import Claim, Entry
+from apps.entries.services import set_entry_featured, set_work_featured
 from apps.interaction.models import Comment
 from apps.reviews.models import ReviewLog, ReviewTask
 from apps.works.models import Work
@@ -213,26 +214,13 @@ def batch_approve(request, payload: BatchApproveIn):
     return {"processed": processed, "skipped": skipped}
 
 
-# ---------- 精选 ----------
+# ---------- 精选（状态机已下沉 entries/services，工作台只保留薄路由） ----------
 @router.post("/workspace/entries/{entry_id}/feature", response=FeatureOut, summary="条目精选/取消精选")
 def feature_entry(request, entry_id: int, featured: bool = True):
     entry = Entry.objects.filter(id=entry_id, deleted_at__isnull=True).first()
     if entry is None:
         raise not_found("条目不存在", "entry_not_found")
-    if featured:
-        if entry.status != EntryStatus.PUBLISHED:
-            raise conflict("仅已发布条目可设为精选", "entry_not_featureable")
-        entry.status = EntryStatus.FEATURED
-    else:
-        if entry.status != EntryStatus.FEATURED:
-            raise conflict("该条目当前不是精选状态", "entry_not_featured")
-        entry.status = EntryStatus.PUBLISHED
-    entry.save(update_fields=["status", "updated_at"])
-    record_audit(request.auth, "feature_entry" if featured else "unfeature_entry", "entry", entry.id,
-           {"featured": featured})
-    notify(entry.author, "review",
-           f"条目《{entry.title}》已被设为精选" if featured else f"条目《{entry.title}》已取消精选",
-           link=f"/entries/{entry.id}")
+    entry = set_entry_featured(entry, featured, request.auth)
     return {"id": entry.id, "featured": featured, "status": entry.status}
 
 
@@ -241,17 +229,7 @@ def feature_work(request, work_id: int, featured: bool = True):
     work = Work.objects.filter(id=work_id, deleted_at__isnull=True).first()
     if work is None:
         raise not_found("作品不存在", "work_not_found")
-    if work.status not in VISIBLE_WORK:
-        raise conflict("仅已发布作品可设为精选", "work_not_featureable")
-    work.featured = featured
-    # 作品的 featured 标记与状态保持同口径，前台列表两处筛选都能命中
-    work.status = EntryStatus.FEATURED if featured else EntryStatus.PUBLISHED
-    work.save(update_fields=["featured", "status", "updated_at"])
-    record_audit(request.auth, "feature_work" if featured else "unfeature_work", "work", work.id,
-           {"featured": featured})
-    notify(work.author, "review",
-           f"作品《{work.title}》已被设为精选" if featured else f"作品《{work.title}》已取消精选",
-           link="/works")
+    work = set_work_featured(work, featured, request.auth)
     return {"id": work.id, "featured": featured, "status": work.status}
 
 
