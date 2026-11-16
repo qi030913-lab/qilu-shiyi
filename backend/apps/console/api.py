@@ -2,7 +2,9 @@
 
 权限：Router 级 AdminAuth，仅 role=admin 可访问；
 匿名 401、学生/教师 403（错误码 forbidden_role）。
-C3-C5 的内容治理/站点运营/装修端点继续挂载在本 Router 上。
+C3 内容治理按域拆在 console/entries.py、console/taxonomy.py、
+console/exhibitions.py 三个同权子 Router，于本文件末尾嵌套挂载；
+C4-C5 的站点运营/装修端点继续沿用同一挂载方式。
 """
 
 from __future__ import annotations
@@ -183,3 +185,13 @@ def _as_aware(value: datetime) -> datetime:
     if timezone.is_naive(value):
         return timezone.make_aware(value)
     return value
+
+
+# ---------- C3：内容治理子路由（同 AdminAuth，按域分文件挂载，路径不变） ----------
+from apps.console.entries import router as entries_router
+from apps.console.exhibitions import router as exhibitions_router
+from apps.console.taxonomy import router as taxonomy_router
+
+router.add_router("", entries_router)
+router.add_router("", taxonomy_router)
+router.add_router("", exhibitions_router)
