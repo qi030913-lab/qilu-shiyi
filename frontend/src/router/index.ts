@@ -205,6 +205,24 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '数字展览 · 齐鲁拾遗' },
       },
       {
+        path: 'announcements',
+        name: 'console-announcements',
+        component: () => import('@/views/console/AnnouncementsView.vue'),
+        meta: { title: '公告管理 · 齐鲁拾遗' },
+      },
+      {
+        path: 'banners',
+        name: 'console-banners',
+        component: () => import('@/views/console/BannersView.vue'),
+        meta: { title: 'Banner 运营 · 齐鲁拾遗' },
+      },
+      {
+        path: 'ai-content',
+        name: 'console-ai-content',
+        component: () => import('@/views/console/AiContentView.vue'),
+        meta: { title: 'AI 内容 · 齐鲁拾遗' },
+      },
+      {
         path: 'audit-logs',
         name: 'console-audit-logs',
         component: () => import('@/views/console/AuditLogsView.vue'),
