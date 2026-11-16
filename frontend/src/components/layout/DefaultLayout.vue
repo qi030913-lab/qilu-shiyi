@@ -2,10 +2,13 @@
 import AppHeader from './AppHeader.vue'
 import AppFooter from './AppFooter.vue'
 import MobileTabBar from './MobileTabBar.vue'
+// C4：公告条位于 AppHeader 之上的普通文档流（随页面滚走），无激活数据时组件零 DOM
+import AnnouncementBar from '@/components/siteops/AnnouncementBar.vue'
 </script>
 
 <template>
   <div class="default-layout">
+    <AnnouncementBar />
     <AppHeader />
     <main class="default-layout__main">
       <RouterView v-slot="{ Component }">

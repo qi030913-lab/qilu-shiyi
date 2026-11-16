@@ -11,9 +11,11 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AnnouncementBar: typeof import('./components/siteops/AnnouncementBar.vue')['default']
     AppFooter: typeof import('./components/layout/AppFooter.vue')['default']
     AppHeader: typeof import('./components/layout/AppHeader.vue')['default']
     AuthShell: typeof import('./components/common/AuthShell.vue')['default']
+    BannerCarousel: typeof import('./components/siteops/BannerCarousel.vue')['default']
     BrandEmblem: typeof import('./components/common/BrandEmblem.vue')['default']
     CategoryCover: typeof import('./components/common/CategoryCover.vue')['default']
     ConsoleLayout: typeof import('./components/layout/ConsoleLayout.vue')['default']
@@ -52,6 +54,7 @@ declare module 'vue' {
     ElTimeline: typeof import('element-plus/es')['ElTimeline']
     ElTimelineItem: typeof import('element-plus/es')['ElTimelineItem']
     ElTooltip: typeof import('element-plus/es')['ElTooltip']
+    ElUpload: typeof import('element-plus/es')['ElUpload']
     EmptyState: typeof import('./components/ink/EmptyState.vue')['default']
     EntryCard: typeof import('./components/common/EntryCard.vue')['default']
     EntryMiniMap: typeof import('./components/maps/EntryMiniMap.vue')['default']

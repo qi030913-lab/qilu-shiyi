@@ -126,7 +126,7 @@ onMounted(load)
             <el-input v-model="group.group" placeholder="分组名" size="small" class="group-card__name" />
             <el-button link type="danger" size="small" @click="removeGroup(gi)">删除分组</el-button>
           </div>
-          <div v-for="(question, qi) in group.questions" :key="qi" class="question-row">
+          <div v-for="(_question, qi) in group.questions" :key="qi" class="question-row">
             <el-input v-model="group.questions[qi]" placeholder="提问文案" size="small" />
             <el-button link type="danger" size="small" @click="removeQuestion(gi, qi)">移除</el-button>
           </div>
@@ -138,22 +138,22 @@ onMounted(load)
       <!-- 能力卡：四字段行表编排 -->
       <el-table v-else :data="capabilitiesDraft" row-key="key" size="small">
         <el-table-column label="key（英文标识）" min-width="140">
-          <template #default="{ row, $index }">
+          <template #default="{ $index }">
             <el-input v-model="capabilitiesDraft[$index].key" size="small" placeholder="如 search" />
           </template>
         </el-table-column>
         <el-table-column label="标题" min-width="140">
-          <template #default="{ row, $index }">
+          <template #default="{ $index }">
             <el-input v-model="capabilitiesDraft[$index].title" size="small" />
           </template>
         </el-table-column>
         <el-table-column label="描述" min-width="220">
-          <template #default="{ row, $index }">
+          <template #default="{ $index }">
             <el-input v-model="capabilitiesDraft[$index].desc" size="small" />
           </template>
         </el-table-column>
         <el-table-column label="图标名" width="130">
-          <template #default="{ row, $index }">
+          <template #default="{ $index }">
             <el-input v-model="capabilitiesDraft[$index].icon" size="small" />
           </template>
         </el-table-column>

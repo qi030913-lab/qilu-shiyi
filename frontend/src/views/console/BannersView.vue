@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // 站点运营·Banner：首页主视觉运营位行表，图片复用 /media/uploads 上传后挂 imageId，排序决定前台轮播顺序
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+import type { UploadRequestOptions } from 'element-plus'
 import {
   createConsoleBanner,
   deleteConsoleBanner,
@@ -72,18 +73,19 @@ function openEdit(row: ConsoleBanner) {
 }
 
 // el-upload 自定义上传：走统一 uploadImage 通道（mock 模式由浏览器侧替身承接）
-async function handleUpload(options: { file: File }) {
-  if (!ACCEPTED_IMAGE_TYPES.includes(options.file.type)) {
+async function handleUpload(options: UploadRequestOptions) {
+  const file = options.file
+  if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
     ElMessage.warning('仅支持 JPG / PNG / WebP / GIF 图片')
     return
   }
-  if (options.file.size > MAX_UPLOAD_BYTES) {
+  if (file.size > MAX_UPLOAD_BYTES) {
     ElMessage.warning('图片不能超过 10MB')
     return
   }
   uploading.value = true
   try {
-    const media = await uploadImage(options.file)
+    const media = await uploadImage(file)
     form.imageId = media.id
     form.imageUrl = media.url
   } catch (err) {
@@ -97,6 +99,11 @@ function clearImage() {
   form.imageId = null
   form.imageUrl = null
 }
+
+// 模板内对 reactive 成员的真值/空值收窄统一走 computed：直接 v-if="form.imageUrl" 或
+// form.imageUrl ?? '' 会触发 Volar dotValue 机制，把 reactive 对象误当 ref 生成 form.value
+// 访问导致类型红灯（全仓约定不内联收窄 reactive 成员，参见其他 console 视图）
+const imagePreview = computed(() => form.imageUrl ?? '')
 
 async function submit() {
   if (!form.title.trim()) {
@@ -199,7 +206,7 @@ onMounted(load)
           <template #default="{ row }">
             <el-switch
               :model-value="row.isActive"
-              @change="(val: boolean) => toggleActive(row as ConsoleBanner, val)"
+              @change="(val) => toggleActive(row as ConsoleBanner, val as boolean)"
             />
           </template>
         </el-table-column>
@@ -221,7 +228,7 @@ onMounted(load)
         </el-form-item>
         <el-form-item label="配图（建议宽幅比例，复用媒体上传通道）">
           <div class="uploader">
-            <el-image v-if="form.imageUrl" :src="form.imageUrl" fit="cover" class="uploader__preview" />
+            <el-image v-if="imagePreview" :src="imagePreview" fit="cover" class="uploader__preview" />
             <div v-else class="uploader__placeholder">未配图</div>
             <div class="uploader__actions">
               <el-upload
@@ -229,13 +236,13 @@ onMounted(load)
                 :http-request="handleUpload"
                 accept="image/jpeg,image/png,image/webp,image/gif"
               >
-                <el-button :loading="uploading">{{ form.imageUrl ? '重新上传' : '上传图片' }}</el-button>
+                <el-button :loading="uploading">{{ imagePreview ? '重新上传' : '上传图片' }}</el-button>
               </el-upload>
-              <el-button v-if="form.imageUrl" link type="danger" @click="clearImage">移除图片</el-button>
+              <el-button v-if="imagePreview" link type="danger" @click="clearImage">移除图片</el-button>
             </div>
           </div>
         </el-form-item>
-        <el-form-item label="跳转链接（站内路径如 /entries，外链需 http(s)://；留空则不可点击）">
+        <el-form-item label="跳转链接（站内路径如 /entries，外链以 http(s) 协议开头；留空则不可点击）">
           <el-input v-model="form.linkUrl" placeholder="/entries" />
         </el-form-item>
         <el-form-item label="运营位">
@@ -260,6 +267,7 @@ onMounted(load)
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
 @use './console-shared' as *;
 
 .muted {
@@ -296,7 +304,7 @@ onMounted(load)
     width: 192px;
     height: 108px;
     border-radius: $radius-base;
-    border: 1px dashed $color-paper-400;
+    border: 1px dashed $color-paper-300;
     @include flex-center;
     color: $color-ink-400;
     font-size: $fs-sm;

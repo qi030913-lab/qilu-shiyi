@@ -47,6 +47,16 @@ const actionOptions = [
   'exhibition_item_create',
   'exhibition_item_update',
   'exhibition_item_delete',
+  // C4 站点运营
+  'announcement_create',
+  'announcement_update',
+  'announcement_publish',
+  'announcement_unpublish',
+  'announcement_delete',
+  'banner_create',
+  'banner_update',
+  'banner_delete',
+  'ai_content_update',
 ]
 const targetTypeOptions = [
   { value: 'user', label: '用户' },
@@ -59,6 +69,9 @@ const targetTypeOptions = [
   { value: 'tag', label: '标签' },
   { value: 'topic', label: '专题' },
   { value: 'exhibition', label: '数字展览' },
+  { value: 'announcement', label: '公告' },
+  { value: 'banner', label: 'Banner' },
+  { value: 'ai_content', label: 'AI 内容' },
 ]
 
 async function load() {

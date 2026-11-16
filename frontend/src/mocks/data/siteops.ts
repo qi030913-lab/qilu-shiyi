@@ -185,7 +185,8 @@ export function buildMockNews(): NewsItem[] {
       Number(y._pinned ?? false) - Number(x._pinned ?? false) ||
       (y.date > x.date ? 1 : y.date < x.date ? -1 : 0),
   )
-  return items.slice(0, 5).map(({ _pinned: _omitted, ...rest }, idx) => ({ id: idx + 1, ...rest }))
+  // rest 内仍带占位 id:0，显式 id 必须放在展开之后才能真正覆盖
+  return items.slice(0, 5).map(({ _pinned: _omitted, ...rest }, idx) => ({ ...rest, id: idx + 1 }))
 }
 
 // 供新建出口复用的时间戳

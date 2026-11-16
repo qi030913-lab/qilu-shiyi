@@ -20,6 +20,7 @@ import InkIcon from '@/components/common/InkIcon.vue'
 import EntryCard from '@/components/common/EntryCard.vue'
 import WorkCard from '@/components/common/WorkCard.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
+import BannerCarousel from '@/components/siteops/BannerCarousel.vue'
 import LoadingBlock from '@/components/ink/LoadingBlock.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
 import type { MapMarker } from '@/components/maps/InkMap/layers/scatter'
@@ -192,6 +193,9 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
         <p class="home-hero__sub">—— 人工智能 + 在地化 + 共建式 · 齐鲁乡土活态文化数字中枢 ——</p>
       </div>
     </section>
+
+    <!-- ============ C4 运营 Banner 轮播（无启用数据时组件零 DOM，不占布局） ============ -->
+    <BannerCarousel />
 
     <!-- ============ 七大分类卡 ============ -->
     <section class="container home-cats">
