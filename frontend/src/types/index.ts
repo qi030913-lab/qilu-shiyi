@@ -150,6 +150,8 @@ export interface NewsItem {
   title: string
   date: string
   dot: string
+  // C4：公告并入动态流时的判别字段，派生动态不带此键（后端序列化为 null）
+  type?: string | null
 }
 
 export interface GrowthCurve {
@@ -618,4 +620,105 @@ export interface ExhibitionItemUpdate {
 export interface ConsoleOkResult {
   message: string
   code: string
+}
+
+// ---------- C4：站点运营（公告 / Banner / AI 运营内容，与后端 siteops schema 同构） ----------
+export type AnnouncementStatus = 'draft' | 'published'
+export type BannerPosition = 'home_hero'
+export type AiContentKey = 'suggested_questions' | 'capabilities'
+
+// 控制台公告行：含草稿与定时上下线字段
+export interface Announcement {
+  id: number
+  title: string
+  content: string
+  status: AnnouncementStatus | string
+  isPinned: boolean
+  publishAt: string | null
+  expireAt: string | null
+  authorId: number | null
+  authorName: string | null
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+export interface AnnouncementCreate {
+  title: string
+  content: string
+  status?: AnnouncementStatus | string
+  isPinned?: boolean
+  publishAt?: string | null
+  expireAt?: string | null
+}
+
+// PATCH 全字段可选；显式传 null 清空 publishAt/expireAt
+export interface AnnouncementUpdate {
+  title?: string
+  content?: string
+  status?: AnnouncementStatus | string
+  isPinned?: boolean
+  publishAt?: string | null
+  expireAt?: string | null
+}
+
+// 公开公告子集：草稿/未生效/已过期在服务层过滤，不暴露状态与作者字段
+export interface PublicAnnouncement {
+  id: number
+  title: string
+  content: string
+  isPinned: boolean
+  publishAt: string | null
+  createdAt: string | null
+}
+
+export interface ConsoleBanner {
+  id: number
+  title: string
+  imageId: number | null
+  imageUrl: string | null
+  linkUrl: string
+  position: BannerPosition | string
+  sortOrder: number
+  isActive: boolean
+  createdAt: string | null
+  updatedAt: string | null
+}
+
+export interface BannerCreate {
+  title: string
+  imageId?: number | null
+  linkUrl?: string
+  position?: BannerPosition | string
+  sortOrder?: number
+  isActive?: boolean
+}
+
+export interface BannerUpdate {
+  title?: string
+  imageId?: number | null
+  linkUrl?: string
+  position?: BannerPosition | string
+  sortOrder?: number
+  isActive?: boolean
+}
+
+// 公开 Banner 子集：停用项在服务层过滤
+export interface PublicBanner {
+  id: number
+  title: string
+  imageUrl: string | null
+  linkUrl: string
+  sortOrder: number
+}
+
+// payload 为异构 JSON（推荐提问分组 / 能力卡），视图按 key 收窄后编辑
+export interface AiContentSetting {
+  key: AiContentKey | string
+  payload: unknown[]
+  updatedByName: string | null
+  updatedAt: string | null
+}
+
+export interface AiContentUpdate {
+  payload: unknown[]
 }

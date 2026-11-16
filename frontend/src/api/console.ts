@@ -1,8 +1,17 @@
 import { request } from './client'
 import type {
+  AiContentKey,
+  AiContentSetting,
+  AiContentUpdate,
+  Announcement,
+  AnnouncementCreate,
+  AnnouncementUpdate,
   AuditLog,
+  BannerCreate,
+  BannerUpdate,
   CategoryCreate,
   CategoryUpdate,
+  ConsoleBanner,
   ConsoleCategory,
   ConsoleCurationReview,
   ConsoleEntry,
@@ -173,3 +182,52 @@ export const updateExhibitionItem = (
 
 export const deleteExhibitionItem = (exhibitionId: number, itemId: number) =>
   request<ConsoleOkResult>('DELETE', `/console/exhibitions/${exhibitionId}/items/${itemId}`)
+
+// ---------- C4：站点运营·公告（6 端点） ----------
+export interface AnnouncementQuery {
+  page?: number
+  pageSize?: number
+  status?: Announcement['status'] | ''
+  keyword?: string
+}
+
+export const getConsoleAnnouncements = (params: AnnouncementQuery = {}) =>
+  request<PageResult<Announcement>>(
+    'GET',
+    '/console/announcements',
+    params as Record<string, unknown>,
+  )
+
+export const createConsoleAnnouncement = (payload: AnnouncementCreate) =>
+  request<Announcement>('POST', '/console/announcements', undefined, payload)
+
+export const updateConsoleAnnouncement = (id: number, payload: AnnouncementUpdate) =>
+  request<Announcement>('PATCH', `/console/announcements/${id}`, undefined, payload)
+
+export const publishConsoleAnnouncement = (id: number) =>
+  request<Announcement>('POST', `/console/announcements/${id}/publish`)
+
+export const unpublishConsoleAnnouncement = (id: number) =>
+  request<Announcement>('POST', `/console/announcements/${id}/unpublish`)
+
+export const deleteConsoleAnnouncement = (id: number) =>
+  request<ConsoleOkResult>('DELETE', `/console/announcements/${id}`)
+
+// ---------- C4：站点运营·Banner（4 端点） ----------
+export const getConsoleBanners = () => request<ConsoleBanner[]>('GET', '/console/banners')
+
+export const createConsoleBanner = (payload: BannerCreate) =>
+  request<ConsoleBanner>('POST', '/console/banners', undefined, payload)
+
+export const updateConsoleBanner = (id: number, payload: BannerUpdate) =>
+  request<ConsoleBanner>('PATCH', `/console/banners/${id}`, undefined, payload)
+
+export const deleteConsoleBanner = (id: number) =>
+  request<ConsoleOkResult>('DELETE', `/console/banners/${id}`)
+
+// ---------- C4：AI 运营内容（2 端点） ----------
+export const getAiContent = (key: AiContentKey | string) =>
+  request<AiContentSetting>('GET', `/console/ai-content/${key}`)
+
+export const updateAiContent = (key: AiContentKey | string, payload: AiContentUpdate) =>
+  request<AiContentSetting>('PUT', `/console/ai-content/${key}`, undefined, payload)

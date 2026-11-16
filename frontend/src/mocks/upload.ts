@@ -1,4 +1,5 @@
 import type { UploadedMedia } from '@/types'
+import { registerMockMedia } from './data/siteops'
 
 // mock 通道的文件上传替身：FormData 无法经 mockRequest 的 JSON 管道传输，
 // 由 api/media.ts 在 VITE_USE_MOCK=true 时直接调用本函数。
@@ -24,7 +25,7 @@ export async function mockUploadImage(file: File): Promise<UploadedMedia> {
       height = null
     }
   }
-  return {
+  const media: UploadedMedia = {
     id: Date.now(),
     type: 'image',
     url: PLACEHOLDER_PIXEL,
@@ -36,4 +37,7 @@ export async function mockUploadImage(file: File): Promise<UploadedMedia> {
     // 与后端 LOW_QUALITY_WIDTH=400 同口径
     isLowQuality: width !== null && width < 400,
   }
+  // 落媒体登记表：Banner 外键校验与 imageUrl 回显据此模拟后端 Media 表
+  registerMockMedia(media.id, media.url)
+  return media
 }

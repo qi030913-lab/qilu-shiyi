@@ -9,18 +9,15 @@ import { commentsOf, mockComments } from './data/comments'
 import {
   courseSource,
   growthCurve,
-  latestNews,
   platformStats,
   relationNetwork,
   worksStats,
 } from './data/stats'
 import {
-  aiCapabilities,
   createMockConversation,
   mockAiConversations,
   mockAsk,
   removeMockConversation,
-  suggestedQuestions,
   toConversationOut,
 } from './data/ai'
 import {
@@ -84,9 +81,35 @@ import {
   toTopicOut,
   upsertGovernReview,
 } from './data/governance'
+import {
+  AI_CONTENT_KEYS,
+  buildMockNews,
+  findMockAiContent,
+  findMockAnnouncement,
+  findMockBanner,
+  getMockAiPayload,
+  isoNow,
+  mockAiContent,
+  mockAnnouncements,
+  mockBanners,
+  nextAnnouncementId,
+  nextBannerId,
+  publicMockAnnouncements,
+  publicMockBanners,
+  resolveMockMediaUrl,
+  toPublicAnnouncement,
+  toPublicBanner,
+  validateAiPayload,
+} from './data/siteops'
 import type {
+  Announcement,
+  AnnouncementCreate,
+  AnnouncementUpdate,
+  BannerCreate,
+  BannerUpdate,
   CategoryCreate,
   CategoryUpdate,
+  ConsoleBanner,
   ConsoleCategory,
   ConsoleEntryUpdate,
   ConsoleExhibition,
@@ -384,7 +407,8 @@ mockRoute('GET', '/works/stats', () => worksStats)
 
 // ---- 平台看板统计（演示口径，阶段 5 切 /stats 真实聚合）----
 mockRoute('GET', '/stats/platform', () => platformStats)
-mockRoute('GET', '/news', () => latestNews)
+// C4：动态流并入已发布公告（置顶优先），公告池为空时与旧静态输出一致
+mockRoute('GET', '/news', () => buildMockNews())
 mockRoute('GET', '/stats/growth-curve', () => growthCurve)
 mockRoute('GET', '/stats/course-source', () => courseSource)
 mockRoute('GET', '/stats/relation-network', () => relationNetwork)
@@ -1050,6 +1074,282 @@ mockRoute('DELETE', '/console/exhibitions/:id/items/:itemId', (ctx) => {
   return { message: '展项已移出', code: 'ok' }
 })
 
+// ---- C4 站点运营（角色拦截在路由守卫；错误码与后端 apps/console/siteops.py 一一对齐）----
+const ANNOUNCEMENT_STATUSES = ['draft', 'published']
+const BANNER_POSITIONS = ['home_hero']
+
+// ---------- 公告 ----------
+mockRoute('GET', '/console/announcements', (ctx) => {
+  const page = Number(ctx.query.get('page') ?? 1)
+  const pageSize = Number(ctx.query.get('pageSize') ?? 10)
+  const status = ctx.query.get('status') ?? ''
+  const keyword = ctx.query.get('keyword')?.trim() ?? ''
+  let items = [...mockAnnouncements].sort(
+    (a, b) =>
+      Number(b.isPinned) - Number(a.isPinned) ||
+      (b.createdAt ?? '').localeCompare(a.createdAt ?? '') ||
+      b.id - a.id,
+  )
+  if (status) items = items.filter((a) => a.status === status)
+  if (keyword) {
+    const kw = keyword.toLowerCase()
+    items = items.filter(
+      (a) => a.title.toLowerCase().includes(kw) || a.content.toLowerCase().includes(kw),
+    )
+  }
+  return paginate(items, page, pageSize)
+})
+
+mockRoute('POST', '/console/announcements', (ctx) => {
+  const body = (ctx.body ?? {}) as AnnouncementCreate
+  const title = (body.title ?? '').trim()
+  const content = (body.content ?? '').trim()
+  if (!title) throw new MockHttpError(422, '公告标题不能为空', 'announcement_title_required')
+  if (!content) throw new MockHttpError(422, '公告正文不能为空', 'announcement_content_required')
+  const status = body.status ?? 'draft'
+  if (!ANNOUNCEMENT_STATUSES.includes(status)) {
+    throw new MockHttpError(422, '公告状态仅支持 draft/published', 'announcement_status_invalid')
+  }
+  if (body.publishAt && body.expireAt && body.expireAt < body.publishAt) {
+    throw new MockHttpError(422, '过期时间不能早于生效时间', 'announcement_date_invalid')
+  }
+  const now = isoNow()
+  const row: Announcement = {
+    id: nextAnnouncementId(),
+    title,
+    content,
+    status,
+    isPinned: body.isPinned ?? false,
+    publishAt: body.publishAt ?? null,
+    expireAt: body.expireAt ?? null,
+    authorId: MOCK_ADMIN_ID,
+    authorName: '平台管理员',
+    createdAt: now,
+    updatedAt: now,
+  }
+  mockAnnouncements.push(row)
+  appendConsoleAudit('announcement_create', 'announcement', row.id, {
+    title,
+    status: row.status,
+  })
+  return row
+})
+
+mockRoute('PATCH', '/console/announcements/:id', (ctx) => {
+  const row = findMockAnnouncement(Number(ctx.params.id))
+  if (!row) throw new MockHttpError(404, '公告不存在', 'announcement_not_found')
+  const body = (ctx.body ?? {}) as AnnouncementUpdate
+  if (!Object.keys(body).length) {
+    throw new MockHttpError(422, '没有需要更新的字段', 'empty_update')
+  }
+
+  const changes: Record<string, { from: unknown; to: unknown }> = {}
+  if (body.title !== undefined) {
+    const title = body.title.trim()
+    if (!title) throw new MockHttpError(422, '公告标题不能为空', 'announcement_title_required')
+    if (title !== row.title) changes.title = { from: row.title, to: title }
+    row.title = title
+  }
+  if (body.content !== undefined) {
+    const content = body.content.trim()
+    if (!content) throw new MockHttpError(422, '公告正文不能为空', 'announcement_content_required')
+    if (content !== row.content) changes.content = { from: row.content, to: content }
+    row.content = content
+  }
+  if (body.status !== undefined) {
+    if (!ANNOUNCEMENT_STATUSES.includes(body.status)) {
+      throw new MockHttpError(422, '公告状态仅支持 draft/published', 'announcement_status_invalid')
+    }
+    if (body.status !== row.status) changes.status = { from: row.status, to: body.status }
+    row.status = body.status
+  }
+  if (body.isPinned !== undefined && body.isPinned !== row.isPinned) {
+    changes.isPinned = { from: row.isPinned, to: body.isPinned }
+    row.isPinned = body.isPinned
+  }
+  ;(['publishAt', 'expireAt'] as const).forEach((field) => {
+    if (body[field] !== undefined && body[field] !== row[field]) {
+      changes[field] = { from: row[field], to: body[field] }
+      row[field] = body[field]
+    }
+  })
+  if (row.publishAt && row.expireAt && row.expireAt < row.publishAt) {
+    throw new MockHttpError(422, '过期时间不能早于生效时间', 'announcement_date_invalid')
+  }
+  if (Object.keys(changes).length) {
+    row.updatedAt = isoNow()
+    appendConsoleAudit('announcement_update', 'announcement', row.id, { changes })
+  }
+  return row
+})
+
+// 静态子路径先于 :id 注册（与 Ninja 侧同样的路由顺序约束）
+mockRoute('POST', '/console/announcements/:id/publish', (ctx) => {
+  const row = findMockAnnouncement(Number(ctx.params.id))
+  if (!row) throw new MockHttpError(404, '公告不存在', 'announcement_not_found')
+  if (row.status !== 'published') {
+    row.status = 'published'
+    row.updatedAt = isoNow()
+    appendConsoleAudit('announcement_publish', 'announcement', row.id, { title: row.title })
+  }
+  return row
+})
+
+mockRoute('POST', '/console/announcements/:id/unpublish', (ctx) => {
+  const row = findMockAnnouncement(Number(ctx.params.id))
+  if (!row) throw new MockHttpError(404, '公告不存在', 'announcement_not_found')
+  if (row.status !== 'draft') {
+    row.status = 'draft'
+    row.updatedAt = isoNow()
+    appendConsoleAudit('announcement_unpublish', 'announcement', row.id, { title: row.title })
+  }
+  return row
+})
+
+mockRoute('DELETE', '/console/announcements/:id', (ctx) => {
+  const idx = mockAnnouncements.findIndex((a) => a.id === Number(ctx.params.id))
+  if (idx === -1) throw new MockHttpError(404, '公告不存在', 'announcement_not_found')
+  const [removed] = mockAnnouncements.splice(idx, 1)
+  appendConsoleAudit('announcement_delete', 'announcement', removed.id, { title: removed.title })
+  return { message: '公告已删除', code: 'ok' }
+})
+
+// 公开消费：mock 通道无登录态，preview 直接返回预览全集，403 由真实后端守卫
+mockRoute('GET', '/announcements', (ctx) => {
+  const preview = ctx.query.get('preview') === '1'
+  return publicMockAnnouncements(preview).map(toPublicAnnouncement)
+})
+
+// ---------- Banner ----------
+function resolveMockBannerImage(imageId: number | null | undefined): {
+  id: number | null
+  url: string | null
+} {
+  if (imageId === null || imageId === undefined) return { id: null, url: null }
+  const url = resolveMockMediaUrl(imageId)
+  if (url === undefined) {
+    throw new MockHttpError(422, `图片媒体不存在：${imageId}`, 'media_not_found')
+  }
+  return { id: imageId, url }
+}
+
+mockRoute('GET', '/console/banners', () =>
+  [...mockBanners].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
+)
+
+mockRoute('POST', '/console/banners', (ctx) => {
+  const body = (ctx.body ?? {}) as BannerCreate
+  const title = (body.title ?? '').trim()
+  if (!title) throw new MockHttpError(422, 'Banner 标题不能为空', 'banner_title_required')
+  const position = body.position ?? 'home_hero'
+  if (!BANNER_POSITIONS.includes(position)) {
+    throw new MockHttpError(422, 'Banner 位置一期仅支持 home_hero', 'banner_position_invalid')
+  }
+  const image = resolveMockBannerImage(body.imageId)
+  const now = isoNow()
+  const row: ConsoleBanner = {
+    id: nextBannerId(),
+    title,
+    imageId: image.id,
+    imageUrl: image.url,
+    linkUrl: (body.linkUrl ?? '').trim(),
+    position,
+    sortOrder: body.sortOrder ?? 0,
+    isActive: body.isActive ?? true,
+    createdAt: now,
+    updatedAt: now,
+  }
+  mockBanners.push(row)
+  appendConsoleAudit('banner_create', 'banner', row.id, { title, imageId: row.imageId })
+  return row
+})
+
+mockRoute('PATCH', '/console/banners/:id', (ctx) => {
+  const row = findMockBanner(Number(ctx.params.id))
+  if (!row) throw new MockHttpError(404, 'Banner 不存在', 'banner_not_found')
+  const body = (ctx.body ?? {}) as BannerUpdate
+  if (!Object.keys(body).length) {
+    throw new MockHttpError(422, '没有需要更新的字段', 'empty_update')
+  }
+
+  const changes: Record<string, { from: unknown; to: unknown }> = {}
+  if (body.title !== undefined) {
+    const title = body.title.trim()
+    if (!title) throw new MockHttpError(422, 'Banner 标题不能为空', 'banner_title_required')
+    if (title !== row.title) changes.title = { from: row.title, to: title }
+    row.title = title
+  }
+  // 显式传 null 即清空图片；字段出现就回写
+  if (body.imageId !== undefined) {
+    const image = resolveMockBannerImage(body.imageId)
+    if (image.id !== row.imageId) changes.imageId = { from: row.imageId, to: image.id }
+    row.imageId = image.id
+    row.imageUrl = image.url
+  }
+  if (body.linkUrl !== undefined) {
+    const linkUrl = body.linkUrl.trim()
+    if (linkUrl !== row.linkUrl) changes.linkUrl = { from: row.linkUrl, to: linkUrl }
+    row.linkUrl = linkUrl
+  }
+  if (body.position !== undefined) {
+    if (!BANNER_POSITIONS.includes(body.position)) {
+      throw new MockHttpError(422, 'Banner 位置一期仅支持 home_hero', 'banner_position_invalid')
+    }
+    if (body.position !== row.position) changes.position = { from: row.position, to: body.position }
+    row.position = body.position
+  }
+  if (body.sortOrder !== undefined && body.sortOrder !== row.sortOrder) {
+    changes.sortOrder = { from: row.sortOrder, to: body.sortOrder }
+    row.sortOrder = body.sortOrder
+  }
+  if (body.isActive !== undefined && body.isActive !== row.isActive) {
+    changes.isActive = { from: row.isActive, to: body.isActive }
+    row.isActive = body.isActive
+  }
+  if (Object.keys(changes).length) {
+    row.updatedAt = isoNow()
+    appendConsoleAudit('banner_update', 'banner', row.id, { changes })
+  }
+  return row
+})
+
+mockRoute('DELETE', '/console/banners/:id', (ctx) => {
+  const idx = mockBanners.findIndex((b) => b.id === Number(ctx.params.id))
+  if (idx === -1) throw new MockHttpError(404, 'Banner 不存在', 'banner_not_found')
+  const [removed] = mockBanners.splice(idx, 1)
+  appendConsoleAudit('banner_delete', 'banner', removed.id, { title: removed.title })
+  return { message: 'Banner 已删除', code: 'ok' }
+})
+
+mockRoute('GET', '/banners', (ctx) => {
+  const preview = ctx.query.get('preview') === '1'
+  return publicMockBanners(preview).map(toPublicBanner)
+})
+
+// ---------- AI 运营内容 ----------
+mockRoute('GET', '/console/ai-content/:key', (ctx) => {
+  const row = findMockAiContent(ctx.params.key)
+  if (!row) throw new MockHttpError(404, 'AI 内容 key 不存在', 'ai_content_key_not_found')
+  return { key: row.key, payload: row.payload, updatedByName: row.updatedByName, updatedAt: row.updatedAt }
+})
+
+mockRoute('PUT', '/console/ai-content/:key', (ctx) => {
+  const key = ctx.params.key
+  if (!AI_CONTENT_KEYS.includes(key as (typeof AI_CONTENT_KEYS)[number])) {
+    throw new MockHttpError(404, 'AI 内容 key 不存在', 'ai_content_key_not_found')
+  }
+  const body = (ctx.body ?? {}) as { payload?: unknown }
+  const invalid = validateAiPayload(key, body.payload)
+  if (invalid) throw new MockHttpError(422, invalid, 'ai_payload_invalid')
+  const payload = body.payload as unknown[]
+  const row = mockAiContent.find((item) => item.key === key)!
+  row.payload = payload
+  row.updatedByName = '平台管理员'
+  row.updatedAt = isoNow()
+  appendConsoleAudit('ai_content_update', 'ai_content', key, { groups: payload.length })
+  return { key: row.key, payload: row.payload, updatedByName: row.updatedByName, updatedAt: row.updatedAt }
+})
+
 // ---- 认证（mock：不校验密码，发演示 token；用户名映射角色，支撑 /console 演示）----
 function resolveMockRole(username: string): UserRole {
   if (username === 'demo_admin') return 'admin'
@@ -1096,8 +1396,9 @@ mockRoute('POST', '/auth/register', (ctx) => {
 mockRoute('GET', '/users/me', () => mockSession)
 
 // ---- AI 助手：关键词匹配 mock 引擎 + 内存会话池（与后端 ai 端点同构）----
-mockRoute('GET', '/ai/suggestions', () => suggestedQuestions)
-mockRoute('GET', '/ai/capabilities', () => aiCapabilities)
+// C4：DB 优先读法的 mock 等价——读 AI 运营内容池，池行缺失才回落静态常量
+mockRoute('GET', '/ai/suggestions', () => getMockAiPayload('suggested_questions'))
+mockRoute('GET', '/ai/capabilities', () => getMockAiPayload('capabilities'))
 
 mockRoute('POST', '/ai/conversations', (ctx) => {
   const body = (ctx.body ?? {}) as { title?: string }
