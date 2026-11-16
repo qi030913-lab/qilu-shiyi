@@ -15,6 +15,8 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { path: '/console/summary', label: '控制台首页', icon: 'grid' },
+  { path: '/console/users', label: '用户管理', icon: 'users' },
+  { path: '/console/audit-logs', label: '审计日志', icon: 'shield' },
 ]
 
 const route = useRoute()

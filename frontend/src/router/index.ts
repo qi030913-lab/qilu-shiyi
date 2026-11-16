@@ -180,6 +180,18 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/console/ConsoleSummaryView.vue'),
         meta: { title: '控制台首页 · 齐鲁拾遗' },
       },
+      {
+        path: 'users',
+        name: 'console-users',
+        component: () => import('@/views/console/UsersView.vue'),
+        meta: { title: '用户管理 · 齐鲁拾遗' },
+      },
+      {
+        path: 'audit-logs',
+        name: 'console-audit-logs',
+        component: () => import('@/views/console/AuditLogsView.vue'),
+        meta: { title: '审计日志 · 齐鲁拾遗' },
+      },
     ],
   },
 ]

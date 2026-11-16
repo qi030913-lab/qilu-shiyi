@@ -48,7 +48,15 @@ import {
   toReviewTaskDetail,
   type MockReviewTask,
 } from './data/workspace'
-import { buildConsoleSummary } from './data/console'
+import {
+  appendConsoleAudit,
+  buildConsoleSummary,
+  MOCK_ADMIN_ID,
+  MOCK_ROLES,
+  mockAuditLogs,
+  mockConsoleUsers,
+} from './data/console'
+import type { ConsoleUser, ConsoleUserCreate, ConsoleUserUpdate } from '@/types'
 
 function paginate<T>(items: T[], page: number, pageSize: number): PageResult<T> {
   const start = (page - 1) * pageSize
@@ -335,8 +343,123 @@ mockRoute('GET', '/stats/growth-curve', () => growthCurve)
 mockRoute('GET', '/stats/course-source', () => courseSource)
 mockRoute('GET', '/stats/relation-network', () => relationNetwork)
 
-// ---- 管理控制台（C1：仅概览；角色拦截在路由守卫，mock 通道不强制 403）----
+// ---- 管理控制台（角色拦截在路由守卫，mock 通道不强制 403；写操作走可变内存池）----
 mockRoute('GET', '/console/summary', () => buildConsoleSummary())
+
+// 用户分页检索：role/status/keyword 筛选，与后端 console_users 同口径
+mockRoute('GET', '/console/users', (ctx) => {
+  const page = Number(ctx.query.get('page') ?? 1)
+  const pageSize = Number(ctx.query.get('pageSize') ?? 10)
+  const role = ctx.query.get('role') ?? ''
+  const status = ctx.query.get('status') ?? ''
+  const keyword = ctx.query.get('keyword')?.trim() ?? ''
+  let items = [...mockConsoleUsers].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+  if (role) items = items.filter((u) => u.role === role)
+  if (status === 'active') items = items.filter((u) => u.isActive)
+  if (status === 'inactive') items = items.filter((u) => !u.isActive)
+  if (keyword) {
+    const kw = keyword.toLowerCase()
+    items = items.filter(
+      (u) => u.username.toLowerCase().includes(kw) || u.displayName.toLowerCase().includes(kw),
+    )
+  }
+  return paginate(items, page, pageSize)
+})
+
+// 管理员建账号：错误码与后端一一对齐（重名 409/弱密码与非法角色 422）
+mockRoute('POST', '/console/users', (ctx) => {
+  const body = (ctx.body ?? {}) as Partial<ConsoleUserCreate>
+  const username = (body.username ?? '').trim()
+  if (!username) throw new MockHttpError(422, '用户名不能为空', 'username_required')
+  if (mockConsoleUsers.some((u) => u.username === username)) {
+    throw new MockHttpError(409, '该用户名已被注册', 'username_taken')
+  }
+  if (!body.role || !MOCK_ROLES.includes(body.role)) {
+    throw new MockHttpError(422, '角色仅支持 student/teacher/admin', 'role_not_allowed')
+  }
+  if (!body.password || body.password.length < 8) {
+    throw new MockHttpError(422, '密码强度不足', 'weak_password')
+  }
+  const created: ConsoleUser = {
+    id: Math.max(...mockConsoleUsers.map((u) => u.id)) + 1,
+    username,
+    displayName: body.displayName?.trim() || username,
+    role: body.role,
+    school: body.school ?? '',
+    className: body.className ?? '',
+    avatar: null,
+    isActive: true,
+    isSynthetic: false,
+    createdAt: new Date().toISOString(),
+  }
+  mockConsoleUsers.push(created)
+  appendConsoleAudit('user_create', 'user', created.id, { username, role: created.role })
+  return created
+})
+
+// 静态子路径先于 :id 注册（与 Ninja 侧同样的路由顺序约束）
+mockRoute('GET', '/console/audit-logs', (ctx) => {
+  const page = Number(ctx.query.get('page') ?? 1)
+  const pageSize = Number(ctx.query.get('pageSize') ?? 10)
+  const actorId = ctx.query.get('actorId')
+  const action = ctx.query.get('action') ?? ''
+  const targetType = ctx.query.get('targetType') ?? ''
+  const dateFrom = ctx.query.get('dateFrom')
+  const dateTo = ctx.query.get('dateTo')
+  let items = [...mockAuditLogs].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
+  if (actorId) items = items.filter((log) => log.actorId === Number(actorId))
+  if (action) items = items.filter((log) => log.action === action)
+  if (targetType) items = items.filter((log) => log.targetType === targetType)
+  if (dateFrom) items = items.filter((log) => (log.createdAt ?? '') >= dateFrom)
+  if (dateTo) items = items.filter((log) => (log.createdAt ?? '') <= dateTo)
+  return paginate(items, page, pageSize)
+})
+
+// 用户修正：自降权/自停用 409，changes 明细与后端同构
+mockRoute('PATCH', '/console/users/:id', (ctx) => {
+  const id = Number(ctx.params.id)
+  const user = mockConsoleUsers.find((u) => u.id === id)
+  if (!user) throw new MockHttpError(404, '用户不存在', 'user_not_found')
+  const body = (ctx.body ?? {}) as Partial<ConsoleUserUpdate>
+  if (!Object.keys(body).length) throw new MockHttpError(422, '没有需要更新的字段', 'empty_update')
+
+  const changes: Record<string, { from: unknown; to: unknown }> = {}
+  if (body.role !== undefined) {
+    if (!MOCK_ROLES.includes(body.role)) {
+      throw new MockHttpError(422, '角色仅支持 student/teacher/admin', 'role_not_allowed')
+    }
+    if (user.id === MOCK_ADMIN_ID && body.role !== 'admin') {
+      throw new MockHttpError(409, '不能变更自己的管理员角色', 'self_demote_forbidden')
+    }
+    if (body.role !== user.role) {
+      changes.role = { from: user.role, to: body.role }
+      user.role = body.role
+    }
+  }
+  if (body.isActive !== undefined) {
+    if (user.id === MOCK_ADMIN_ID && body.isActive === false) {
+      throw new MockHttpError(409, '不能停用当前登录的自己', 'self_deactivate_forbidden')
+    }
+    if (body.isActive !== user.isActive) {
+      changes.isActive = { from: user.isActive, to: body.isActive }
+      user.isActive = body.isActive
+    }
+  }
+  ;(['displayName', 'school', 'className'] as const).forEach((field) => {
+    const value = body[field]
+    if (value !== undefined) {
+      const next = value.trim()
+      if (next !== user[field]) {
+        changes[field] = { from: user[field], to: next }
+        user[field] = next
+      }
+    }
+  })
+  if (Object.keys(changes).length) {
+    appendConsoleAudit('user_update', 'user', user.id, { changes })
+  }
+  return user
+})
 
 // ---- 认证（mock：不校验密码，发演示 token；用户名映射角色，支撑 /console 演示）----
 function resolveMockRole(username: string): UserRole {
@@ -348,7 +471,7 @@ function resolveMockRole(username: string): UserRole {
 function buildMockUser(username: string): User {
   const role = resolveMockRole(username)
   if (role === 'admin') {
-    return { id: 9001, username, displayName: '平台管理员', role, school: '齐鲁文化职业学院' }
+    return { id: MOCK_ADMIN_ID, username, displayName: '平台管理员', role, school: '齐鲁文化职业学院' }
   }
   if (role === 'teacher') {
     const displayName = username === 'demo_teacher_2' ? '沈知微' : '王明远'

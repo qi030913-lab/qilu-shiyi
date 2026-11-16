@@ -388,3 +388,47 @@ export interface ConsoleSummary {
   pendingComments: number
   auditLogs7d: number
 }
+
+// 控制台用户行：比前台 User 多 isActive/isSynthetic/createdAt 管理字段
+export interface ConsoleUser {
+  id: number
+  username: string
+  displayName: string
+  role: UserRole
+  school?: string | null
+  className?: string | null
+  avatar?: string | null
+  isActive: boolean
+  isSynthetic: boolean
+  createdAt?: string | null
+}
+
+export interface ConsoleUserCreate {
+  username: string
+  password: string
+  displayName?: string
+  role: UserRole
+  school?: string
+  className?: string
+}
+
+// PATCH 全字段可选，未传字段后端不动
+export interface ConsoleUserUpdate {
+  displayName?: string
+  role?: UserRole
+  school?: string
+  className?: string
+  isActive?: boolean
+}
+
+export interface AuditLog {
+  id: number
+  actorId: number | null
+  actorName: string | null
+  action: string
+  targetType: string
+  targetId: string
+  detail: Record<string, unknown>
+  ip?: string | null
+  createdAt?: string | null
+}
