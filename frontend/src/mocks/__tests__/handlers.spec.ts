@@ -304,12 +304,30 @@ const API_ROUTE_MANIFEST: Array<[string, string]> = [
   ['POST', '/console/exhibitions/:id/items'],
   ['PATCH', '/console/exhibitions/:id/items/:itemId'],
   ['DELETE', '/console/exhibitions/:id/items/:itemId'],
+  // C4 站点运营：公告 6 + Banner 4 + AI 内容 2 + 公开消费 2 = 14 条
+  ['GET', '/console/announcements'],
+  ['POST', '/console/announcements'],
+  ['PATCH', '/console/announcements/:id'],
+  ['POST', '/console/announcements/:id/publish'],
+  ['POST', '/console/announcements/:id/unpublish'],
+  ['DELETE', '/console/announcements/:id'],
+  ['GET', '/console/banners'],
+  ['POST', '/console/banners'],
+  ['PATCH', '/console/banners/:id'],
+  ['DELETE', '/console/banners/:id'],
+  ['GET', '/console/ai-content/:key'],
+  ['PUT', '/console/ai-content/:key'],
+  ['GET', '/announcements'],
+  ['GET', '/banners'],
 ]
 
 describe('mock 路由防漂移守卫', () => {
   it('api 层全部 request() 端点均有 mock 处理器', () => {
     for (const [method, template] of API_ROUTE_MANIFEST) {
-      const probe = template.replaceAll(':adcode', '370000').replaceAll(':id', '1')
+      const probe = template
+        .replaceAll(':adcode', '370000')
+        .replaceAll(':id', '1')
+        .replaceAll(':key', 'capabilities')
       expect(matchRoute(method, probe), `${method} ${template} 缺少 mock 处理器`).toBeDefined()
     }
   })
