@@ -11,8 +11,8 @@ from django.db import transaction
 from django.utils import timezone
 from ninja import Router
 
-from apps.accounts.models import AuditLog, Class, User
-from apps.accounts.services import notify
+from apps.accounts.models import Class, User
+from apps.accounts.services import notify, record_audit
 from apps.common.api_errors import ApiError, conflict, not_found
 from apps.common.api_schemas import PageResult, iso, paginate
 from apps.common.api_security import TeacherAuth
@@ -94,12 +94,6 @@ def _detail_out(task: ReviewTask) -> dict:
     return data
 
 
-def _audit(actor: User, action: str, target_type: str, target_id: int, detail: dict) -> None:
-    AuditLog.objects.create(
-        actor=actor, action=action, target_type=target_type, target_id=str(target_id), detail=detail
-    )
-
-
 def _apply_review(task: ReviewTask, reviewer: User, result: str, action: str, comment: str) -> ReviewTask:
     """审核状态机：pending/changes_requested 才可处理，结果联动对象状态与通知。"""
     if task.status not in ACTIONABLE_STATUSES:
@@ -129,7 +123,7 @@ def _apply_review(task: ReviewTask, reviewer: User, result: str, action: str, co
 
         link = f"/entries/{target.id}" if isinstance(target, Entry) else "/account"
         notify(task.submitted_by, category="review", title=title, content=comment, link=link)
-        _audit(
+        record_audit(
             reviewer,
             f"review_{action}",
             task.target_type,
@@ -234,7 +228,7 @@ def feature_entry(request, entry_id: int, featured: bool = True):
             raise conflict("该条目当前不是精选状态", "entry_not_featured")
         entry.status = EntryStatus.PUBLISHED
     entry.save(update_fields=["status", "updated_at"])
-    _audit(request.auth, "feature_entry" if featured else "unfeature_entry", "entry", entry.id,
+    record_audit(request.auth, "feature_entry" if featured else "unfeature_entry", "entry", entry.id,
            {"featured": featured})
     notify(entry.author, "review",
            f"条目《{entry.title}》已被设为精选" if featured else f"条目《{entry.title}》已取消精选",
@@ -253,7 +247,7 @@ def feature_work(request, work_id: int, featured: bool = True):
     # 作品的 featured 标记与状态保持同口径，前台列表两处筛选都能命中
     work.status = EntryStatus.FEATURED if featured else EntryStatus.PUBLISHED
     work.save(update_fields=["featured", "status", "updated_at"])
-    _audit(request.auth, "feature_work" if featured else "unfeature_work", "work", work.id,
+    record_audit(request.auth, "feature_work" if featured else "unfeature_work", "work", work.id,
            {"featured": featured})
     notify(work.author, "review",
            f"作品《{work.title}》已被设为精选" if featured else f"作品《{work.title}》已取消精选",
@@ -293,7 +287,7 @@ def _handle_claim(claim_id: int, reviewer: User, result: str, comment: str) -> d
         claim.status = result
         claim.handled_at = timezone.now()
         claim.save(update_fields=["status", "handled_at", "updated_at"])
-        _audit(reviewer, f"claim_{result}", "claim", claim.id, {"comment": comment})
+        record_audit(reviewer, f"claim_{result}", "claim", claim.id, {"comment": comment})
     passed = result == ClaimStatus.APPROVED
     notify(
         claim.claimant,
@@ -350,7 +344,7 @@ def _set_comment_status(comment_id: int, reviewer: User, new_status: str, note: 
         comment.save(update_fields=["status", "updated_at"])
         comment.entry.comment_count = comment.entry.comments.filter(status=CommentStatus.VISIBLE).count()
         comment.entry.save(update_fields=["comment_count", "updated_at"])
-        _audit(reviewer, f"comment_{new_status}", "comment", comment.id, {"note": note})
+        record_audit(reviewer, f"comment_{new_status}", "comment", comment.id, {"note": note})
     if new_status == CommentStatus.HIDDEN:
         notify(comment.user, "comment", "你的评论已被教师隐藏", content=note,
                link=f"/entries/{comment.entry_id}")
