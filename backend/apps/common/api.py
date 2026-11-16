@@ -86,6 +86,7 @@ def handle_validation(request, exc: ValidationError):
 # ---------- 业务路由挂载（路径与前端 src/api 契约一一对应） ----------
 from apps.accounts.api import router as accounts_router
 from apps.ai.api import router as ai_router
+from apps.console.api import router as console_router
 from apps.entries.api import router as entries_router
 from apps.geo.api import router as geo_router
 from apps.media.api import router as media_router
@@ -105,3 +106,4 @@ api.add_router("", stats_router)
 api.add_router("", ai_router)
 api.add_router("", workspace_router)
 api.add_router("", teaching_router)
+api.add_router("", console_router)

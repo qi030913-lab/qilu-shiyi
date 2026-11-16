@@ -1,7 +1,7 @@
 """演示数据工厂：用合成数据撑起教学看板与前台互动氛围。
 
 口径（与 docs 走查文档一致）：
-- 可登录账号只有 2 教师 + 30 学生（is_synthetic=True，统一口令 demo123456）；
+- 可登录账号只有 1 管理员 + 2 教师 + 30 学生（is_synthetic=True，统一口令 demo123456）；
 - ActivitySnapshot 的全校量级数字（活跃 1200→3600）是聚合演示口径，
   不对应真实账号，原型 3568 学生/1280 作品的规模感由快照曲线表达；
 - 所有合成行均可按 is_synthetic / 标题前缀【演示】一键清退，重跑幂等；
@@ -29,6 +29,7 @@ from apps.common.choices import (
     ExhibitionStatus,
     ReviewTargetType,
     ReviewTaskStatus,
+    UserRole,
     WatchLevel,
     WorkType,
 )
@@ -122,7 +123,10 @@ class Command(BaseCommand):
             f"演示数据就绪：教师 {len(teachers)}、学生 {len(students)}、作品 {len(works)}、"
             f"行为事件 {events}、快照 {DAYS} 天、精选条目 {featured_count}"
         ))
-        self.stdout.write(f"登录口令统一为：{DEMO_PASSWORD}（教师账号 demo_teacher_1/2，学生 demo_student_01..30）")
+        self.stdout.write(
+            f"登录口令统一为：{DEMO_PASSWORD}（管理员 demo_admin，教师 demo_teacher_1/2，"
+            "学生 demo_student_01..30）"
+        )
 
     # ---------- 清退 ----------
     def _flush_synthetic(self) -> None:
@@ -177,6 +181,12 @@ class Command(BaseCommand):
 
     # ---------- 账号与班级 ----------
     def _create_users_and_classes(self) -> list[User]:
+        # 平台管理员：库内 role=admin 的唯一演示账号，撑起 /console 登录与角色矩阵
+        admin_user = User(username="demo_admin", display_name="平台管理员", role=UserRole.ADMIN,
+                          school=SCHOOL, is_synthetic=True)
+        admin_user.set_password(DEMO_PASSWORD)
+        admin_user.save()
+
         teachers: list[User] = []
         for idx, (username, display, _dept) in enumerate(TEACHERS, start=1):
             user = User(username=username, display_name=display, role="teacher",

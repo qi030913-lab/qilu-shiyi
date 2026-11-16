@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     "apps.stats",
     "apps.ai",
     "apps.workspace",
+    "apps.console",
+    "apps.siteops",
 ]
 
 # 自定义用户模型：首次 migrate 前锁定，上线后不可更换

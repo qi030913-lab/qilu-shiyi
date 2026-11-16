@@ -45,3 +45,12 @@ def teacher_token(client):
     )
     assert resp.status_code == 200
     return resp.json()["token"]
+
+
+@pytest.fixture()
+def admin_token(client):
+    resp = client.post(
+        "/auth/login", json={"username": "demo_admin", "password": "demo123456"}
+    )
+    assert resp.status_code == 200
+    return resp.json()["token"]

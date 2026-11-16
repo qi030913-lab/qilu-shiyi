@@ -28,7 +28,7 @@ def ready(tmp_path):
 def test_demo_factory_scale_and_markers(ready):
     call_command("seed_demo", verbosity=0)
 
-    assert User.objects.filter(is_synthetic=True).count() == 32
+    assert User.objects.filter(is_synthetic=True).count() == 33
     assert User.objects.filter(is_synthetic=False).count() == 0
     assert Class.objects.filter(is_synthetic=True).count() == 3
     assert ClassStudent.objects.count() == 30
@@ -55,7 +55,7 @@ def test_demo_factory_rerun_is_idempotent(ready):
     call_command("seed_demo", verbosity=0)
     call_command("seed_demo", verbosity=0)
 
-    assert User.objects.filter(is_synthetic=True).count() == 32
+    assert User.objects.filter(is_synthetic=True).count() == 33
     assert Work.objects.filter(is_synthetic=True).count() == 36
     assert LearningEvent.objects.count() == 3412
     assert ActivitySnapshot.objects.count() == 60 * 4 + 12  # platform + 3 classes + 12 用户画像
@@ -88,3 +88,17 @@ def test_synthetic_users_leave_no_unmarked_rows(ready):
     assert Work.objects.exclude(is_synthetic=True).count() == 0
     assert Class.objects.exclude(is_synthetic=True).count() == 0
     assert Exhibition.objects.exclude(title__startswith="【演示】").count() == 0
+
+
+def test_demo_admin_is_unique_loginable_and_idempotent(ready):
+    """demo_admin 是 /console 的唯一演示管理员：reset 后恰有一个、口令可用、角色正确。"""
+    call_command("seed_demo", verbosity=0)
+
+    admins = User.objects.filter(username="demo_admin", role="admin", is_synthetic=True)
+    assert admins.count() == 1
+    admin = admins.get()
+    assert admin.check_password("demo123456")
+
+    # 重跑（先清退后重建）仍然收敛到唯一账号
+    call_command("seed_demo", verbosity=0)
+    assert User.objects.filter(username="demo_admin", role="admin", is_synthetic=True).count() == 1
