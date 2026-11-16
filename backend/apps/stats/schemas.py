@@ -17,6 +17,8 @@ class NewsItem(Schema):
     title: str
     date: str
     dot: str
+    # C4：公告合并流判别字段，派生动态不带此键，序列化后为 None
+    type: str | None = None
 
 
 class GrowthCurve(Schema):

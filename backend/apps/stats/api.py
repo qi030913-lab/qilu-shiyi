@@ -4,7 +4,7 @@
 - /stats/growth-curve：平台快照按月聚合（近 6 个月）
 - /stats/course-source：作品类型环图（URL 名沿用前端契约，口径在走查文档说明）
 - /stats/relation-network：城市共建关系网（条目密度 TOP6）
-- /news：由最新展览/精选作品/条目派生的站内动态
+- /news：由最新展览/精选作品/条目派生的站内动态，C4 起合并已发布公告（置顶优先）
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from apps.stats.schemas import (
     RelationNetwork,
     RelationNode,
 )
+from apps.siteops import services as siteops_services
 from apps.taxonomy.models import Course
 from apps.works.models import Exhibition, Work
 

@@ -151,14 +151,19 @@ def _sse(event: str, data) -> str:
 
 
 # ---------- 静态资料 ----------
+# C4 起 DB 优先：站点运营可在控制台改 AiContentSetting，查询失败或无行时回落本模块常量
+from apps.common.choices import AiContentKey
+from apps.siteops.services import get_ai_payload
+
+
 @router.get("/ai/suggestions", response=list[ai_schemas.SuggestedQuestion], summary="推荐提问分组")
 def suggestions(request):
-    return SUGGESTED_QUESTIONS
+    return get_ai_payload(AiContentKey.SUGGESTED_QUESTIONS)
 
 
 @router.get("/ai/capabilities", response=list[ai_schemas.AiCapability], summary="五大能力卡")
 def capabilities(request):
-    return CAPABILITIES
+    return get_ai_payload(AiContentKey.CAPABILITIES)
 
 
 # ---------- 会话管理（需登录） ----------

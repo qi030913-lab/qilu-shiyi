@@ -1,0 +1,45 @@
+"""站点运营公开端点：公告/Banner 匿名可读，?preview=1 管理员预览未发布行。
+
+路由绝不挂 auth=（Ninja 对 auth 回调返回 None 一律 401，无法表达匿名放行）；
+预览鉴权在视图内用 get_optional_user 完成：坏令牌照常 401，
+无令牌或非 admin 请求预览显式 403 forbidden_role，不静默回落，
+与 C5 /site/layout 的预览四态口径保持一致。
+"""
+
+from __future__ import annotations
+
+from ninja import Router
+
+from apps.common.api_errors import forbidden
+from apps.common.api_security import get_optional_user
+from apps.common.choices import UserRole
+from apps.siteops import services
+from apps.siteops.schemas import PublicAnnouncementOut, PublicBannerOut
+
+router = Router(tags=["站点运营"])
+
+
+def _preview_admin_or_403(request, preview: bool) -> bool:
+    """返回是否按预览态查询；preview=False 时匿名直接放行。"""
+    if not preview:
+        return False
+    user = get_optional_user(request)  # 坏令牌在此抛 401，不会被当成匿名流量
+    if user is None or user.role != UserRole.ADMIN:
+        raise forbidden("预览仅管理员可用", "forbidden_role")
+    return True
+
+
+@router.get("/announcements", response=list[PublicAnnouncementOut],
+            summary="已发布公告（置顶优先；?preview=1 管理员可预览草稿）")
+def public_announcements(request, preview: bool = False):
+    is_preview = _preview_admin_or_403(request, preview)
+    rows = services.get_public_announcements(preview=is_preview)
+    return [PublicAnnouncementOut.from_announcement(row) for row in rows]
+
+
+@router.get("/banners", response=list[PublicBannerOut],
+            summary="启用中的首页 Banner（?preview=1 管理员可预览停用项）")
+def public_banners(request, preview: bool = False):
+    is_preview = _preview_admin_or_403(request, preview)
+    rows = services.get_public_banners(preview=is_preview)
+    return [PublicBannerOut.from_banner(row) for row in rows]

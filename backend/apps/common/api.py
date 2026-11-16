@@ -90,6 +90,7 @@ from apps.console.api import router as console_router
 from apps.entries.api import router as entries_router
 from apps.geo.api import router as geo_router
 from apps.media.api import router as media_router
+from apps.siteops.api import router as siteops_router
 from apps.stats.api import router as stats_router
 from apps.taxonomy.api import router as taxonomy_router
 from apps.works.api import router as works_router
@@ -101,6 +102,7 @@ api.add_router("", geo_router)
 api.add_router("", taxonomy_router)
 api.add_router("", entries_router)
 api.add_router("", media_router)
+api.add_router("", siteops_router)
 api.add_router("", works_router)
 api.add_router("", stats_router)
 api.add_router("", ai_router)
