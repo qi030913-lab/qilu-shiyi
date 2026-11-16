@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import time
 
+from django.db import DatabaseError
 from django.db.models import Q
 from django.utils import timezone
 
@@ -98,7 +99,8 @@ def get_ai_payload(key: str) -> list:
     """DB 优先；无行或查询失败（如表尚未迁移）时回落 apps.ai.api 模块常量。"""
     try:
         setting = AiContentSetting.objects.filter(key=key).first()
-    except Exception:
+    except DatabaseError:
+        # 表尚未迁移等数据库层异常：模块常量兜底，公开端点永不为空
         return _ai_fallback(key)
     if setting is None:
         return _ai_fallback(key)

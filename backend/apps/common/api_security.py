@@ -63,7 +63,12 @@ def decode_token(token: str) -> dict:
 
     signing_input = f"{head_b64}.{body_b64}".encode()
     expected = hmac.new(settings.SECRET_KEY.encode(), signing_input, hashlib.sha256).digest()
-    if not hmac.compare_digest(expected, _b64decode(sig_b64)):
+    # binascii.Error 是 ValueError 子类：坏 base64 字符同样按格式非法收口，绝不漏成 500
+    try:
+        signature = _b64decode(sig_b64)
+    except ValueError as exc:
+        raise unauthorized("令牌格式不正确", "invalid_token") from exc
+    if not hmac.compare_digest(expected, signature):
         raise unauthorized("令牌签名无效", "invalid_token")
 
     try:

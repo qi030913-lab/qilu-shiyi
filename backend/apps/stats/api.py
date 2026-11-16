@@ -17,6 +17,7 @@ from ninja import Router
 from apps.accounts.models import User
 from apps.common.choices import EntryStatus, ExhibitionStatus, WorkType
 from apps.entries.models import Entry
+from apps.siteops import services as siteops_services
 from apps.stats.models import ActivitySnapshot
 from apps.stats.schemas import (
     ChartSlice,
@@ -26,7 +27,6 @@ from apps.stats.schemas import (
     RelationNetwork,
     RelationNode,
 )
-from apps.siteops import services as siteops_services
 from apps.taxonomy.models import Course
 from apps.works.models import Exhibition, Work
 
@@ -130,7 +130,8 @@ def relation_network(request):
     return {"center": {"name": "齐鲁拾遗\n续写社区"}, "nodes": nodes}
 
 
-@router.get("/news", response=list[NewsItem], summary="站内动态（展览/精选作品/新条目派生）")
+@router.get("/news", response=list[NewsItem],
+            summary="站内动态（展览/精选作品/新条目派生 + 已发布公告，置顶优先，最多 5 条）")
 def latest_news(request):
     items: list[dict] = []
     for exhibition in Exhibition.objects.filter(status=ExhibitionStatus.PUBLISHED).order_by("-started_at")[:2]:
@@ -145,5 +146,17 @@ def latest_news(request):
     for entry in Entry.objects.filter(status__in=VISIBLE_ENTRY, deleted_at__isnull=True).order_by("-updated_at")[:2]:
         items.append({"title": f"新条目入库：{entry.title}", "date": entry.updated_at.date().isoformat(),
                       "dot": "jade"})
-    items.sort(key=lambda item: item["date"], reverse=True)
-    return [{"id": idx, **item} for idx, item in enumerate(items[:5], start=1)]
+    # C4：公告并入动态流，dot=ochre、带 type 判别；_pinned 仅为排序服务，出参前剥离
+    for announcement in siteops_services.get_public_announcements():
+        items.append({
+            "title": announcement.title,
+            "date": announcement.created_at.date().isoformat(),
+            "dot": "ochre",
+            "type": "announcement",
+            "_pinned": announcement.is_pinned,
+        })
+    items.sort(key=lambda item: (item.get("_pinned", False), item["date"]), reverse=True)
+    return [
+        {"id": idx, **{k: v for k, v in item.items() if k != "_pinned"}}
+        for idx, item in enumerate(items[:5], start=1)
+    ]
