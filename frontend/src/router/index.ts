@@ -97,6 +97,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '个人中心 · 齐鲁拾遗' },
       },
       {
+        path: '403',
+        name: 'forbidden',
+        component: () => import('@/views/error/ForbiddenView.vue'),
+        meta: { title: '无权访问 · 齐鲁拾遗' },
+      },
+      {
         path: ':pathMatch(.*)*',
         name: 'not-found',
         component: () => import('@/views/NotFoundView.vue'),
@@ -161,6 +167,21 @@ const routes: RouteRecordRaw[] = [
       },
     ],
   },
+  // 管理控制台：独立布局（朱砂系），整树管理员守卫，与教师工作台物理隔离
+  {
+    path: '/console',
+    component: () => import('@/components/layout/ConsoleLayout.vue'),
+    meta: { requiresAdmin: true },
+    children: [
+      { path: '', redirect: '/console/summary' },
+      {
+        path: 'summary',
+        name: 'console-summary',
+        component: () => import('@/views/console/ConsoleSummaryView.vue'),
+        meta: { title: '控制台首页 · 齐鲁拾遗' },
+      },
+    ],
+  },
 ]
 
 const router = createRouter({
@@ -197,7 +218,30 @@ export async function teacherGuard(to: RouteLocationNormalized) {
   return true
 }
 
+// 管理员守卫：/console 仅 role=admin 可达。无令牌回登录页带 redirect；
+// 已登录但角色不足（学生/教师）落地 403 页而非首页，明确「无权访问」语义。导出供单测驱动。
+export async function adminGuard(to: RouteLocationNormalized) {
+  if (!to.matched.some((record) => record.meta.requiresAdmin)) return true
+  const auth = useAuthStore()
+  if (!auth.token) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if (!auth.user) {
+    try {
+      await auth.fetchMe()
+    } catch {
+      auth.logout()
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
+  }
+  if (auth.role !== 'admin') {
+    return { name: 'forbidden' }
+  }
+  return true
+}
+
 router.beforeEach(teacherGuard)
+router.beforeEach(adminGuard)
 
 router.afterEach((to) => {
   document.title = (to.meta.title as string) ?? '齐鲁拾遗'

@@ -4,12 +4,18 @@ import { useRoute, useRouter } from 'vue-router'
 import { mainNav } from '@/router/nav'
 import InkButton from '@/components/ink/InkButton.vue'
 import BrandEmblem from '@/components/common/BrandEmblem.vue'
+import InkIcon from '@/components/common/InkIcon.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 const menuOpen = ref(false)
 const keyword = ref('')
 const scrolled = ref(false)
+
+// 仅管理员可见控制台入口；教师/学生不渲染，深链访问由 adminGuard 拦截落地 403
+const isAdmin = computed(() => auth.role === 'admin')
 
 // 首页顶部：导航透明叠在 Hero 山水上；滚动后或离开首页恢复宣纸毛玻璃
 const isTransparent = computed(() => route.path === '/' && !scrolled.value)
@@ -78,6 +84,9 @@ function go(path: string) {
             </svg>
           </button>
         </div>
+        <RouterLink v-if="isAdmin" to="/console" class="header-actions__console">
+          <InkIcon name="seal" :size="15" /> 管理控制台
+        </RouterLink>
         <InkButton variant="ghost" size="sm" class="header-actions__login" @click="go('/login')">登录</InkButton>
         <InkButton size="sm" class="header-actions__register" @click="go('/register')">注册</InkButton>
 
@@ -104,6 +113,9 @@ function go(path: string) {
           @click="go(item.path)"
         >
           {{ item.label }}
+        </RouterLink>
+        <RouterLink v-if="isAdmin" to="/console" class="mobile-drawer__console" @click="go('/console')">
+          <InkIcon name="seal" :size="16" /> 管理控制台
         </RouterLink>
         <div class="mobile-drawer__auth">
           <InkButton variant="outline" block @click="go('/login')">登录</InkButton>
@@ -258,6 +270,27 @@ function go(path: string) {
   }
 }
 
+.header-actions__console {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: $fs-sm;
+  color: $color-cinnabar-600;
+  white-space: nowrap;
+  border: 1px solid $color-cinnabar-200;
+  border-radius: $radius-pill;
+  padding: 6px $sp-3;
+  transition: background $transition-base, color $transition-base;
+
+  &:hover {
+    background: $color-cinnabar-50;
+  }
+
+  @include respond-to(lg) {
+    display: none;
+  }
+}
+
 .hamburger {
   display: none;
   flex-direction: column;
@@ -304,6 +337,17 @@ function go(path: string) {
     color: $color-ink-800;
     border-bottom: $border-light;
   }
+  &__console {
+    display: flex;
+    align-items: center;
+    gap: $sp-2;
+    padding: $sp-4 0;
+    font-size: $fs-md;
+    font-weight: 600;
+    color: $color-cinnabar-600;
+    border-bottom: $border-light;
+  }
+
   &__auth {
     display: flex;
     gap: $sp-3;

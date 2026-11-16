@@ -274,6 +274,7 @@ const API_ROUTE_MANIFEST: Array<[string, string]> = [
   ['POST', '/workspace/watchlist/:id/resolve'],
   ['GET', '/workspace/classes'],
   ['GET', '/workspace/classes/:id/students'],
+  ['GET', '/console/summary'],
 ]
 
 describe('mock 路由防漂移守卫', () => {

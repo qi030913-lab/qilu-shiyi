@@ -374,3 +374,17 @@ export interface ApiError {
   message: string
   detail?: unknown
 }
+
+// ---------- 管理控制台（/console，AdminAuth 仅管理员） ----------
+export interface ConsoleSummary {
+  users: number
+  students: number
+  teachers: number
+  admins: number
+  entries: number
+  works: number
+  pendingReviews: number
+  pendingClaims: number
+  pendingComments: number
+  auditLogs7d: number
+}

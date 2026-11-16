@@ -1,11 +1,12 @@
 // ================================================================
-// Element Plus 主题覆盖：仅在 .workspace-layout 作用域生效
+// Element Plus 主题覆盖：仅在 .workspace-layout / .console-layout 作用域生效
 // 把 EP 的 CSS 变量对齐国风 token（墨青/青绿/朱砂/宣纸），
-// 前台水墨视图不挂载该 class，零样式污染
+// 前台水墨视图不挂载这两个 class，零样式污染
 // ================================================================
 
-.workspace-layout {
-  // 主色：墨青 primary-500，明暗梯度取 primary 色板
+.workspace-layout,
+.console-layout {
+  // 主色默认墨青 primary-500；.console-layout 在下方覆盖为朱砂系
   --el-color-primary: #2f6d96;
   --el-color-primary-light-3: #7daac8;
   --el-color-primary-light-5: #adcbdf;
@@ -67,5 +68,20 @@
 
   .el-tag {
     border-radius: 999px;
+  }
+}
+
+// 管理控制台：主色切换为朱砂系，与教师工作台的墨青形成角色区分
+.console-layout {
+  --el-color-primary: #a93226;
+  --el-color-primary-light-3: #dd5f52;
+  --el-color-primary-light-5: #eb8b80;
+  --el-color-primary-light-7: #f4b8b1;
+  --el-color-primary-light-8: #fadcd8;
+  --el-color-primary-light-9: #fdf0ee;
+  --el-color-primary-dark-2: #8c2a21;
+
+  .el-menu {
+    --el-menu-active-color: #fffefb;
   }
 }

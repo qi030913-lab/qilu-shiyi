@@ -1,4 +1,4 @@
-import type { PageResult, EntrySummary, ReviewTask, WatchLevel } from '@/types'
+import type { PageResult, EntrySummary, ReviewTask, User, UserRole, WatchLevel } from '@/types'
 import { mockRoute, type MockContext } from './registry'
 import { apaCitation, gbCitation } from '@/utils/citation'
 import { mockRegions, provinceRegion } from './data/regions'
@@ -48,6 +48,7 @@ import {
   toReviewTaskDetail,
   type MockReviewTask,
 } from './data/workspace'
+import { buildConsoleSummary } from './data/console'
 
 function paginate<T>(items: T[], page: number, pageSize: number): PageResult<T> {
   const start = (page - 1) * pageSize
@@ -334,38 +335,53 @@ mockRoute('GET', '/stats/growth-curve', () => growthCurve)
 mockRoute('GET', '/stats/course-source', () => courseSource)
 mockRoute('GET', '/stats/relation-network', () => relationNetwork)
 
-// ---- 认证（mock：不校验密码，发演示 token）----
+// ---- 管理控制台（C1：仅概览；角色拦截在路由守卫，mock 通道不强制 403）----
+mockRoute('GET', '/console/summary', () => buildConsoleSummary())
+
+// ---- 认证（mock：不校验密码，发演示 token；用户名映射角色，支撑 /console 演示）----
+function resolveMockRole(username: string): UserRole {
+  if (username === 'demo_admin') return 'admin'
+  if (username.startsWith('demo_teacher')) return 'teacher'
+  return 'student'
+}
+
+function buildMockUser(username: string): User {
+  const role = resolveMockRole(username)
+  if (role === 'admin') {
+    return { id: 9001, username, displayName: '平台管理员', role, school: '齐鲁文化职业学院' }
+  }
+  if (role === 'teacher') {
+    const displayName = username === 'demo_teacher_2' ? '沈知微' : '王明远'
+    return { id: 9002, username, displayName, role, school: '齐鲁文化职业学院' }
+  }
+  return {
+    id: 1,
+    username,
+    displayName: '演示同学',
+    role,
+    school: '济南市历下区实验小学',
+    className: '六年级（1）班',
+  }
+}
+
+// 内存会话：登录后 /users/me 回同一身份，刷新模拟（重新拉 me）不再掉回学生
+let mockSession: User = buildMockUser('demo_student')
+
 mockRoute('POST', '/auth/login', (ctx) => {
   const body = (ctx.body ?? {}) as { username?: string }
-  return {
-    token: `mock-token-${body.username ?? 'student'}`,
-    user: {
-      id: 1,
-      username: body.username ?? 'demo_student',
-      displayName: '演示同学',
-      role: 'student',
-      school: '济南市历下区实验小学',
-      className: '六年级（1）班',
-    },
-  }
+  const username = body.username ?? 'demo_student'
+  mockSession = buildMockUser(username)
+  return { token: `mock-token-${username}`, user: mockSession }
 })
 
 mockRoute('POST', '/auth/register', (ctx) => {
   const body = (ctx.body ?? {}) as { username?: string }
-  return {
-    token: `mock-token-${body.username ?? 'new'}`,
-    user: { id: 2, username: body.username ?? 'new_user', displayName: '新同学', role: 'student' },
-  }
+  const username = body.username ?? 'new_user'
+  mockSession = { id: 2, username, displayName: '新同学', role: 'student' }
+  return { token: `mock-token-${username}`, user: mockSession }
 })
 
-mockRoute('GET', '/users/me', () => ({
-  id: 1,
-  username: 'demo_student',
-  displayName: '演示同学',
-  role: 'student',
-  school: '济南市历下区实验小学',
-  className: '六年级（1）班',
-}))
+mockRoute('GET', '/users/me', () => mockSession)
 
 // ---- AI 助手：关键词匹配 mock 引擎 + 内存会话池（与后端 ai 端点同构）----
 mockRoute('GET', '/ai/suggestions', () => suggestedQuestions)
