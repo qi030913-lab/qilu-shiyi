@@ -432,3 +432,190 @@ export interface AuditLog {
   ip?: string | null
   createdAt?: string | null
 }
+
+// ---------- C3：内容治理（/console，与后端 apps/console schema 同构） ----------
+
+// 控制台条目行：不过滤状态，含 draft/pending/rejected 与软删标记、正文全文
+export interface ConsoleEntry {
+  id: number
+  title: string
+  categoryKey: string
+  categoryLabel: string
+  regionName: string
+  adcode: number
+  summary: string
+  content: string
+  tags: string[]
+  status: EntryStatus
+  cover?: string | null
+  authorName?: string | null
+  school?: string | null
+  viewCount: number
+  likeCount: number
+  commentCount: number
+  isSynthetic: boolean
+  deleted: boolean
+  updatedAt: string
+  createdAt: string
+}
+
+// 管理员直编：全字段可选；tags 全量替换，mediaIds 追加挂载
+export interface ConsoleEntryUpdate {
+  title?: string
+  summary?: string
+  content?: string
+  categoryKey?: string
+  tags?: string[]
+  mediaIds?: number[]
+}
+
+export interface CurationReviewInput {
+  content: string
+  rating?: number | null
+  isPublished?: boolean
+}
+
+export interface ConsoleCurationReview {
+  id: number
+  entryId: number
+  teacherId: number | null
+  teacherName: string
+  content: string
+  rating: number | null
+  isPublished: boolean
+  createdAt?: string | null
+}
+
+export interface ConsoleRelation {
+  id: number
+  fromEntryId: number
+  fromTitle: string
+  toEntryId: number
+  toTitle: string
+  relationType: string
+  weight: number
+}
+
+export interface RelationCreate {
+  fromEntryId: number
+  toEntryId: number
+  relationType: string
+  weight?: number
+}
+
+export interface ConsoleCategory {
+  key: string
+  label: string
+  subtitle: string
+  parentKey: string | null
+  sortOrder: number
+  isActive: boolean
+  entryCount: number
+}
+
+export interface CategoryCreate {
+  key: string
+  label: string
+  subtitle?: string
+  parentKey?: string | null
+  sortOrder?: number
+}
+
+export interface CategoryUpdate {
+  label?: string
+  subtitle?: string
+  parentKey?: string | null
+  sortOrder?: number
+  isActive?: boolean
+}
+
+export interface ConsoleTag {
+  id: number
+  name: string
+  usageCount: number
+}
+
+export interface TagCreate {
+  name: string
+}
+
+export interface TagUpdate {
+  name: string
+}
+
+export interface ConsoleTopic {
+  key: string
+  label: string
+  sortOrder: number
+  isActive: boolean
+  entryCount: number
+}
+
+export interface TopicCreate {
+  key: string
+  label: string
+  sortOrder?: number
+}
+
+export interface TopicUpdate {
+  label?: string
+  sortOrder?: number
+  isActive?: boolean
+}
+
+export type ExhibitionStatus = 'draft' | 'published' | 'archived'
+
+export interface ConsoleExhibition {
+  id: number
+  title: string
+  description: string
+  cover?: string | null
+  curatorId: number | null
+  curatorName: string | null
+  status: ExhibitionStatus
+  startedAt: string | null
+  endedAt: string | null
+  itemCount: number
+  deleted: boolean
+  createdAt?: string | null
+}
+
+export interface ExhibitionCreate {
+  title: string
+  description?: string
+  coverMediaId?: number | null
+  curatorId?: number | null
+  status?: ExhibitionStatus
+  startedAt?: string | null
+  endedAt?: string | null
+}
+
+export interface ExhibitionUpdate extends Partial<ExhibitionCreate> {}
+
+export interface ConsoleExhibitionItem {
+  id: number
+  exhibitionId: number
+  workId: number
+  workTitle: string
+  workType: string
+  authorName: string
+  sortOrder: number
+  note: string
+}
+
+export interface ExhibitionItemCreate {
+  workId: number
+  sortOrder?: number
+  note?: string
+}
+
+export interface ExhibitionItemUpdate {
+  sortOrder?: number
+  note?: string
+}
+
+// 控制台写操作通用应答（DELETE 等无实体返回的端点）
+export interface ConsoleOkResult {
+  message: string
+  code: string
+}

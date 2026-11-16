@@ -16,6 +16,9 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { path: '/console/summary', label: '控制台首页', icon: 'grid' },
   { path: '/console/users', label: '用户管理', icon: 'users' },
+  { path: '/console/entries', label: '条目治理', icon: 'book' },
+  { path: '/console/taxonomy', label: '分类词表', icon: 'tag' },
+  { path: '/console/exhibitions', label: '数字展览', icon: 'image' },
   { path: '/console/audit-logs', label: '审计日志', icon: 'shield' },
 ]
 

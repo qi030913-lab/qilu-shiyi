@@ -187,6 +187,24 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '用户管理 · 齐鲁拾遗' },
       },
       {
+        path: 'entries',
+        name: 'console-entries',
+        component: () => import('@/views/console/EntriesGovernView.vue'),
+        meta: { title: '条目治理 · 齐鲁拾遗' },
+      },
+      {
+        path: 'taxonomy',
+        name: 'console-taxonomy',
+        component: () => import('@/views/console/TaxonomyView.vue'),
+        meta: { title: '分类词表 · 齐鲁拾遗' },
+      },
+      {
+        path: 'exhibitions',
+        name: 'console-exhibitions',
+        component: () => import('@/views/console/ExhibitionsView.vue'),
+        meta: { title: '数字展览 · 齐鲁拾遗' },
+      },
+      {
         path: 'audit-logs',
         name: 'console-audit-logs',
         component: () => import('@/views/console/AuditLogsView.vue'),

@@ -134,11 +134,12 @@ export const mockAuditLogs: AuditLog[] = [
 
 let auditSeq = 7100
 
-// 控制台写操作统一追加审计（actor 固定为当前 mock 会话管理员）
+// 控制台写操作统一追加审计（actor 固定为当前 mock 会话管理员）；
+// targetId 收 string 以承接分类/专题等字符串主键（后端 AuditLog.target_id 本就是字符串列）
 export function appendConsoleAudit(
   action: string,
   targetType: string,
-  targetId: number,
+  targetId: number | string,
   detail: Record<string, unknown>,
 ): AuditLog {
   const log: AuditLog = {

@@ -56,6 +56,52 @@ import {
   mockAuditLogs,
   mockConsoleUsers,
 } from './data/console'
+import {
+  addGovernRelation,
+  buildExhibitionItem,
+  createGovernTag,
+  EXHIBITION_STATUSES,
+  findGovernEntry,
+  GOVERN_ENTRY_STATUSES,
+  itemsOfExhibition,
+  MANUAL_RELATION_TYPES,
+  MAX_TAGS_PER_ENTRY,
+  mockGovernCategories,
+  mockGovernEntries,
+  mockGovernExhibitionItems,
+  mockGovernExhibitions,
+  mockGovernRelations,
+  mockGovernReviews,
+  mockGovernTags,
+  mockGovernTopics,
+  nextExhibitionId,
+  renameGovernTag,
+  SEED_OWNED_RELATION_TYPES,
+  tagUsageCount,
+  toCategoryOut,
+  toExhibitionOut,
+  toRelationOut,
+  toTopicOut,
+  upsertGovernReview,
+} from './data/governance'
+import type {
+  CategoryCreate,
+  CategoryUpdate,
+  ConsoleCategory,
+  ConsoleEntryUpdate,
+  ConsoleExhibition,
+  CurationReviewInput,
+  EntryStatus,
+  ExhibitionCreate,
+  ExhibitionItemCreate,
+  ExhibitionItemUpdate,
+  ExhibitionUpdate,
+  RelationCreate,
+  TagCreate,
+  TagUpdate,
+  TopicCreate,
+  TopicUpdate,
+} from '@/types'
 import type { ConsoleUser, ConsoleUserCreate, ConsoleUserUpdate } from '@/types'
 
 function paginate<T>(items: T[], page: number, pageSize: number): PageResult<T> {
@@ -459,6 +505,549 @@ mockRoute('PATCH', '/console/users/:id', (ctx) => {
     appendConsoleAudit('user_update', 'user', user.id, { changes })
   }
   return user
+})
+
+// ---- C3 内容治理·条目（角色拦截在路由守卫；错误码与后端 console/entries.py 一一对齐）----
+mockRoute('GET', '/console/entries', (ctx) => {
+  const page = Number(ctx.query.get('page') ?? 1)
+  const pageSize = Number(ctx.query.get('pageSize') ?? 10)
+  const keyword = ctx.query.get('keyword')?.trim() ?? ''
+  const categoryKey = ctx.query.get('categoryKey') ?? ''
+  const status = ctx.query.get('status') ?? ''
+  const includeDeleted = ctx.query.get('includeDeleted') === 'true'
+  if (status && !GOVERN_ENTRY_STATUSES.includes(status as EntryStatus)) {
+    throw new MockHttpError(422, `未知条目状态：${status}`, 'unknown_status')
+  }
+  let items = [...mockGovernEntries]
+  if (!includeDeleted) items = items.filter((e) => !e.deleted)
+  if (status) items = items.filter((e) => e.status === status)
+  if (categoryKey) items = items.filter((e) => e.categoryKey === categoryKey)
+  if (keyword) {
+    const kw = keyword.toLowerCase()
+    items = items.filter(
+      (e) =>
+        e.title.toLowerCase().includes(kw) ||
+        e.summary.toLowerCase().includes(kw) ||
+        (e.authorName ?? '').toLowerCase().includes(kw),
+    )
+  }
+  items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.id - a.id)
+  return paginate(items, page, pageSize)
+})
+
+mockRoute('PATCH', '/console/entries/:id', (ctx) => {
+  const entry = findGovernEntry(Number(ctx.params.id))
+  if (!entry) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  if (entry.deleted) throw new MockHttpError(409, '条目已删除，请先恢复后再编辑', 'entry_deleted')
+  const body = (ctx.body ?? {}) as ConsoleEntryUpdate
+  if (!Object.keys(body).length) throw new MockHttpError(422, '没有需要更新的字段', 'empty_update')
+
+  const changes: Record<string, { from: unknown; to: unknown }> = {}
+  ;(['title', 'summary', 'content'] as const).forEach((field) => {
+    const raw = body[field]
+    if (raw !== undefined) {
+      const next = raw.trim()
+      if (!next) throw new MockHttpError(422, `${field} 不能为空`, 'field_required')
+      if (next !== entry[field]) {
+        changes[field] = { from: entry[field], to: next }
+        entry[field] = next
+      }
+    }
+  })
+  if (body.categoryKey !== undefined) {
+    const category = mockGovernCategories.find((c) => c.key === body.categoryKey)
+    if (!category) throw new MockHttpError(422, `未知分类：${body.categoryKey}`, 'unknown_category')
+    if (category.key !== entry.categoryKey) {
+      changes.categoryKey = { from: entry.categoryKey, to: category.key }
+      entry.categoryKey = category.key
+      entry.categoryLabel = category.label
+    }
+  }
+  if (body.tags !== undefined) {
+    // 全量替换：去重保序、限 10 枚；新标签自动入池，与后端 Tag.get_or_create 同构
+    const names = [...new Set(body.tags.map((t) => t.trim()).filter(Boolean))].slice(0, MAX_TAGS_PER_ENTRY)
+    const oldNames = [...entry.tags]
+    if (names.join("|") !== oldNames.join("|")) {
+      names.forEach((name) => {
+        if (!mockGovernTags.some((t) => t.name === name)) createGovernTag(name)
+      })
+      changes.tags = { from: oldNames, to: names }
+      entry.tags = names
+    }
+  }
+  // mediaIds 为追加挂载：mock 无媒体库，未知 id/超量/归属校验由真实通道承接
+  if (Object.keys(changes).length) {
+    entry.updatedAt = new Date().toISOString()
+    appendConsoleAudit('entry_update', 'entry', entry.id, { changes })
+  }
+  return entry
+})
+
+mockRoute('POST', '/console/entries/:id/soft-delete', (ctx) => {
+  const entry = findGovernEntry(Number(ctx.params.id))
+  if (!entry) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  if (entry.deleted) throw new MockHttpError(409, '条目已处于删除状态', 'entry_already_deleted')
+  entry.deleted = true
+  entry.updatedAt = new Date().toISOString()
+  appendConsoleAudit('entry_soft_delete', 'entry', entry.id, { title: entry.title })
+  return entry
+})
+
+mockRoute('POST', '/console/entries/:id/restore', (ctx) => {
+  const entry = findGovernEntry(Number(ctx.params.id))
+  if (!entry) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  if (!entry.deleted) throw new MockHttpError(409, '条目未删除，无需恢复', 'entry_not_deleted')
+  entry.deleted = false
+  entry.updatedAt = new Date().toISOString()
+  appendConsoleAudit('entry_restore', 'entry', entry.id, { title: entry.title })
+  return entry
+})
+
+mockRoute('POST', '/console/entries/:id/reviews', (ctx) => {
+  const entry = findGovernEntry(Number(ctx.params.id))
+  if (!entry) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  const body = (ctx.body ?? {}) as CurationReviewInput
+  const content = (body.content ?? '').trim()
+  if (!content) throw new MockHttpError(422, '评语内容不能为空', 'review_content_required')
+  if (body.rating !== undefined && body.rating !== null && (body.rating < 1 || body.rating > 5)) {
+    throw new MockHttpError(422, '评分仅支持 1-5 分', 'review_rating_invalid')
+  }
+  const existed = mockGovernReviews.some((r) => r.entryId === entry.id)
+  const review = upsertGovernReview(entry.id, {
+    content,
+    rating: body.rating ?? null,
+    isPublished: body.isPublished ?? true,
+  })
+  appendConsoleAudit('curation_review_write', 'review', review.id, {
+    entryId: entry.id,
+    created: !existed,
+    isPublished: review.isPublished,
+  })
+  return review
+})
+
+// ---- C3 内容治理·人工关系边（related/similar 规则边只读、禁删）----
+mockRoute('GET', '/console/relations', (ctx) => {
+  const entryId = ctx.query.get('entryId')
+  let items = [...mockGovernRelations]
+  if (entryId) items = items.filter((r) => r.fromEntryId === Number(entryId))
+  items.sort((a, b) => b.id - a.id)
+  return items.map(toRelationOut)
+})
+
+mockRoute('POST', '/console/relations', (ctx) => {
+  const body = (ctx.body ?? {}) as RelationCreate
+  if (!MANUAL_RELATION_TYPES.includes(body.relationType)) {
+    throw new MockHttpError(
+      422,
+      '控制台仅可编目 continuation/origin 人工边，related/similar 由规则种子维护',
+      'relation_type_not_allowed',
+    )
+  }
+  const source = findGovernEntry(body.fromEntryId)
+  if (!source || source.deleted) {
+    throw new MockHttpError(422, `起点条目不存在：${body.fromEntryId}`, 'from_entry_not_found')
+  }
+  const target = findGovernEntry(body.toEntryId)
+  if (!target || target.deleted) {
+    throw new MockHttpError(422, `终点条目不存在：${body.toEntryId}`, 'to_entry_not_found')
+  }
+  if (source.id === target.id) {
+    throw new MockHttpError(422, '关系边的起点与终点不能是同一条目', 'relation_self_loop')
+  }
+  if (
+    mockGovernRelations.some(
+      (r) =>
+        r.fromEntryId === source.id &&
+        r.toEntryId === target.id &&
+        r.relationType === body.relationType,
+    )
+  ) {
+    throw new MockHttpError(409, '同类型关系边已存在', 'relation_exists')
+  }
+  const rel = addGovernRelation({ ...body, weight: body.weight ?? 1 })
+  appendConsoleAudit('relation_create', 'entry', source.id, {
+    relationId: rel.id,
+    toEntryId: target.id,
+    relationType: rel.relationType,
+  })
+  return rel
+})
+
+mockRoute('DELETE', '/console/relations/:id', (ctx) => {
+  const id = Number(ctx.params.id)
+  const index = mockGovernRelations.findIndex((r) => r.id === id)
+  if (index < 0) throw new MockHttpError(404, '关系边不存在', 'relation_not_found')
+  const rel = mockGovernRelations[index]
+  if (SEED_OWNED_RELATION_TYPES.includes(rel.relationType)) {
+    throw new MockHttpError(409, '规则生成的关系边归种子任务所有，控制台不可删除', 'relation_seed_owned')
+  }
+  mockGovernRelations.splice(index, 1)
+  appendConsoleAudit('relation_delete', 'entry', rel.fromEntryId, {
+    fromEntryId: rel.fromEntryId,
+    toEntryId: rel.toEntryId,
+    relationType: rel.relationType,
+  })
+  return { message: '关系边已删除', code: 'ok' }
+})
+
+// ---- C3 内容治理·分类词表（分类/标签/专题）----
+mockRoute('GET', '/console/categories', () => mockGovernCategories.map(toCategoryOut))
+
+mockRoute('POST', '/console/categories', (ctx) => {
+  const body = (ctx.body ?? {}) as CategoryCreate
+  const key = (body.key ?? '').trim()
+  const label = (body.label ?? '').trim()
+  if (!key) throw new MockHttpError(422, '分类键不能为空', 'category_key_required')
+  if (!label) throw new MockHttpError(422, '分类名不能为空', 'category_label_required')
+  if (mockGovernCategories.some((c) => c.key === key)) {
+    throw new MockHttpError(409, `分类键已存在：${key}`, 'category_key_exists')
+  }
+  if (mockGovernCategories.some((c) => c.label === label)) {
+    throw new MockHttpError(409, `分类名已存在：${label}`, 'category_label_exists')
+  }
+  let parentKey: string | null = null
+  if (body.parentKey) {
+    const parent = mockGovernCategories.find((c) => c.key === body.parentKey)
+    if (!parent) throw new MockHttpError(422, `父分类不存在：${body.parentKey}`, 'unknown_parent_category')
+    parentKey = parent.key
+  }
+  const category: ConsoleCategory = {
+    key,
+    label,
+    subtitle: (body.subtitle ?? '').trim(),
+    parentKey,
+    sortOrder: body.sortOrder ?? 0,
+    isActive: true,
+    entryCount: 0,
+  }
+  mockGovernCategories.push(category)
+  appendConsoleAudit('category_create', 'category', category.key, { label })
+  return toCategoryOut(category)
+})
+
+mockRoute('PATCH', '/console/categories/:key', (ctx) => {
+  const category = mockGovernCategories.find((c) => c.key === ctx.params.key)
+  if (!category) throw new MockHttpError(404, '分类不存在', 'category_not_found')
+  const body = (ctx.body ?? {}) as CategoryUpdate
+  if (!Object.keys(body).length) throw new MockHttpError(422, '没有需要更新的字段', 'empty_update')
+
+  const changes: Record<string, { from: unknown; to: unknown }> = {}
+  if (body.label !== undefined) {
+    const label = body.label.trim()
+    if (!label) throw new MockHttpError(422, '分类名不能为空', 'category_label_required')
+    if (mockGovernCategories.some((c) => c.key !== category.key && c.label === label)) {
+      throw new MockHttpError(409, `分类名已存在：${label}`, 'category_label_exists')
+    }
+    if (label !== category.label) {
+      changes.label = { from: category.label, to: label }
+      category.label = label
+    }
+  }
+  if (body.subtitle !== undefined) {
+    const subtitle = body.subtitle.trim()
+    if (subtitle !== category.subtitle) {
+      changes.subtitle = { from: category.subtitle, to: subtitle }
+      category.subtitle = subtitle
+    }
+  }
+  if (body.sortOrder !== undefined && body.sortOrder !== category.sortOrder) {
+    changes.sortOrder = { from: category.sortOrder, to: body.sortOrder }
+    category.sortOrder = body.sortOrder
+  }
+  if (body.isActive !== undefined && body.isActive !== category.isActive) {
+    changes.isActive = { from: category.isActive, to: body.isActive }
+    category.isActive = body.isActive
+  }
+  if ('parentKey' in body) {
+    const parentKey = body.parentKey ?? null
+    if (parentKey === category.key) {
+      throw new MockHttpError(422, '分类不能挂到自己名下', 'category_parent_self')
+    }
+    if (parentKey && !mockGovernCategories.some((c) => c.key === parentKey)) {
+      throw new MockHttpError(422, `父分类不存在：${parentKey}`, 'unknown_parent_category')
+    }
+    if (parentKey !== category.parentKey) {
+      changes.parentKey = { from: category.parentKey, to: parentKey }
+      category.parentKey = parentKey
+    }
+  }
+  if (Object.keys(changes).length) {
+    appendConsoleAudit('category_update', 'category', category.key, { changes })
+  }
+  return toCategoryOut(category)
+})
+
+mockRoute('GET', '/console/tags', () =>
+  mockGovernTags.map((t) => ({ ...t, usageCount: tagUsageCount(t.name) })),
+)
+
+mockRoute('POST', '/console/tags', (ctx) => {
+  const body = (ctx.body ?? {}) as TagCreate
+  const name = (body.name ?? '').trim()
+  if (!name) throw new MockHttpError(422, '标签名不能为空', 'tag_name_required')
+  if (mockGovernTags.some((t) => t.name === name)) {
+    throw new MockHttpError(409, `标签已存在：${name}`, 'tag_exists')
+  }
+  const tag = createGovernTag(name)
+  appendConsoleAudit('tag_create', 'tag', tag.id, { name })
+  return { ...tag, usageCount: 0 }
+})
+
+mockRoute('PATCH', '/console/tags/:id', (ctx) => {
+  const tag = mockGovernTags.find((t) => t.id === Number(ctx.params.id))
+  if (!tag) throw new MockHttpError(404, '标签不存在', 'tag_not_found')
+  const body = (ctx.body ?? {}) as TagUpdate
+  const name = (body.name ?? '').trim()
+  if (!name) throw new MockHttpError(422, '标签名不能为空', 'tag_name_required')
+  if (mockGovernTags.some((t) => t.id !== tag.id && t.name === name)) {
+    throw new MockHttpError(409, `标签已存在：${name}`, 'tag_exists')
+  }
+  if (name !== tag.name) {
+    const oldName = tag.name
+    renameGovernTag(tag, name)
+    appendConsoleAudit('tag_update', 'tag', tag.id, {
+      changes: { name: { from: oldName, to: name } },
+    })
+  }
+  return { ...tag, usageCount: tagUsageCount(tag.name) }
+})
+
+mockRoute('GET', '/console/topics', () => mockGovernTopics.map(toTopicOut))
+
+mockRoute('POST', '/console/topics', (ctx) => {
+  const body = (ctx.body ?? {}) as TopicCreate
+  const key = (body.key ?? '').trim()
+  const label = (body.label ?? '').trim()
+  if (!key) throw new MockHttpError(422, '专题键不能为空', 'topic_key_required')
+  if (!label) throw new MockHttpError(422, '专题名不能为空', 'topic_label_required')
+  if (mockGovernTopics.some((t) => t.key === key)) {
+    throw new MockHttpError(409, `专题键已存在：${key}`, 'topic_key_exists')
+  }
+  const topic = { key, label, sortOrder: body.sortOrder ?? 0, isActive: true, entryCount: 0 }
+  mockGovernTopics.push(topic)
+  appendConsoleAudit('topic_create', 'topic', topic.key, { label })
+  return toTopicOut(topic)
+})
+
+mockRoute('PATCH', '/console/topics/:key', (ctx) => {
+  const topic = mockGovernTopics.find((t) => t.key === ctx.params.key)
+  if (!topic) throw new MockHttpError(404, '专题不存在', 'topic_not_found')
+  const body = (ctx.body ?? {}) as TopicUpdate
+  if (!Object.keys(body).length) throw new MockHttpError(422, '没有需要更新的字段', 'empty_update')
+
+  const changes: Record<string, { from: unknown; to: unknown }> = {}
+  if (body.label !== undefined) {
+    const label = body.label.trim()
+    if (!label) throw new MockHttpError(422, '专题名不能为空', 'topic_label_required')
+    if (label !== topic.label) {
+      changes.label = { from: topic.label, to: label }
+      topic.label = label
+    }
+  }
+  if (body.sortOrder !== undefined && body.sortOrder !== topic.sortOrder) {
+    changes.sortOrder = { from: topic.sortOrder, to: body.sortOrder }
+    topic.sortOrder = body.sortOrder
+  }
+  if (body.isActive !== undefined && body.isActive !== topic.isActive) {
+    changes.isActive = { from: topic.isActive, to: body.isActive }
+    topic.isActive = body.isActive
+  }
+  if (Object.keys(changes).length) {
+    appendConsoleAudit('topic_update', 'topic', topic.key, { changes })
+  }
+  return toTopicOut(topic)
+})
+
+// ---- C3 内容治理·数字展览与展项编排 ----
+mockRoute('GET', '/console/exhibitions', (ctx) => {
+  const includeDeleted = ctx.query.get('includeDeleted') === 'true'
+  return mockGovernExhibitions
+    .filter((x) => includeDeleted || !x.deleted)
+    .sort((a, b) => b.id - a.id)
+    .map(toExhibitionOut)
+})
+
+mockRoute('POST', '/console/exhibitions', (ctx) => {
+  const body = (ctx.body ?? {}) as ExhibitionCreate
+  const title = (body.title ?? '').trim()
+  if (!title) throw new MockHttpError(422, '展览标题不能为空', 'exhibition_title_required')
+  const status = body.status ?? 'draft'
+  if (!EXHIBITION_STATUSES.includes(status)) {
+    throw new MockHttpError(422, '展览状态仅支持 draft/published/archived', 'exhibition_status_invalid')
+  }
+  const startedAt = body.startedAt ?? null
+  const endedAt = body.endedAt ?? null
+  if (startedAt && endedAt && endedAt < startedAt) {
+    throw new MockHttpError(422, '撤展日期不能早于开展日期', 'exhibition_date_invalid')
+  }
+  let curatorId: number | null = null
+  let curatorName: string | null = null
+  if (body.curatorId) {
+    const curator = mockConsoleUsers.find(
+      (u) => u.id === body.curatorId && (u.role === 'teacher' || u.role === 'admin'),
+    )
+    if (!curator) throw new MockHttpError(422, '策展人不存在或不是教师/管理员角色', 'curator_invalid')
+    curatorId = curator.id
+    curatorName = curator.displayName
+  }
+  const exhibition: ConsoleExhibition = {
+    id: nextExhibitionId(),
+    title,
+    description: (body.description ?? '').trim(),
+    cover: null, // mock 无媒体库，封面校验由真实通道承接
+    curatorId,
+    curatorName,
+    status,
+    startedAt,
+    endedAt,
+    itemCount: 0,
+    deleted: false,
+    createdAt: new Date().toISOString(),
+  }
+  mockGovernExhibitions.unshift(exhibition)
+  appendConsoleAudit('exhibition_create', 'exhibition', exhibition.id, { title, status })
+  return toExhibitionOut(exhibition)
+})
+
+mockRoute('PATCH', '/console/exhibitions/:id', (ctx) => {
+  const exhibition = mockGovernExhibitions.find((x) => x.id === Number(ctx.params.id))
+  if (!exhibition) throw new MockHttpError(404, '展览不存在', 'exhibition_not_found')
+  const body = (ctx.body ?? {}) as ExhibitionUpdate
+  if (!Object.keys(body).length) throw new MockHttpError(422, '没有需要更新的字段', 'empty_update')
+
+  const changes: Record<string, { from: unknown; to: unknown }> = {}
+  if (body.title !== undefined) {
+    const title = body.title.trim()
+    if (!title) throw new MockHttpError(422, '展览标题不能为空', 'exhibition_title_required')
+    if (title !== exhibition.title) {
+      changes.title = { from: exhibition.title, to: title }
+      exhibition.title = title
+    }
+  }
+  if (body.description !== undefined) {
+    const description = body.description.trim()
+    if (description !== exhibition.description) {
+      changes.description = { from: exhibition.description, to: description }
+      exhibition.description = description
+    }
+  }
+  if (body.status !== undefined) {
+    if (!EXHIBITION_STATUSES.includes(body.status)) {
+      throw new MockHttpError(422, '展览状态仅支持 draft/published/archived', 'exhibition_status_invalid')
+    }
+    if (body.status !== exhibition.status) {
+      changes.status = { from: exhibition.status, to: body.status }
+      exhibition.status = body.status
+    }
+  }
+  if ('curatorId' in body) {
+    let curatorId: number | null = null
+    let curatorName: string | null = null
+    if (body.curatorId) {
+      const curator = mockConsoleUsers.find(
+        (u) => u.id === body.curatorId && (u.role === 'teacher' || u.role === 'admin'),
+      )
+      if (!curator) throw new MockHttpError(422, '策展人不存在或不是教师/管理员角色', 'curator_invalid')
+      curatorId = curator.id
+      curatorName = curator.displayName
+    }
+    if (curatorId !== exhibition.curatorId) {
+      changes.curatorId = { from: exhibition.curatorId, to: curatorId }
+      exhibition.curatorId = curatorId
+      exhibition.curatorName = curatorName
+    }
+  }
+  if (body.startedAt !== undefined && body.startedAt !== exhibition.startedAt) {
+    changes.startedAt = { from: exhibition.startedAt, to: body.startedAt ?? null }
+    exhibition.startedAt = body.startedAt ?? null
+  }
+  if (body.endedAt !== undefined && body.endedAt !== exhibition.endedAt) {
+    changes.endedAt = { from: exhibition.endedAt, to: body.endedAt ?? null }
+    exhibition.endedAt = body.endedAt ?? null
+  }
+  if (
+    exhibition.startedAt &&
+    exhibition.endedAt &&
+    exhibition.endedAt < exhibition.startedAt
+  ) {
+    throw new MockHttpError(422, '撤展日期不能早于开展日期', 'exhibition_date_invalid')
+  }
+  if (Object.keys(changes).length) {
+    appendConsoleAudit('exhibition_update', 'exhibition', exhibition.id, { changes })
+  }
+  return toExhibitionOut(exhibition)
+})
+
+mockRoute('GET', '/console/exhibitions/:id/items', (ctx) => {
+  const exhibition = mockGovernExhibitions.find((x) => x.id === Number(ctx.params.id))
+  if (!exhibition) throw new MockHttpError(404, '展览不存在', 'exhibition_not_found')
+  return itemsOfExhibition(exhibition.id)
+})
+
+mockRoute('POST', '/console/exhibitions/:id/items', (ctx) => {
+  const exhibition = mockGovernExhibitions.find((x) => x.id === Number(ctx.params.id))
+  if (!exhibition) throw new MockHttpError(404, '展览不存在', 'exhibition_not_found')
+  const body = (ctx.body ?? {}) as ExhibitionItemCreate
+  const work = mockWorks.find((w) => w.id === body.workId)
+  if (!work) throw new MockHttpError(422, `作品不存在或已删除：${body.workId}`, 'work_not_found')
+  if (mockGovernExhibitionItems.some((i) => i.exhibitionId === exhibition.id && i.workId === work.id)) {
+    throw new MockHttpError(409, '该作品已在本展览中', 'exhibition_item_exists')
+  }
+  const sortOrder =
+    body.sortOrder ?? itemsOfExhibition(exhibition.id).reduce((max, i) => Math.max(max, i.sortOrder), -1) + 1
+  const item = buildExhibitionItem(exhibition.id, work.id, sortOrder, (body.note ?? '').trim())
+  mockGovernExhibitionItems.push(item)
+  appendConsoleAudit('exhibition_item_create', 'exhibition', exhibition.id, {
+    itemId: item.id,
+    workId: work.id,
+    sortOrder,
+  })
+  return item
+})
+
+mockRoute('PATCH', '/console/exhibitions/:id/items/:itemId', (ctx) => {
+  const exhibitionId = Number(ctx.params.id)
+  const item = mockGovernExhibitionItems.find(
+    (i) => i.id === Number(ctx.params.itemId) && i.exhibitionId === exhibitionId,
+  )
+  if (!item) throw new MockHttpError(404, '展项不存在', 'exhibition_item_not_found')
+  const body = (ctx.body ?? {}) as ExhibitionItemUpdate
+  if (!Object.keys(body).length) throw new MockHttpError(422, '没有需要更新的字段', 'empty_update')
+
+  const changes: Record<string, { from: unknown; to: unknown }> = {}
+  if (body.sortOrder !== undefined && body.sortOrder !== item.sortOrder) {
+    changes.sortOrder = { from: item.sortOrder, to: body.sortOrder }
+    item.sortOrder = body.sortOrder
+  }
+  if (body.note !== undefined) {
+    const note = body.note.trim()
+    if (note !== item.note) {
+      changes.note = { from: item.note, to: note }
+      item.note = note
+    }
+  }
+  if (Object.keys(changes).length) {
+    appendConsoleAudit('exhibition_item_update', 'exhibition', exhibitionId, {
+      itemId: item.id,
+      changes,
+    })
+  }
+  return item
+})
+
+mockRoute('DELETE', '/console/exhibitions/:id/items/:itemId', (ctx) => {
+  const exhibitionId = Number(ctx.params.id)
+  const index = mockGovernExhibitionItems.findIndex(
+    (i) => i.id === Number(ctx.params.itemId) && i.exhibitionId === exhibitionId,
+  )
+  if (index < 0) throw new MockHttpError(404, '展项不存在', 'exhibition_item_not_found')
+  const [item] = mockGovernExhibitionItems.splice(index, 1)
+  appendConsoleAudit('exhibition_item_delete', 'exhibition', exhibitionId, {
+    itemId: item.id,
+    workId: item.workId,
+  })
+  return { message: '展项已移出', code: 'ok' }
 })
 
 // ---- 认证（mock：不校验密码，发演示 token；用户名映射角色，支撑 /console 演示）----

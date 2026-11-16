@@ -1,11 +1,34 @@
 import { request } from './client'
 import type {
   AuditLog,
+  CategoryCreate,
+  CategoryUpdate,
+  ConsoleCategory,
+  ConsoleCurationReview,
+  ConsoleEntry,
+  ConsoleEntryUpdate,
+  ConsoleExhibition,
+  ConsoleExhibitionItem,
+  ConsoleOkResult,
+  ConsoleRelation,
   ConsoleSummary,
+  ConsoleTag,
+  ConsoleTopic,
   ConsoleUser,
   ConsoleUserCreate,
   ConsoleUserUpdate,
+  CurationReviewInput,
+  EntryStatus,
+  ExhibitionCreate,
+  ExhibitionItemCreate,
+  ExhibitionItemUpdate,
+  ExhibitionUpdate,
   PageResult,
+  RelationCreate,
+  TagCreate,
+  TagUpdate,
+  TopicCreate,
+  TopicUpdate,
   UserRole,
 } from '@/types'
 
@@ -44,3 +67,109 @@ export interface AuditLogQuery {
 
 export const getAuditLogs = (params: AuditLogQuery = {}) =>
   request<PageResult<AuditLog>>('GET', '/console/audit-logs', params as Record<string, unknown>)
+
+// ---------- C3：条目治理 ----------
+export interface ConsoleEntryQuery {
+  page?: number
+  pageSize?: number
+  keyword?: string
+  categoryKey?: string
+  status?: EntryStatus | ''
+  includeDeleted?: boolean
+}
+
+export const getGovernEntries = (params: ConsoleEntryQuery = {}) =>
+  request<PageResult<ConsoleEntry>>(
+    'GET',
+    '/console/entries',
+    { ...params, includeDeleted: params.includeDeleted || undefined } as Record<string, unknown>,
+  )
+
+export const updateGovernEntry = (id: number, payload: ConsoleEntryUpdate) =>
+  request<ConsoleEntry>('PATCH', `/console/entries/${id}`, undefined, payload)
+
+export const softDeleteGovernEntry = (id: number) =>
+  request<ConsoleEntry>('POST', `/console/entries/${id}/soft-delete`)
+
+export const restoreGovernEntry = (id: number) =>
+  request<ConsoleEntry>('POST', `/console/entries/${id}/restore`)
+
+export const upsertCurationReview = (id: number, payload: CurationReviewInput) =>
+  request<ConsoleCurationReview>('POST', `/console/entries/${id}/reviews`, undefined, payload)
+
+export interface RelationQuery {
+  entryId?: number
+}
+
+export const getConsoleRelations = (params: RelationQuery = {}) =>
+  request<ConsoleRelation[]>('GET', '/console/relations', params as Record<string, unknown>)
+
+export const createConsoleRelation = (payload: RelationCreate) =>
+  request<ConsoleRelation>('POST', '/console/relations', undefined, payload)
+
+export const deleteConsoleRelation = (id: number) =>
+  request<ConsoleOkResult>('DELETE', `/console/relations/${id}`)
+
+// ---------- C3：分类词表 ----------
+export const getConsoleCategories = () => request<ConsoleCategory[]>('GET', '/console/categories')
+
+export const createConsoleCategory = (payload: CategoryCreate) =>
+  request<ConsoleCategory>('POST', '/console/categories', undefined, payload)
+
+export const updateConsoleCategory = (key: string, payload: CategoryUpdate) =>
+  request<ConsoleCategory>('PATCH', `/console/categories/${key}`, undefined, payload)
+
+export const getConsoleTags = () => request<ConsoleTag[]>('GET', '/console/tags')
+
+export const createConsoleTag = (payload: TagCreate) =>
+  request<ConsoleTag>('POST', '/console/tags', undefined, payload)
+
+export const updateConsoleTag = (id: number, payload: TagUpdate) =>
+  request<ConsoleTag>('PATCH', `/console/tags/${id}`, undefined, payload)
+
+export const getConsoleTopics = () => request<ConsoleTopic[]>('GET', '/console/topics')
+
+export const createConsoleTopic = (payload: TopicCreate) =>
+  request<ConsoleTopic>('POST', '/console/topics', undefined, payload)
+
+export const updateConsoleTopic = (key: string, payload: TopicUpdate) =>
+  request<ConsoleTopic>('PATCH', `/console/topics/${key}`, undefined, payload)
+
+// ---------- C3：数字展览 ----------
+export interface ExhibitionQuery {
+  includeDeleted?: boolean
+}
+
+export const getConsoleExhibitions = (params: ExhibitionQuery = {}) =>
+  request<ConsoleExhibition[]>(
+    'GET',
+    '/console/exhibitions',
+    { includeDeleted: params.includeDeleted || undefined } as Record<string, unknown>,
+  )
+
+export const createConsoleExhibition = (payload: ExhibitionCreate) =>
+  request<ConsoleExhibition>('POST', '/console/exhibitions', undefined, payload)
+
+export const updateConsoleExhibition = (id: number, payload: ExhibitionUpdate) =>
+  request<ConsoleExhibition>('PATCH', `/console/exhibitions/${id}`, undefined, payload)
+
+export const getExhibitionItems = (id: number) =>
+  request<ConsoleExhibitionItem[]>('GET', `/console/exhibitions/${id}/items`)
+
+export const addExhibitionItem = (id: number, payload: ExhibitionItemCreate) =>
+  request<ConsoleExhibitionItem>('POST', `/console/exhibitions/${id}/items`, undefined, payload)
+
+export const updateExhibitionItem = (
+  exhibitionId: number,
+  itemId: number,
+  payload: ExhibitionItemUpdate,
+) =>
+  request<ConsoleExhibitionItem>(
+    'PATCH',
+    `/console/exhibitions/${exhibitionId}/items/${itemId}`,
+    undefined,
+    payload,
+  )
+
+export const deleteExhibitionItem = (exhibitionId: number, itemId: number) =>
+  request<ConsoleOkResult>('DELETE', `/console/exhibitions/${exhibitionId}/items/${itemId}`)

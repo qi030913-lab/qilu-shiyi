@@ -29,6 +29,24 @@ const actionOptions = [
   'claim_rejected',
   'comment_visible',
   'comment_hidden',
+  // C3 内容治理
+  'entry_update',
+  'entry_soft_delete',
+  'entry_restore',
+  'curation_review_write',
+  'relation_create',
+  'relation_delete',
+  'category_create',
+  'category_update',
+  'tag_create',
+  'tag_update',
+  'topic_create',
+  'topic_update',
+  'exhibition_create',
+  'exhibition_update',
+  'exhibition_item_create',
+  'exhibition_item_update',
+  'exhibition_item_delete',
 ]
 const targetTypeOptions = [
   { value: 'user', label: '用户' },
@@ -36,7 +54,11 @@ const targetTypeOptions = [
   { value: 'work', label: '学生作品' },
   { value: 'claim', label: '认领' },
   { value: 'comment', label: '评论' },
-  { value: 'review', label: '审核' },
+  { value: 'review', label: '审核/评语' },
+  { value: 'category', label: '分类' },
+  { value: 'tag', label: '标签' },
+  { value: 'topic', label: '专题' },
+  { value: 'exhibition', label: '数字展览' },
 ]
 
 async function load() {
