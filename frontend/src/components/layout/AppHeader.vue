@@ -1,18 +1,25 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { mainNav } from '@/router/nav'
 import InkButton from '@/components/ink/InkButton.vue'
 import BrandEmblem from '@/components/common/BrandEmblem.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useSiteStore } from '@/stores/site'
+import { visibleOrdered } from '@/utils/layoutView'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const site = useSiteStore()
 const menuOpen = ref(false)
 const keyword = ref('')
 const scrolled = ref(false)
+
+// C5：品牌文案与主导航显隐/排序走装修树，store 加载失败时整体回落默认树，渲染永不缺项
+const brandName = computed(() => site.tree.branding.siteName)
+const brandSub = computed(() => site.tree.branding.brandSub)
+const mainNavItems = computed(() => visibleOrdered(site.tree.nav.main))
 
 // 仅管理员可见控制台入口；教师/学生不渲染，深链访问由 adminGuard 拦截落地 403
 const isAdmin = computed(() => auth.role === 'admin')
@@ -49,15 +56,15 @@ function go(path: string) {
           <BrandEmblem :size="42" />
         </span>
         <span class="brand__text">
-          <strong class="brand__name brush-title">齐鲁拾遗</strong>
-          <small class="brand__sub">齐鲁乡土活态文化数字中枢</small>
+          <strong class="brand__name brush-title">{{ brandName }}</strong>
+          <small class="brand__sub">{{ brandSub }}</small>
         </span>
       </RouterLink>
 
       <!-- PC 导航 -->
       <nav class="main-nav">
         <RouterLink
-          v-for="item in mainNav"
+          v-for="item in mainNavItems"
           :key="item.key"
           :to="item.path"
           class="main-nav__link"
@@ -106,7 +113,7 @@ function go(path: string) {
     <Transition name="drawer">
       <div v-if="menuOpen" class="mobile-drawer">
         <RouterLink
-          v-for="item in mainNav"
+          v-for="item in mainNavItems"
           :key="item.key"
           :to="item.path"
           class="mobile-drawer__link"

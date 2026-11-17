@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { mobileTabs } from '@/router/nav'
+import { useSiteStore } from '@/stores/site'
+import { visibleOrdered } from '@/utils/layoutView'
 
 const route = useRoute()
+const site = useSiteStore()
 
-// 线性图标：key 与 nav.ts 的 mobileTabs 对应
+// C5：移动底栏显隐/排序/文案走装修树；图标仍按键映射，白名单保证不会出现无图标的新 key
+const tabs = computed(() => visibleOrdered(site.tree.nav.mobile))
+
+// 线性图标：key 与装修树 nav.mobile 的白名单 key 对应
 const icons: Record<string, string> = {
   home: 'M3 11.5 12 4l9 7.5M5.5 10v10h13V10',
   map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14',
@@ -15,9 +21,10 @@ const icons: Record<string, string> = {
 </script>
 
 <template>
-  <nav class="mobile-tabbar">
+  <!-- 全部 Tab 被隐藏时连固定底栏一起缺席，避免空栏占位 -->
+  <nav v-if="tabs.length" class="mobile-tabbar">
     <RouterLink
-      v-for="tab in mobileTabs"
+      v-for="tab in tabs"
       :key="tab.key"
       :to="tab.path"
       class="mobile-tabbar__item"

@@ -1,58 +1,39 @@
 <script setup lang="ts">
-import { mainNav } from '@/router/nav'
+import { computed } from 'vue'
+import { useSiteStore } from '@/stores/site'
+import { quickNavItems } from '@/utils/layoutView'
 
-const groups = [
-  {
-    title: '内容分类',
-    links: [
-      { label: '老家味道', path: '/entries?categoryKey=food' },
-      { label: '街头巷尾', path: '/entries?categoryKey=street' },
-      { label: '齐鲁乡音', path: '/entries?categoryKey=dialect' },
-      { label: '信仰传说', path: '/entries?categoryKey=legend' },
-    ],
-  },
-  {
-    title: '参与共建',
-    links: [
-      { label: '条目投稿', path: '/submit' },
-      { label: '素材认领', path: '/claims' },
-      { label: '学生成果展', path: '/works' },
-      { label: '教师策展', path: '/workspace' },
-    ],
-  },
-  {
-    title: '关于平台',
-    links: [
-      { label: '关于我们', path: '/about' },
-      { label: '使用帮助', path: '/about#help' },
-      { label: '内容规范', path: '/about#rules' },
-      { label: '联系我们', path: '/about#contact' },
-    ],
-  },
-]
+// C5：页脚品牌文案、三组链接与快速导航全部走装修树，默认树与旧静态配置逐项同值
+const site = useSiteStore()
+const footerCfg = computed(() => site.tree.branding.footer)
+const footerGroups = computed(() => site.tree.nav.footerGroups)
+// 替代写死的 mainNav.slice(1, 6)：切片区间由 footerQuick 配置驱动，并遵循主导航 visible
+const quickLinks = computed(() =>
+  quickNavItems(site.tree.nav.footerQuick, site.tree.nav.main),
+)
+// 备案号留空（一期默认）时回退演示环境提示文案，保证零视觉变化
+const icpLine = computed(() => footerCfg.value.icpNumber || footerCfg.value.icpText)
 </script>
 
 <template>
   <footer class="app-footer">
     <div class="container app-footer__inner">
       <div class="app-footer__brand">
-        <p class="app-footer__name brush-title">齐鲁拾遗</p>
-        <p class="app-footer__slogan song-text">拾齐鲁乡野遗珍，续乡土文化薪火</p>
-        <p class="app-footer__desc">
-          面向中小学乡土文化教育的活态文化数字中枢，支持师生共创条目、地图探索与 AI 研学问答。
-        </p>
+        <p class="app-footer__name brush-title">{{ footerCfg.name }}</p>
+        <p class="app-footer__slogan song-text">{{ footerCfg.slogan }}</p>
+        <p class="app-footer__desc">{{ footerCfg.desc }}</p>
       </div>
 
-      <div v-for="group in groups" :key="group.title" class="app-footer__group">
+      <div v-for="(group, gi) in footerGroups" :key="gi" class="app-footer__group">
         <h4>{{ group.title }}</h4>
-        <RouterLink v-for="link in group.links" :key="link.label" :to="link.path">
+        <RouterLink v-for="(link, li) in group.links" :key="li" :to="link.path">
           {{ link.label }}
         </RouterLink>
       </div>
 
       <div class="app-footer__group">
         <h4>快速导航</h4>
-        <RouterLink v-for="item in mainNav.slice(1, 6)" :key="item.key" :to="item.path">
+        <RouterLink v-for="item in quickLinks" :key="item.key" :to="item.path">
           {{ item.label }}
         </RouterLink>
       </div>
@@ -60,8 +41,8 @@ const groups = [
 
     <div class="app-footer__bottom">
       <div class="container app-footer__bottom-inner">
-        <span>© 2026 齐鲁拾遗 · 教学演示项目</span>
-        <span class="app-footer__icp">本项目为本地演示环境，公网部署与备案信息二期补充</span>
+        <span>{{ footerCfg.copyright }}</span>
+        <span class="app-footer__icp">{{ icpLine }}</span>
       </div>
     </div>
   </footer>

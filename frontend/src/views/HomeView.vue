@@ -1,16 +1,24 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useEntryStore } from '@/stores/entry'
 import { useMapStore } from '@/stores/map'
 import { useCommonStore } from '@/stores/common'
+import { useSiteStore } from '@/stores/site'
 import { getPlatformStats, getLatestNews } from '@/api/stats'
 import { getRegionStats, getRegions, type RegionStat } from '@/api/region'
 import { listEntries } from '@/api/entry'
 import { listWorks } from '@/api/work'
 import { categorySubtitles } from '@/constants/labels'
 import { visualOf } from '@/utils/categoryVisual'
+import {
+  catsGridVars,
+  heroImageSrc,
+  sectionOrderMap,
+  stripGridVars,
+  visibleOrdered,
+} from '@/utils/layoutView'
 import heroBg from '@/assets/images/home/hero-bg.webp'
 import boardBg from '@/assets/images/home/board-bg.webp'
 import InkMap from '@/components/maps/InkMap/InkMap.vue'
@@ -32,6 +40,33 @@ const entryStore = useEntryStore()
 const mapStore = useMapStore()
 const { categories, list, loading } = storeToRefs(entryStore)
 
+// ---- C5 站点装修：首页全部文案/显隐/排序/列数来自 site store，默认树与旧硬编码逐项同值 ----
+const site = useSiteStore()
+const layout = computed(() => site.tree)
+const branding = computed(() => layout.value.branding)
+const homeCfg = computed(() => layout.value.home)
+const heroCfg = computed(() => branding.value.hero)
+const heroBgSrc = computed(() => heroImageSrc(heroCfg.value.imageUrl, heroBg))
+const stripPageSize = computed(() => homeCfg.value.strip.pageSize)
+const stripTabs = computed<TabItem[]>(() =>
+  visibleOrdered(homeCfg.value.strip.tabs).map((tab) => ({ key: tab.key, label: tab.label })),
+)
+const statusChips = computed(() => homeCfg.value.filterPanel.statusChips)
+const topicChips = computed(() => homeCfg.value.filterPanel.topicChips)
+const sourceChips = computed(() => homeCfg.value.filterPanel.sourceChips)
+const railCfg = computed(() => homeCfg.value.rail)
+const aiBannerCfg = computed(() => homeCfg.value.aiBanner)
+const boardBlocks = computed(() => homeCfg.value.board.blocks)
+const sectionOrder = computed(() => sectionOrderMap(homeCfg.value.sections))
+const sectionVisible = computed<Record<string, boolean>>(() =>
+  Object.fromEntries(homeCfg.value.sections.map((section) => [section.key, section.visible])),
+)
+// 根节点一次性注入网格 CSS 变量，SCSS 以 var(--x, 旧默认值) 消费，默认树渲染与改造前逐像素一致
+const homeCssVars = computed(() => ({
+  ...stripGridVars(homeCfg.value.strip.grid),
+  ...catsGridVars(homeCfg.value.cats.grid),
+}))
+
 // ---- 地图预览数据 ----
 const mapLoading = ref(true)
 const regionStats = ref<RegionStat[]>([])
@@ -43,32 +78,17 @@ const stats = ref<PlatformStat[]>([])
 const news = ref<NewsItem[]>([])
 const cities = ref<Region[]>([])
 
-// ---- 条目分区 Tab（对齐原型五项）----
+// ---- 条目分区 Tab（key 白名单与 switchTab 分支硬契约，label/显隐/排序走装修树）----
 const homeTab = ref('featured')
 const stripKind = ref<'entries' | 'works'>('entries')
-const stripTabs: TabItem[] = [
-  { key: 'featured', label: '精选条目' },
-  { key: 'latest', label: '最新发布' },
-  { key: 'works', label: '学生佳作' },
-  { key: 'teacher', label: '教师策展' },
-  { key: 'hot', label: '热门推荐' },
-]
 const works = ref<Work[]>([])
 const worksLoading = ref(false)
 
-// ---- 左侧检索面板 ----
+// ---- 左侧检索面板（topic/source 存 chip key；topic key 对齐 taxonomy.Topic）----
 const cityAdcode = ref('')
 const statusKey = ref('all')
 const topic = ref('')
 const source = ref('')
-const statusChips = [
-  { key: 'all', label: '全部' },
-  { key: 'published', label: '发布' },
-  { key: 'featured', label: '精选' },
-  { key: 'continuation', label: '续写' },
-]
-const topicChips = ['黄河文化', '运河文化', '红色文化']
-const sourceChips = ['课程', '书院', '社会']
 const filterTab = ref('entry')
 
 const dotClass: Record<string, string> = {
@@ -84,7 +104,7 @@ onMounted(async () => {
   mapStore.reset()
   await Promise.all([
     entryStore.fetchCategories(),
-    entryStore.fetchList({ page: 1, pageSize: 6, status: 'featured' }),
+    entryStore.fetchList({ page: 1, pageSize: stripPageSize.value, status: 'featured' }),
     loadMapData(),
     loadRailData(),
   ])
@@ -129,7 +149,7 @@ async function switchTab(key: string) {
     try {
       const page = await listWorks({
         page: 1,
-        pageSize: 6,
+        pageSize: stripPageSize.value,
         ...(key === 'teacher' ? { featured: true } : {}),
       })
       works.value = page.items
@@ -141,10 +161,10 @@ async function switchTab(key: string) {
   stripKind.value = 'entries'
   const params =
     key === 'featured'
-      ? { page: 1, pageSize: 6, status: 'featured' as const }
+      ? { page: 1, pageSize: stripPageSize.value, status: 'featured' as const }
       : key === 'hot'
-        ? { page: 1, pageSize: 6, order: 'hot' as const }
-        : { page: 1, pageSize: 6 }
+        ? { page: 1, pageSize: stripPageSize.value, order: 'hot' as const }
+        : { page: 1, pageSize: stripPageSize.value }
   await entryStore.fetchList(params)
 }
 
@@ -160,7 +180,10 @@ function searchEntries() {
   const query: Record<string, string> = {}
   if (cityAdcode.value) query.adcode = cityAdcode.value
   if (statusKey.value !== 'all') query.status = statusKey.value
-  if (topic.value) query.tag = topic.value
+  // C5 修链：chip key 对齐 taxonomy.Topic（yellow_river/grand_canal/red），改传 topicKey；
+  // 旧实现误传中文 label 作 tag，Tag 表无此名，跳转后筛选必空
+  if (topic.value) query.topicKey = topic.value
+  // 一期已知缺口：后端 list_entries 不接收 source 过滤，参数仅承载选中态，落地后被静默忽略
   if (source.value) query.source = source.value
   router.push({ path: '/entries', query })
 }
@@ -173,32 +196,46 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 </script>
 
 <template>
-  <div class="home">
+  <div class="home" :style="homeCssVars">
     <!-- ============ 山水舞台：Hero + 分类卡 + 看板共用连续水墨底，条带区换宣纸底 ============ -->
-    <div class="home-stage">
+    <!-- 舞台内含三个可排序分区，其 flex order 取末位 board 的序号与条带区比较；分区只许 v-show 不许 v-if，保住负 margin 叠压 -->
+    <div class="home-stage" :style="{ order: sectionOrder.board }">
     <!-- ============ 水墨山水 Hero（实景照片 + 文字重绘） ============ -->
-    <section class="home-hero">
+    <section
+      v-show="sectionVisible.hero"
+      class="home-hero"
+      :style="{ order: sectionOrder.hero }"
+    >
       <div class="home-hero__media">
-        <img class="home-hero__bg" :src="heroBg" alt="" aria-hidden="true" />
+        <img class="home-hero__bg" :src="heroBgSrc" alt="" aria-hidden="true" />
         <div class="home-hero__veil" aria-hidden="true" />
         <div class="home-hero__grain" aria-hidden="true" />
       </div>
       <div class="home-hero__inner container">
-        <p class="home-hero__poem">从山到海<br />从历史到生活<br />这里是齐鲁<br />也是我们的家乡</p>
+        <p class="home-hero__poem">
+          <template v-for="(line, pi) in heroCfg.poem" :key="pi">
+            <br v-if="pi > 0" />{{ line }}
+          </template>
+        </p>
         <h1 class="home-hero__title brush-title">
-          齐鲁拾遗
-          <span class="home-hero__seal">拾遗</span>
+          {{ heroCfg.title }}
+          <span class="home-hero__seal">{{ heroCfg.sealText }}</span>
         </h1>
-        <p class="home-hero__slogan song-text">让民间的声音，被看见 · 让齐鲁的故事，被续写</p>
-        <p class="home-hero__sub">—— 人工智能 + 在地化 + 共建式 · 齐鲁乡土活态文化数字中枢 ——</p>
+        <p class="home-hero__slogan song-text">{{ heroCfg.slogan }}</p>
+        <p class="home-hero__sub">{{ heroCfg.sub }}</p>
       </div>
     </section>
 
     <!-- ============ C4 运营 Banner 轮播（无启用数据时组件零 DOM，不占布局） ============ -->
-    <BannerCarousel />
+    <!-- order 跟随 Hero：管理员重排 Hero 后轮播仍贴在其下一位 -->
+    <BannerCarousel :style="{ order: sectionOrder.hero }" />
 
     <!-- ============ 七大分类卡 ============ -->
-    <section class="container home-cats">
+    <section
+      v-show="sectionVisible.cats"
+      class="container home-cats"
+      :style="{ order: sectionOrder.cats }"
+    >
       <RouterLink
         v-for="cat in categories"
         :key="cat.key"
@@ -222,13 +259,17 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     </section>
 
     <!-- ============ 三栏看板：检索 / 地图 / 数据（山水雾化底 + 磨砂浮卡） ============ -->
-    <section class="home-board">
+    <section
+      v-show="sectionVisible.board"
+      class="home-board"
+      :style="{ order: sectionOrder.board }"
+    >
       <div class="home-board__media" aria-hidden="true">
         <img class="home-board__bg" :src="boardBg" alt="" />
       </div>
       <div class="container home-board__grid">
       <!-- 左：条目检索 -->
-      <aside class="home-filter card">
+      <aside v-show="boardBlocks.filter" class="home-filter card">
         <div class="home-filter__tabs">
           <button
             class="home-filter__tab"
@@ -279,12 +320,12 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           <div class="home-filter__chips">
             <button
               v-for="t in topicChips"
-              :key="t"
+              :key="t.key"
               class="mini-chip"
-              :class="{ 'is-active': topic === t }"
-              @click="pickChip('topic', t)"
+              :class="{ 'is-active': topic === t.key }"
+              @click="pickChip('topic', t.key)"
             >
-              {{ t }}
+              {{ t.label }}
             </button>
           </div>
         </div>
@@ -293,13 +334,13 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           <p class="home-filter__name"><InkIcon name="users" :size="15" /> 按供稿</p>
           <div class="home-filter__chips">
             <button
-              v-for="s in sourceChips"
-              :key="s"
+              v-for="c in sourceChips"
+              :key="c.key"
               class="mini-chip"
-              :class="{ 'is-active': source === s }"
-              @click="pickChip('source', s)"
+              :class="{ 'is-active': source === c.key }"
+              @click="pickChip('source', c.key)"
             >
-              {{ s }}
+              {{ c.label }}
             </button>
           </div>
         </div>
@@ -310,7 +351,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
       </aside>
 
       <!-- 中：水墨地图预览（bare 悬浮模式：无纸卡白底，地图直接浮在山水背景上） -->
-      <div class="home-map">
+      <div v-show="boardBlocks.map" class="home-map">
         <LoadingBlock v-if="mapLoading" text="正在铺陈水墨地图…" min-height="480px" />
         <template v-else>
           <InkMap bare :markers="markers" :region-stats="regionStats" :height="480" :show-decor="true" />
@@ -335,11 +376,11 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
       </div>
 
       <!-- 右：平台数据 + 最新动态 + AI 横幅 -->
-      <aside class="home-rail">
-        <div class="card home-rail__block">
+      <aside v-show="boardBlocks.rail" class="home-rail">
+        <div class="card home-rail__block" :style="{ order: 10 }">
           <div class="home-rail__head">
-            <h2>平台数据</h2>
-            <span>共建 · 共享 · 共成长</span>
+            <h2>{{ railCfg.statsTitle }}</h2>
+            <span>{{ railCfg.statsSub }}</span>
           </div>
           <div class="home-stats">
             <div v-for="s in stats" :key="s.key" class="home-stat">
@@ -349,9 +390,9 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           </div>
         </div>
 
-        <div class="card home-rail__block">
+        <div class="card home-rail__block" :style="{ order: 20 }">
           <div class="home-rail__head">
-            <h2>最新动态</h2>
+            <h2>{{ railCfg.newsTitle }}</h2>
             <RouterLink to="/about" class="home-rail__more">查看更多</RouterLink>
           </div>
           <ul class="home-news">
@@ -363,11 +404,17 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           </ul>
         </div>
 
-        <RouterLink to="/ai" class="home-ai card hover-lift">
+        <!-- rail 为纵向 flex：统计/动态固定 10/20，AI 横幅取分区序号*10，拖到最前时可物理上移；双显隐闸：分区开关 + 自身开关 -->
+        <RouterLink
+          v-show="sectionVisible.aiBanner && aiBannerCfg.visible"
+          :to="aiBannerCfg.link"
+          class="home-ai card hover-lift"
+          :style="{ order: (sectionOrder.aiBanner ?? 4) * 10 }"
+        >
           <div class="home-ai__text">
-            <h2>AI 让家乡故事会说话</h2>
-            <p>对话齐鲁文化，开启你的探索之旅</p>
-            <span class="home-ai__btn"><InkIcon name="spark" :size="14" /> 立即体验 <InkIcon name="arrowRight" :size="13" /></span>
+            <h2>{{ aiBannerCfg.title }}</h2>
+            <p>{{ aiBannerCfg.desc }}</p>
+            <span class="home-ai__btn"><InkIcon name="spark" :size="14" /> {{ aiBannerCfg.buttonText }} <InkIcon name="arrowRight" :size="13" /></span>
           </div>
           <svg class="home-ai__robot" viewBox="0 0 120 110" fill="none" aria-hidden="true">
             <ellipse cx="60" cy="102" rx="34" ry="6" fill="rgba(31,85,122,0.12)" />
@@ -390,7 +437,11 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     <!-- /.home-stage -->
 
     <!-- ============ 条目分区 ============ -->
-    <section class="container home-strip">
+    <section
+      v-show="sectionVisible.strip"
+      class="container home-strip"
+      :style="{ order: sectionOrder.strip }"
+    >
       <div class="home-strip__head">
         <InkTabs :model-value="homeTab" :tabs="stripTabs" @change="switchTab" />
         <RouterLink :to="stripKind === 'works' ? '/works' : '/entries'" class="home-strip__more">
@@ -421,10 +472,19 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 // 与素材提取脚本 MIST 常量同源：山水舞台的统一雾色，保证 hero/分类卡缝隙/看板三处无接缝
 $mist: #ecf3f8;
 
+// C5：根与舞台改为纵向 flex 容器，分区排序经内联 order 生效（flex 项不发生 margin 折叠，
+// 但现有相邻边距本就无折叠依赖，负 margin 叠压关系逐像素保留，默认树 order 即 DOM 序）
+.home {
+  display: flex;
+  flex-direction: column;
+}
+
 // ---------- 山水舞台（Hero + 分类 + 看板连续水墨底） ----------
 .home-stage {
   position: relative;
   background: $mist;
+  display: flex;
+  flex-direction: column;
 }
 
 // ---------- Hero ----------
@@ -533,7 +593,8 @@ $mist: #ecf3f8;
   z-index: 2;
   margin-top: -#{$sp-10};
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  // C5：列数走装修树 CSS 变量，默认树 7 列与旧硬编码一致；md 以下横滑模式不受影响
+  grid-template-columns: repeat(var(--cats-cols, 7), 1fr);
   gap: $sp-3;
 
   &__item {
@@ -955,7 +1016,8 @@ $mist: #ecf3f8;
 
   &__grid {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    // C5：各断点列数均由装修树注入变量，fallback 与改造前硬编码逐项相同
+    grid-template-columns: repeat(var(--strip-cols, 6), 1fr);
     gap: $sp-4;
   }
 }
@@ -963,7 +1025,7 @@ $mist: #ecf3f8;
 // ---------- 响应式 ----------
 @include respond-to(xl) {
   .home-strip__grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(var(--strip-cols-xl, 3), 1fr);
   }
 }
 
@@ -972,7 +1034,7 @@ $mist: #ecf3f8;
     display: none;
   }
   .home-cats {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(var(--cats-cols-lg, 4), 1fr);
     margin-top: -$sp-8;
   }
   .home-board__grid {
@@ -982,7 +1044,7 @@ $mist: #ecf3f8;
     position: static;
   }
   .home-strip__grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(var(--strip-cols-lg, 3), 1fr);
   }
 }
 
@@ -1029,7 +1091,7 @@ $mist: #ecf3f8;
     align-self: flex-end;
   }
   .home-strip__grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(var(--strip-cols-md, 2), 1fr);
   }
   .home-map__poem {
     display: none;
@@ -1038,7 +1100,7 @@ $mist: #ecf3f8;
 
 @include respond-to(sm) {
   .home-strip__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(var(--strip-cols-sm, 1), 1fr);
   }
 }
 </style>

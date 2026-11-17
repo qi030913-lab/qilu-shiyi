@@ -207,6 +207,14 @@ mockRoute('GET', '/categories', () =>
 )
 
 // ---- 条目 ----
+// C5：mock 世界没有 EntryTopic 映射表（见 data/governance.ts 专题池注释），
+// topicKey 用专题关键词根近似后端 entry_topics M2M 过滤；未知 key 与后端一致落到空页
+const MOCK_TOPIC_KEYWORDS: Record<string, string[]> = {
+  yellow_river: ['黄河'],
+  grand_canal: ['运河'],
+  red: ['红色', '沂蒙', '革命'],
+}
+
 mockRoute('GET', '/entries', (ctx) => {
   const page = Number(ctx.query.get('page') ?? 1)
   const pageSize = Number(ctx.query.get('pageSize') ?? 9)
@@ -214,6 +222,7 @@ mockRoute('GET', '/entries', (ctx) => {
   const categoryKey = ctx.query.get('categoryKey') ?? undefined
   const adcode = ctx.query.get('adcode') ? Number(ctx.query.get('adcode')) : undefined
   const tag = ctx.query.get('tag') ?? undefined
+  const topicKey = ctx.query.get('topicKey') ?? undefined
   const status = ctx.query.get('status') ?? undefined
   const order = ctx.query.get('order') ?? 'latest'
 
@@ -235,6 +244,18 @@ mockRoute('GET', '/entries', (ctx) => {
     items = items.filter((e) => String(e.adcode).startsWith(prefix))
   }
   if (tag) items = items.filter((e) => e.tags.includes(tag))
+  if (topicKey) {
+    const roots = MOCK_TOPIC_KEYWORDS[topicKey] ?? []
+    items = items.filter((e) =>
+      roots.some(
+        (kw) =>
+          e.title.includes(kw) ||
+          e.summary.includes(kw) ||
+          e.regionName.includes(kw) ||
+          e.tags.some((t) => t.includes(kw)),
+      ),
+    )
+  }
   // 与后端 entries.api.list_entries 同构：queryset 起点即可见集，
   // 除 featured / continuation 外的任何取值（含 published、draft、pending…）都回落到可见状态过滤
   if (status === 'featured') items = items.filter((e) => e.status === 'featured')

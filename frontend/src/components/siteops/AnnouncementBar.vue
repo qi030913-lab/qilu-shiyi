@@ -1,12 +1,17 @@
 <script setup lang="ts">
-// 前台公告条：消费公开 /announcements（后端已按置顶/时间排序并过滤生效窗口）。
-// 零激活数据时整个组件不渲染任何 DOM，保证零行播种下首页视觉零变化；请求失败同样静默不渲染。
-import { onMounted, ref } from 'vue'
+// 前台公告条：消费公开 /announcements（后端已按置顶/时间排序并过滤生效窗口），
+// 并承载 C5 装修树的 globalAnnouncement 单条文案。
+// 两个来源都为空时整个组件不渲染任何 DOM，保证零行播种+默认树下首页视觉零变化；请求失败同样静默不渲染。
+import { computed, onMounted, ref } from 'vue'
 import { getPublicAnnouncements } from '@/api/siteops'
 import InkIcon from '@/components/common/InkIcon.vue'
+import { useSiteStore } from '@/stores/site'
 import type { PublicAnnouncement } from '@/types'
 
 const items = ref<PublicAnnouncement[]>([])
+const site = useSiteStore()
+// 空串即不渲染（后端校验文案明示该口径）
+const globalText = computed(() => site.tree.branding.globalAnnouncement)
 
 onMounted(async () => {
   try {
@@ -19,7 +24,18 @@ onMounted(async () => {
 </script>
 
 <template>
-  <!-- v-if 守根：无公告时零 DOM，匿名 e2e 与既有布局完全不受影响 -->
+  <!-- C5 装修全局公告：与内容型公告各自独立成条，二者可同时存在 -->
+  <div v-if="globalText" class="ann-bar">
+    <div class="container ann-bar__inner">
+      <span class="ann-bar__bell">
+        <InkIcon name="bell" :size="14" :stroke-width="2" />
+      </span>
+      <p class="ann-bar__text">
+        <span class="ann-bar__title">{{ globalText }}</span>
+      </p>
+    </div>
+  </div>
+  <!-- v-if 守根：无内容型公告时零 DOM，匿名 e2e 与既有布局完全不受影响 -->
   <div v-if="items.length" class="ann-bar">
     <div class="container ann-bar__inner">
       <span class="ann-bar__bell">

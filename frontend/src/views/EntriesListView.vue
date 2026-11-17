@@ -34,6 +34,8 @@ const keyword = ref('')
 const categoryKey = ref('')
 const adcode = ref('')
 const tag = ref('')
+// C5：首页专题 chip 跳入的 topicKey（taxonomy.Topic 键），与抽屉自由文本 tag 是两条独立筛选
+const topicKey = ref('')
 
 // ---- 抽屉草稿 ----
 const drawerOpen = ref(false)
@@ -57,6 +59,7 @@ function buildParams(): EntryListParams {
   if (categoryKey.value) params.categoryKey = categoryKey.value
   if (adcode.value) params.adcode = Number(adcode.value)
   if (tag.value.trim()) params.tag = tag.value.trim()
+  if (topicKey.value) params.topicKey = topicKey.value
   if (tab.value === 'hot') params.order = 'hot'
   else if (tab.value === 'featured') params.status = 'featured'
   else if (tab.value === 'continuation') params.status = 'continuation'
@@ -131,7 +134,16 @@ function resetDrawer() {
   adcode.value = ''
   categoryKey.value = ''
   tag.value = ''
-  router.replace({ query: { ...route.query, adcode: undefined, categoryKey: undefined, tag: undefined } })
+  topicKey.value = ''
+  router.replace({
+    query: {
+      ...route.query,
+      adcode: undefined,
+      categoryKey: undefined,
+      tag: undefined,
+      topicKey: undefined,
+    },
+  })
 }
 
 // 首页分类卡/检索面板带 query 跳入时同步条件
@@ -141,6 +153,7 @@ function syncFromQuery() {
   categoryKey.value = (q.categoryKey as string) ?? ''
   adcode.value = (q.adcode as string) ?? ''
   tag.value = (q.tag as string) ?? ''
+  topicKey.value = (q.topicKey as string) ?? ''
   if (q.status === 'featured') tab.value = 'featured'
   else if (q.status === 'continuation') tab.value = 'continuation'
 }

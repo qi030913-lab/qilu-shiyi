@@ -36,6 +36,22 @@ describe('mock 数据通道', () => {
     expect([...counts].sort((a, b) => b - a)).toEqual(counts)
   })
 
+  it('topicKey 专题过滤：red 命中沂蒙词根条目，未知 key 与后端一致返回空页', async () => {
+    const red = await mockRequest<PageResult<EntrySummary>>('/entries?topicKey=red&pageSize=50')
+    expect(red.items.length).toBeGreaterThan(0)
+    expect(
+      red.items.every((e) =>
+        [e.title, e.summary, e.regionName, ...e.tags].join(' ').match(/红色|沂蒙|革命/),
+      ),
+    ).toBe(true)
+
+    const unknown = await mockRequest<PageResult<EntrySummary>>(
+      '/entries?topicKey=not_a_topic&pageSize=50',
+    )
+    expect(unknown.items).toHaveLength(0)
+    expect(unknown.total).toBe(0)
+  })
+
   it('条目 status 口径与后端同构：featured/continuation/不可见状态回落', async () => {
     const featured = await mockRequest<PageResult<EntrySummary>>('/entries?status=featured&pageSize=50')
     expect(featured.items.length).toBeGreaterThan(0)

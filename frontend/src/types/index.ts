@@ -89,6 +89,8 @@ export interface EntryListParams {
   categoryKey?: string
   adcode?: number
   tag?: string
+  // C5：首页专题 chip 走 taxonomy.Topic 的 key（yellow_river/grand_canal/red），后端按 EntryTopic M2M 过滤
+  topicKey?: string
   // continuation 非条目状态，是“开放续写”筛选口径，映射全部公开可见条目（published + featured）
   status?: EntryStatus | 'continuation'
   order?: 'latest' | 'hot'
