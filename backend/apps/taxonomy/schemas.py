@@ -8,9 +8,18 @@ from ninja import Schema
 class CategoryOut(Schema):
     key: str
     label: str
+    subtitle: str = ""
     count: int
 
 
 class TagOut(Schema):
     id: int
     name: str
+
+
+class TopicOut(Schema):
+    """横向专题词表：key 与装修树 topicChips、条目 topicKey 过滤共用同一契约。"""
+
+    key: str
+    label: str
+    sortOrder: int

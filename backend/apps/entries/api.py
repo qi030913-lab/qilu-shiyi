@@ -170,6 +170,7 @@ def list_entries(
     categoryKey: str | None = None,
     adcode: int | None = None,
     tag: str | None = None,
+    topicKey: str | None = None,
     status: str | None = None,
     order: str = "latest",
 ):
@@ -186,6 +187,9 @@ def list_entries(
             qs = qs.filter(region_id=adcode)
     if tag:
         qs = qs.filter(entry_tags__tag__name=tag).distinct()
+    # C5 修链：首页专题 chip 改传 topicKey（原先误传中文 label 作 tag，筛选必空）
+    if topicKey:
+        qs = qs.filter(entry_topics__topic_id=topicKey).distinct()
     if status == EntryStatus.FEATURED:
         qs = qs.filter(status=EntryStatus.FEATURED)
     elif status == "continuation":

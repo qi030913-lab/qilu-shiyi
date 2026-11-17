@@ -75,7 +75,9 @@ case "$cmd" in
     MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_entry_covers
     # 知识图谱规则边幂等：cleanup 级联清掉的关系边在此重建（20 枢纽 / 50 双向边）
     MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py seed_relations
-    echo "✅ 基线已复位：可见条目 166 / 作品 23 / 待审 12 / 待评 5 / 学生 30 / 班级 3 / Seedream 封面 6 / 图谱边 50"
+    # C5 装修树幂等复位：e2e/冒烟对装修页的草稿/发布改动回到代码默认树（version 归零）
+    MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py reset_site_layout
+    echo "✅ 基线已复位：可见条目 166 / 作品 23 / 待审 12 / 待评 5 / 学生 30 / 班级 3 / Seedream 封面 6 / 图谱边 50 / 装修树默认"
     "$PYTHON_BIN" "$ROOT/scripts/smoke_prod.py"
     ;;
   down)

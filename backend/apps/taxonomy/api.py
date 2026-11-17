@@ -7,15 +7,15 @@ from ninja import Router
 
 from apps.common.choices import EntryStatus
 from apps.entries.models import Entry
-from apps.taxonomy.models import Category, Tag
-from apps.taxonomy.schemas import CategoryOut, TagOut
+from apps.taxonomy.models import Category, Tag, Topic
+from apps.taxonomy.schemas import CategoryOut, TagOut, TopicOut
 
 router = Router(tags=["分类词表"])
 
 VISIBLE_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
 
 
-@router.get("/categories", response=list[CategoryOut], summary="七大分类（带可见条目计数）")
+@router.get("/categories", response=list[CategoryOut], summary="七大分类（带副标与可见条目计数）")
 def list_categories(request):
     counts = {
         row["category_id"]: row["n"]
@@ -26,8 +26,16 @@ def list_categories(request):
         )
     }
     return [
-        {"key": c.key, "label": c.label, "count": counts.get(c.key, 0)}
+        {"key": c.key, "label": c.label, "subtitle": c.subtitle, "count": counts.get(c.key, 0)}
         for c in Category.objects.filter(is_active=True).order_by("sort_order", "key")
+    ]
+
+
+@router.get("/topics", response=list[TopicOut], summary="横向专题词表（黄河/运河/红色，供首页专题 chip 与 topicKey 过滤）")
+def list_topics(request):
+    return [
+        {"key": t.key, "label": t.label, "sortOrder": t.sort_order}
+        for t in Topic.objects.filter(is_active=True).order_by("sort_order", "key")
     ]
 
 

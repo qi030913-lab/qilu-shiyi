@@ -43,3 +43,12 @@ def public_banners(request, preview: bool = False):
     is_preview = _preview_admin_or_403(request, preview)
     rows = services.get_public_banners(preview=is_preview)
     return [PublicBannerOut.from_banner(row) for row in rows]
+
+
+@router.get("/site/layout", response=dict,
+            summary="站点装修已发布树（?preview=1 管理员可预览草稿树）")
+def public_site_layout(request, preview: bool = False):
+    # 与公告/Banner 同一预览四态：匿名 200 读 published；preview=1 匿名 403、
+    # 学生 403、坏令牌 401、admin 200 读 draft；预览绕过 60s 进程缓存
+    is_preview = _preview_admin_or_403(request, preview)
+    return services.get_public_layout(preview=is_preview)

@@ -170,3 +170,42 @@ class AiContentSettingOut(Schema):
 
 class AiContentUpdateIn(Schema):
     payload: list
+
+
+# ---------- C5 站点装修树 ----------
+class SiteLayoutConsoleOut(Schema):
+    """控制台出参：双树 + 版本令牌 + 两侧修改人/时间元数据。"""
+
+    draft: dict
+    published: dict
+    version: int
+    draftUpdatedAt: str | None = None
+    draftUpdatedByName: str | None = None
+    publishedAt: str | None = None
+    publishedByName: str | None = None
+
+    @staticmethod
+    def from_layout(layout) -> SiteLayoutConsoleOut:
+        drafter = layout.draft_updated_by
+        publisher = layout.published_by
+        return SiteLayoutConsoleOut(
+            draft=layout.draft,
+            published=layout.published,
+            version=layout.version,
+            draftUpdatedAt=iso(layout.draft_updated_at),
+            draftUpdatedByName=(drafter.display_name or drafter.username) if drafter else None,
+            publishedAt=iso(layout.published_at),
+            publishedByName=(publisher.display_name or publisher.username) if publisher else None,
+        )
+
+
+class SiteLayoutDraftIn(Schema):
+    """整树回写：前端先 GET 再编辑，服务端做白名单校验与缺键深合并。"""
+
+    tree: dict
+
+
+class SiteLayoutPublishIn(Schema):
+    """发布带版本令牌：与当前 version 不符即 409 layout_version_conflict。"""
+
+    expectedVersion: int

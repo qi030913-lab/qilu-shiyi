@@ -1,8 +1,10 @@
-"""站点运营内容型模型（C4）：公告、首页 Banner、AI 运营内容。
+"""站点运营模型（C4 内容型 + C5 装修型）。
 
-与 C5 SiteLayout 的边界：这三张表是有独立生命周期的内容实体
-（草稿/发布/置顶/定时、挂 Media 外键、分页与逐条审计），不进装修 JSON 树。
-一期不做 Celery 定时上下线，publish_at/expire_at 仅作过滤与二期 beat 预留。
+C4 三张表是有独立生命周期的内容实体（草稿/发布/置顶/定时、挂 Media 外键、
+分页与逐条审计），不进装修 JSON 树。
+C5 SiteLayout 是单例双 JSON 树（draft/published），承载全部展示型配置：
+文案、导航、首页分区、卡片数量、Tab、chips、网格列数。一期不做 Celery
+定时上下线，publish_at/expire_at 仅作过滤与二期 beat 预留。
 """
 
 from django.db import models
@@ -82,3 +84,34 @@ class AiContentSetting(TimeStampedModel):
 
     def __str__(self) -> str:  # pragma: no cover
         return self.key
+
+
+class SiteLayout(models.Model):
+    """站点装修树单例（id 恒为 1）：草稿/已发布双 JSON 树 + 版本号乐观锁。
+
+    控制台编辑只写 draft；publish 在单事务内把 draft 复制到 published、
+    version+1 并失效公开 60s 进程缓存。树契约与白名单见 services.default_tree /
+    validate_tree，本表不感知树内结构。
+    """
+
+    draft = models.JSONField("草稿树", default=dict)
+    published = models.JSONField("已发布树", default=dict)
+    version = models.PositiveIntegerField("发布版本号", default=0)
+    draft_updated_by = models.ForeignKey(
+        "accounts.User", verbose_name="草稿最后修改人", on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="site_layout_drafts",
+    )
+    draft_updated_at = models.DateTimeField("草稿最后修改时间", null=True, blank=True)
+    published_by = models.ForeignKey(
+        "accounts.User", verbose_name="发布人", on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="site_layout_publishes",
+    )
+    published_at = models.DateTimeField("发布时间", null=True, blank=True)
+
+    class Meta:
+        db_table = "site_layouts"
+        verbose_name = "站点装修树"
+        verbose_name_plural = verbose_name
+
+    def __str__(self) -> str:  # pragma: no cover
+        return f"SiteLayout#v{self.version}"
