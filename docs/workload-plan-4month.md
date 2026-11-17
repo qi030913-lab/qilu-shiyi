@@ -33,26 +33,19 @@
 
 | 子模块 | 功能 | PD | 周次 |
 |---|---|---|---|
-| 认证 | 注册/登录/改密、JWT 签发与校验中间件 | 2.0 | W2 |
-| 认证 | 【优化项】双令牌改造：access 2h + refresh 7d，替换现 7 天单令牌 | 2.0 | W3 |
-| 认证 | 【优化项】停用/改密即时失效：载荷 token version 查库比对 | 1.0 | W3 |
-| 权限 | 三角色 RBAC（Student/Teacher/Admin）、前后端路由守卫、403 落地页 | 1.5 | W3 |
-| 用户中心 | 个人资料页、消息通知页 | 2.0 | W4 |
-| 用户中心 | Notification 站内信模型与统一发送通道 | 1.5 | W4 |
-| 供稿结构 | 【优化项】Entry 增 contributor_type 枚举（课程/书院/社会）+ 数据迁移回填 | 0.5 | W4（与模块 6 联调） |
+| 认证 | 1.注册<br />2.登录<br />3.JWT 签发与校验中间件 | 2.0 | W2 |
+| 权限 | 1.三角色 RBAC（Student/Teacher/Admin）权限分离<br/>2.前后端路由守卫<br />3.403 落地页 | 1.5 | W3 |
+| 用户中心 | 1.个人资料页<br />2.消息通知页 <br />3.Notification 站内信模型与统一发送通道 | 2.0 | W4 |
 
 ## 3. 管理控制台（27.5 PD，W13–W15）
 
 | 子模块 | 功能 | PD | 周次 |
 |---|---|---|---|
-| C1 骨架 | console/siteops 建 app、AdminAuth 挂载、demo_admin 种子、ConsoleLayout、adminGuard、摘要十卡 | 3.0 | W13 |
 | C2 用户与审计 | 用户管理 4 端点（筛选/建号/改号/双 409 自保护）、record_audit 统一审计、审计查询页 | 3.5 | W13 |
-| C3 内容治理 | 条目全状态检索/直编/软删恢复、词表（分类/标签/专题）、展览 CRUD、策展评语、人工关系边 | 4.5 | W13–W14 |
-| C3 配套 | 精选状态机下沉 entries/services、workspace 薄路由改造（先纯重构） | 1.0 | W14 |
-| C4 运营素材 | Announcement/Banner/AiContentSetting 三行表、12 控制台端点、公开消费端点、/news 合并流 | 4.0 | W14 |
-| C4 前台 | 公告条、Banner 轮播（无数据零 DOM、reduced-motion） | 1.5 | W14 |
+| C3 内容治理 | 条目全状态检索/直编/软删恢复、<br />词表（分类/标签/专题）<br />展览 CRUD<br />策展评语 | 4.5 | W13–W14 |
+| C4 前台 | 公告条<br />Banner 轮播 | 1.5 | W14 |
 | C5 站点装修 | SiteLayout 双 JSON 树、白名单校验/数值钳制、草稿/预览/发布/弃稿五端点、公开 /site/layout | 3.5 | W15 |
-| C5 装修页 | sortablejs 动态导入拖拽、分卡表单、乐观锁冲突提示 | 2.0 | W15 |
+| C5 装修页 | sortablejs 动态导入拖拽<br />分卡表单、乐观锁冲突提示 | 2.0 | W15 |
 | C5 前台动态化 | HomeView/Header/TabBar/Footer 全走 site store、CSS 变量网格（零视觉变化）、/topics 修空链路 | 1.5 | W15 |
 | 健壮性 | 【优化项】缓存版本号化（layout:{version}），消灭多 worker 60s 发布滞后 | 1.0 | W15 |
 | 健壮性 | 【优化项】草稿 PUT 增加 expectedVersion 并发保护 | 0.5 | W15 |
