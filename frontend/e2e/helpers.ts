@@ -1,6 +1,7 @@
 import { expect, test as base, type Page, type APIRequestContext } from '@playwright/test'
 
 // 演示账号（seed_demo 工厂，口令统一 demo123456）
+export const ADMIN = { username: 'demo_admin', password: 'demo123456' }
 export const TEACHER = { username: 'demo_teacher_1', password: 'demo123456' }
 export const STUDENT = { username: 'demo_student_01', password: 'demo123456' }
 
@@ -28,11 +29,11 @@ export async function loginAs(page: Page, request: APIRequestContext, account: t
   await seedSession(page, await loginToken(request, account))
 }
 
-/** 带认证的 API 调用封装，供写链路准备/校验数据使用 */
+/** 带认证的 API 调用封装，供写链路准备/校验数据使用（09 号控制台用例需要 PUT/PATCH/DELETE） */
 export async function authed(
   request: APIRequestContext,
   token: string,
-  method: 'get' | 'post',
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete',
   path: string,
   data?: Record<string, unknown>,
 ) {

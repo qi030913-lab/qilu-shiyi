@@ -560,6 +560,7 @@ onMounted(load)
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
 @use './console-shared' as *;
 
 .sl-page {
@@ -774,7 +775,24 @@ onMounted(load)
   &__buttons {
     margin-left: auto;
     display: flex;
+    flex-wrap: wrap;
     gap: $sp-2;
+  }
+
+  // 窄屏（390 手机视口）：固定条纵向堆叠、按钮两列等宽换行，
+  // 避免四钮一行横向溢出把页面撑出横向滚动，sticky 条随之抖动导致点击落点不稳定
+  @include respond-to(sm) {
+    flex-direction: column;
+    align-items: stretch;
+
+    &__buttons {
+      margin-left: 0;
+
+      :deep(.el-button) {
+        flex: 1 1 calc(50% - #{$sp-2});
+        margin-left: 0;
+      }
+    }
   }
 }
 </style>

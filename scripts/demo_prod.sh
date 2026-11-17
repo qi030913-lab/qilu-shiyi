@@ -39,13 +39,15 @@ print_access() {
 
 ┌──────────────────────── 齐鲁拾遗 · 演示入口 ────────────────────────┐
 │  前台 SPA       http://localhost:8080                              │
+│  管理控制台     http://localhost:8080/console                     │
 │  接口文档 Swagger http://localhost:8080/api/v1/docs                │
 │  Django Admin   http://localhost:8080/admin/                      │
 │  健康检查       http://localhost:8080/api/v1/health               │
 ├────────────────────────────────────────────────────────────────────┤
-│  教师 demo_teacher_1 / demo_teacher_2                              │
-│  学生 demo_student_01 .. demo_student_30                           │
-│  口令统一 demo123456    （Admin 后台账号见运维手册）                │
+│  管理员 demo_admin（仅该角色可进 /console）                         │
+│  教师   demo_teacher_1 / demo_teacher_2                            │
+│  学生   demo_student_01 .. demo_student_30                         │
+│  口令统一 demo123456    （Django Admin 超管账号见运维手册）         │
 ├────────────────────────────────────────────────────────────────────┤
 │  只读冒烟：python scripts/smoke_prod.py                            │
 │  E2E 回归：cd frontend && npm run e2e:prod                         │

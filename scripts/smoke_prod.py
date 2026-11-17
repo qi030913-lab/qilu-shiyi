@@ -1,6 +1,7 @@
 # 阶段 7 生产栈只读冒烟：直打 Nginx 入口 http://localhost:8080
 # 覆盖：健康检查 / 公开基线（166 条目、23 作品、7 分类）/ ngram 全文 / 空间 nearby /
-#       robots.txt / SPA 深链 / JWT 角色矩阵 / 教师工作台基线 / hasReview 新字段
+#       robots.txt / SPA 深链 / JWT 角色矩阵 / 教师工作台基线 / hasReview 新字段 /
+#       管理控制台角色矩阵（匿名 401、学生 403、管理员 200）/ 装修树公开读与预览鉴权
 # 全程只读 + 登录，不产生任何落库数据，可任意重复执行。
 # 用法：python scripts/smoke_prod.py [base_url]
 import json
@@ -132,6 +133,25 @@ check("教师工作台基线 12/5/30/3", s == 200 and actual == expected, str(ac
 
 s, me, _ = call("GET", "/users/me", token=teacher)
 check("教师 /users/me 角色正确", s == 200 and me.get("role") == "teacher", me.get("role", ""))
+
+# ---------- 8. 管理控制台角色矩阵与装修树预览鉴权（C1-C5，全程只读）----------
+s, admin_auth, _ = call("POST", "/auth/login", body={"username": "demo_admin", "password": "demo123456"})
+check("管理员登录 200 发 token", s == 200 and bool(admin_auth.get("token")), "")
+admin = admin_auth["token"]
+
+s, _, _ = call("GET", "/console/summary", accept_errors=True)
+check("匿名访问控制台 401", s == 401, "")
+s, _, _ = call("GET", "/console/summary", token=student, accept_errors=True)
+check("学生访问控制台 403", s == 403, "")
+s, console_summary, _ = call("GET", "/console/summary", token=admin)
+check("管理员访问控制台 200", s == 200 and isinstance(console_summary, dict), str(console_summary)[:100])
+
+# 公开端点只回已发布树本体（nav/home/branding），版本号在控制台信封里，不在此出参
+s, layout, _ = call("GET", "/site/layout")
+page_size = (layout.get("home") or {}).get("strip", {}).get("pageSize")
+check("公开装修树 200 且首页条带 pageSize 为整数", s == 200 and isinstance(page_size, int), str(layout)[:100])
+s, _, _ = call("GET", "/site/layout?preview=1", accept_errors=True)
+check("匿名带 preview=1 读草稿 403", s == 403, "")
 
 # ---------- 汇总 ----------
 fails = [(n, d) for n, ok, d in report if ok == "FAIL"]

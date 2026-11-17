@@ -43,9 +43,9 @@
 
 ```bash
 # 仓库根目录执行
-./scripts/demo_prod.sh up       # 构建起栈 → 等健康 → 20 项只读冒烟 → 打印访问信息
+./scripts/demo_prod.sh up       # 构建起栈 → 等健康 → 26 项只读冒烟 → 打印访问信息
 ./scripts/demo_prod.sh smoke    # 不起栈，仅冒烟（巡检用）
-./scripts/demo_prod.sh reset    # cleanup_smoke + seed_demo + seed_entry_covers + seed_relations，恢复演示基线
+./scripts/demo_prod.sh reset    # cleanup_smoke + seed_demo + seed_entry_covers + seed_relations + reset_site_layout，恢复演示基线
 ./scripts/demo_prod.sh logs     # 跟踪五服务日志
 ./scripts/demo_prod.sh down     # 停栈，保留全部命名卷（数据不丢）
 ```
@@ -67,11 +67,21 @@ docker compose -f deploy/docker-compose.prod.yml down -v       # 连卷一起销
 | 用途 | 地址 |
 |---|---|
 | 前台 SPA | http://localhost:8080 |
+| 管理控制台（C1-C5 重量档 CMS） | http://localhost:8080/console |
 | Swagger 接口文档 | http://localhost:8080/api/v1/docs |
 | Django Admin | http://localhost:8080/admin/ |
 | 健康检查 | http://localhost:8080/api/v1/health |
 
-演示账号：教师 `demo_teacher_1` / `demo_teacher_2`，学生 `demo_student_01..30`，统一口令 `demo123456`。Admin 超级用户口令不入库、不写入文档，由部署人执行下节命令自行设置。
+演示账号（`seed_demo` 工厂，统一口令 `demo123456`，可幂等重跑）：
+
+| 账号 | 角色 | 能进的区域 |
+|---|---|---|
+| `demo_admin` | admin | 前台 + 教师工作台 + **管理控制台 `/console`**（唯一入口） |
+| `demo_teacher_1` / `demo_teacher_2` | teacher | 前台 + 教师工作台；访问 `/console` 落 403 |
+| `demo_student_01..30` | student | 前台学习/投稿；工作台与控制台均 403 |
+| 匿名 | — | 公开只读；受保护端点 401，装修预览 `?preview=1` 一律 403 |
+
+`demo_admin` 是业务侧管理员（`role=admin`、`is_synthetic=True`），与 Django Admin 的超级用户是两套体系：后者口令不入库、不写入文档，由部署人执行下节命令自行设置。
 
 ## 四、数据初始化与演示基线
 
@@ -102,6 +112,23 @@ MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py shell -c \
   "from apps.accounts.models import User; u=User.objects.get(username='admin'); u.role='admin'; u.save()"
 ```
 
+### 管理控制台与站点装修（C1-C5）
+
+控制台分五期交付：C1 骨架、C2 用户与审计、C3 内容治理、C4 公告/Banner/AI 内容、C5 站点装修。全部写操作落 `AuditLog`，前端路由守卫与 Ninja `AdminAuth` 双层拦截（匿名 401、学生/教师 403）。
+
+站点装修（C5）采用 `SiteLayout` 单例的 **draft/published 双 JSON 树**：
+
+- 控制台编辑只改草稿；「新窗口预览」以 `/?preview=1` 直读服务端草稿（仅 admin，其他身份 403）；「发布」把草稿复制到已发布树、`version` 加 1、带 `expectedVersion` 乐观锁（冲突 409，前端提示重载）。
+- 公开 `GET /site/layout` 只读已发布树，前台所有页面（导航、首页分区/卡片数/网格列数、页脚、移动底栏）均由该树驱动。
+- **多 worker 缓存滞后（重要）**：已发布树在每个 gunicorn 进程内有 60 秒 TTL 的进程内缓存。发布只即时失效「处理该请求的那一个 worker」的缓存，其余 worker 最多保留旧树 60 秒。因此 prod 三 worker 下，发布后 1 分钟内硬刷新可能仍命中旧装修，属预期行为，等一个 TTL 即全量一致；dev 栈 runserver 单进程，发布即时生效，无滞后。
+- 装修树工厂复位（version 一并归零）：
+
+```bash
+MSYS_NO_PATHCONV=1 docker exec qilu-prod-backend python manage.py reset_site_layout
+```
+
+  该命令已挂入 `demo_prod.sh reset` 链尾；E2E 用例自身的双树回灌只还原树内容、version 会递增，需要干净工厂态时跑此命令。
+
 ## 五、备份与恢复
 
 ### MySQL 逻辑备份（推荐，跨版本可移植）
@@ -130,11 +157,11 @@ docker run --rm -v qilu-shiyi-prod_prod_media:/data -v "$PWD":/backup alpine \
 
 | 检查 | 命令 | 通过标准 |
 |---|---|---|
-| 只读冒烟（20 项） | `python scripts/smoke_prod.py` | 退出码 0，全 PASS |
+| 只读冒烟（26 项） | `python scripts/smoke_prod.py` | 退出码 0，全 PASS |
 | 索引核查 | `docker exec qilu-prod-backend python manage.py explain_indexes` | 结尾「全部硬断言通过」，退出码 0 |
-| 后端单测 | `docker exec qilu-backend python -m pytest apps/ -q`（dev 镜像含 pytest） | 80 passed |
-| 前端单测/类型 | `cd frontend && npm run test && npm run build` | 78 passed，vue-tsc 零错误 |
-| 端到端 | `cd frontend && npm run e2e:prod` | 39 passed + 1 intentional skip |
+| 后端单测 | `docker exec qilu-backend python -m pytest apps/ -q`（dev 镜像含 pytest） | 155 passed |
+| 前端单测/类型 | `cd frontend && npm run test && npm run build` | 148 passed（18 个测试文件），vue-tsc 零错误 |
+| 端到端 | `cd frontend && npm run e2e:prod` | 55 passed + 1 intentional skip（01-09 共 9 条链路，桌面/移动双视口） |
 | 性能采样 | `cd frontend && npm run lighthouse` | 报告落 `lighthouse-report/`，六组性能 ≥80（采样非门禁） |
 | Celery 联通 | 见下节 | ping → pong 回流 |
 
