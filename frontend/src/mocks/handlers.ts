@@ -101,6 +101,15 @@ import {
   toPublicBanner,
   validateAiPayload,
 } from './data/siteops'
+import {
+  getMockConsoleLayout,
+  getPublicMockLayout,
+  mockSiteLayout,
+  publishMockLayout,
+  resetMockDraft,
+  saveMockDraft,
+  validateMockLayoutTree,
+} from './data/siteLayout'
 import type {
   Announcement,
   AnnouncementCreate,
@@ -120,6 +129,7 @@ import type {
   ExhibitionItemUpdate,
   ExhibitionUpdate,
   RelationCreate,
+  SiteLayoutTree,
   TagCreate,
   TagUpdate,
   TopicCreate,
@@ -1349,6 +1359,31 @@ mockRoute('PUT', '/console/ai-content/:key', (ctx) => {
   appendConsoleAudit('ai_content_update', 'ai_content', key, { groups: payload.length })
   return { key: row.key, payload: row.payload, updatedByName: row.updatedByName, updatedAt: row.updatedAt }
 })
+
+// ---- C5 站点装修（角色拦截在路由守卫；mock 无登录态，preview 直接放行，403 由真实后端承接）----
+// 公开读：匿名拿 published；mock 通道不模拟预览鉴权四态
+mockRoute('GET', '/site/layout', (ctx) =>
+  getPublicMockLayout(ctx.query.get('preview') === '1'),
+)
+
+mockRoute('GET', '/console/site-layout', () => getMockConsoleLayout())
+
+mockRoute('PUT', '/console/site-layout/draft', (ctx) => {
+  const body = (ctx.body ?? {}) as { tree?: unknown }
+  const invalid = validateMockLayoutTree(body.tree)
+  if (invalid) throw new MockHttpError(422, invalid, 'layout_validation_failed')
+  return saveMockDraft(body.tree as SiteLayoutTree)
+})
+
+mockRoute('POST', '/console/site-layout/publish', (ctx) => {
+  const body = (ctx.body ?? {}) as { expectedVersion?: number }
+  if (body.expectedVersion !== mockSiteLayout.version) {
+    throw new MockHttpError(409, '装修树版本已过期，请重载后再发布', 'layout_version_conflict')
+  }
+  return publishMockLayout()
+})
+
+mockRoute('POST', '/console/site-layout/draft/reset', () => resetMockDraft())
 
 // ---- 认证（mock：不校验密码，发演示 token；用户名映射角色，支撑 /console 演示）----
 function resolveMockRole(username: string): UserRole {

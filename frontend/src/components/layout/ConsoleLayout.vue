@@ -22,6 +22,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/console/announcements', label: '公告管理', icon: 'bell' },
   { path: '/console/banners', label: 'Banner 运营', icon: 'layers' },
   { path: '/console/ai-content', label: 'AI 内容', icon: 'spark' },
+  { path: '/console/site-layout', label: '站点装修', icon: 'cog' },
   { path: '/console/audit-logs', label: '审计日志', icon: 'shield' },
 ]
 

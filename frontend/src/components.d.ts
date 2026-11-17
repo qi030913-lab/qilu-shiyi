@@ -79,6 +79,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SectionTitle: typeof import('./components/ink/SectionTitle.vue')['default']
+    SortableList: typeof import('./components/console/SortableList.vue')['default']
     SourceDonut: typeof import('./components/charts/SourceDonut.vue')['default']
     StatCard: typeof import('./components/common/StatCard.vue')['default']
     WorkCard: typeof import('./components/common/WorkCard.vue')['default']

@@ -722,3 +722,116 @@ export interface AiContentSetting {
 export interface AiContentUpdate {
   payload: unknown[]
 }
+
+// ---------- C5：站点装修（SiteLayout 双 JSON 树，与后端 siteops schema 同构） ----------
+// 导航/分区/Tab 的 key 是前后端硬契约（switchTab 分支、移动 Tab 图标表、CSS 选择器均按键分支），
+// 编辑器只允许改 label/visible/sort 与白名单内叶子值；path 为固定路由契约，只读展示禁止改写。
+export interface LayoutNavItem {
+  key: string
+  label: string
+  path: string
+  visible: boolean
+  sort: number
+}
+
+// 首页分区契约只有 key/visible/sort（无 label，展示名由编辑器常量映射）
+export interface LayoutSectionItem {
+  key: string
+  visible: boolean
+  sort: number
+}
+
+export interface LayoutTabItem {
+  key: string
+  label: string
+  visible: boolean
+  sort: number
+}
+
+// 筛选 chip 契约只有 key/label：顺序即展示顺序，显隐与增删不在一期范围
+export interface LayoutChipItem {
+  key: string
+  label: string
+}
+
+export interface LayoutGridCols {
+  base: number
+  xl?: number
+  lg?: number
+  md?: number
+  sm?: number
+}
+
+export interface LayoutFooterLink {
+  label: string
+  path: string
+}
+
+export interface LayoutFooterGroup {
+  title: string
+  links: LayoutFooterLink[]
+}
+
+export interface SiteLayoutTree {
+  branding: {
+    siteName: string
+    brandSub: string
+    hero: {
+      poem: string[]
+      title: string
+      sealText: string
+      slogan: string
+      sub: string
+      imageUrl: string | null
+    }
+    globalAnnouncement: string
+    footer: {
+      name: string
+      slogan: string
+      desc: string
+      copyright: string
+      icpText: string
+      icpNumber: string
+    }
+  }
+  nav: {
+    main: LayoutNavItem[]
+    mobile: LayoutNavItem[]
+    footerQuick: { source: 'main'; sliceStart: number; sliceEnd: number }
+    footerGroups: LayoutFooterGroup[]
+  }
+  home: {
+    sections: LayoutSectionItem[]
+    cats: { grid: { base: number; lg: number } }
+    board: { blocks: { filter: boolean; map: boolean; rail: boolean } }
+    strip: {
+      pageSize: number
+      tabs: LayoutTabItem[]
+      grid: Required<LayoutGridCols>
+    }
+    filterPanel: {
+      statusChips: LayoutChipItem[]
+      topicChips: LayoutChipItem[]
+      sourceChips: LayoutChipItem[]
+    }
+    rail: { statsTitle: string; statsSub: string; newsTitle: string }
+    aiBanner: {
+      visible: boolean
+      title: string
+      desc: string
+      buttonText: string
+      link: string
+    }
+  }
+}
+
+// GET /console/site-layout 的双树 + 乐观锁版本号 + 修改人元数据
+export interface SiteLayoutConsole {
+  draft: SiteLayoutTree
+  published: SiteLayoutTree
+  version: number
+  draftUpdatedAt: string | null
+  draftUpdatedByName: string | null
+  publishedAt: string | null
+  publishedByName: string | null
+}

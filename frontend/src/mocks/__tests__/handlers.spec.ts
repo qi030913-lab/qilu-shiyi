@@ -319,6 +319,12 @@ const API_ROUTE_MANIFEST: Array<[string, string]> = [
   ['PUT', '/console/ai-content/:key'],
   ['GET', '/announcements'],
   ['GET', '/banners'],
+  // C5 站点装修：控制台 4 + 公开消费 1 = 5 条
+  ['GET', '/site/layout'],
+  ['GET', '/console/site-layout'],
+  ['PUT', '/console/site-layout/draft'],
+  ['POST', '/console/site-layout/publish'],
+  ['POST', '/console/site-layout/draft/reset'],
 ]
 
 describe('mock 路由防漂移守卫', () => {

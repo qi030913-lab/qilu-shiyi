@@ -223,6 +223,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'AI 内容 · 齐鲁拾遗' },
       },
       {
+        path: 'site-layout',
+        name: 'console-site-layout',
+        component: () => import('@/views/console/SiteLayoutView.vue'),
+        meta: { title: '站点装修 · 齐鲁拾遗' },
+      },
+      {
         path: 'audit-logs',
         name: 'console-audit-logs',
         component: () => import('@/views/console/AuditLogsView.vue'),
