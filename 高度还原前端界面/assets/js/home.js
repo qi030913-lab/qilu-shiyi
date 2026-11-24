@@ -60,7 +60,7 @@
   function renderEntries() {
     const el = document.getElementById('entryGrid');
     el.innerHTML = D.ENTRIES.map((item) => `
-      <article class="entry-card" data-pending="${item.title}">
+      <a class="entry-card" href="entry.html">
         <div class="entry-card__cover">
           <img src="${item.img}" alt="${item.title}" loading="lazy">
           <span class="tag tag--${item.cat}">${item.catName}</span>
@@ -74,7 +74,7 @@
           <span class="meta-item"><span data-icon="eye"></span>${item.views}</span>
           <span class="meta-item"><span data-icon="heart"></span>${item.likes}</span>
         </div>
-      </article>`).join('');
+      </a>`).join('');
   }
 
   /* ---------- 筛选 chips 单选 ---------- */
@@ -96,15 +96,8 @@
     });
   }
 
-  /* ---------- 搜索（mock）---------- */
+  /* ---------- 筛选面板搜索按钮（表单提交由 common.js 统一处理）---------- */
   function initSearch() {
-    document.querySelectorAll('form[data-search]').forEach((form) => {
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const kw = form.querySelector('input').value.trim();
-        window.qlToast(kw ? `正在检索「${kw}」相关条目…` : '请输入感兴趣的齐鲁文化关键词');
-      });
-    });
     const btn = document.querySelector('[data-search-btn]');
     if (btn) btn.addEventListener('click', () => window.qlToast('条目检索将在文化条目页接入完整结果'));
   }

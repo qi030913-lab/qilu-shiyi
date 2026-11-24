@@ -7,7 +7,8 @@ const outDir = new URL('./shots/', import.meta.url);
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 mkdirSync(outDir, { recursive: true });
-const shotPath = (name) => fileURLToPath(new URL(name, outDir));
+const pageName = new URL(base).pathname.replace(/^\//, '').replace(/\.html?$/, '').replace(/\/$/, '') || 'home';
+const shotPath = (name) => fileURLToPath(new URL(`${pageName}-${name}.png`.replace('.png.png', '.png'), outDir));
 
 const browser = await chromium.launch();
 

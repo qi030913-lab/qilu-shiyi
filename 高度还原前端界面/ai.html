@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 助手 · 齐鲁拾遗</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/brand/emblem.svg">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/ai.css">
+</head>
+<body>
+  <header data-site-header data-active="ai"></header>
+
+  <main>
+    <!-- Hero -->
+    <section class="page-hero ai-hero">
+      <div class="container page-hero__inner">
+        <h1 class="page-hero__title">齐鲁拾遗 · <span class="hero-latin">AI</span>助手<span class="seal seal--square">拾</span></h1>
+        <p class="page-hero__slogan">对话齐鲁，问见山河</p>
+        <p class="page-hero__sub">—— 用人工智能，激活齐鲁大地的文化记忆 ——</p>
+      </div>
+    </section>
+
+    <div class="container ai-wrap">
+      <!-- 五大能力卡 -->
+      <section class="ai-caps" id="aiCaps" aria-label="AI 核心能力"></section>
+
+      <div class="ai-shell">
+        <!-- 左：提问建议 -->
+        <aside class="panel ai-side">
+          <div class="panel__head ai-side__head">
+            <span class="panel__icon" data-icon="bulb"></span>
+            <h2>你可以这样问我</h2>
+            <button class="ai-side__swap" id="suggestSwap" type="button">
+              <span data-icon="refresh"></span>换一换
+            </button>
+          </div>
+          <div class="seg-tabs seg-tabs--sm ai-side__tabs" id="suggestTabs"></div>
+          <ul class="suggest-list" id="suggestList"></ul>
+          <div class="suggest-tip">
+            <p>不确定问什么？</p>
+            <p>试试用一句话聊聊你的兴趣～</p>
+          </div>
+        </aside>
+
+        <!-- 中：对话区 -->
+        <section class="panel ai-chat">
+          <div class="chat-thread" id="chatThread" aria-live="polite"></div>
+
+          <div class="chat-input">
+            <textarea id="chatText" rows="2"
+              placeholder="向齐鲁AI助手提问…（支持文字、图片，Shift + Enter 换行）"></textarea>
+            <div class="chat-input__bar">
+              <button class="chat-tool" type="button" data-pending="上传图片" aria-label="上传图片" data-icon="image"></button>
+              <button class="chat-tool" type="button" data-pending="语音输入" aria-label="语音输入" data-icon="mic"></button>
+              <button class="btn btn--primary chat-send" id="chatSend" type="button">
+                <span data-icon="send"></span>发送
+              </button>
+            </div>
+          </div>
+          <div class="chat-modes">
+            <button class="mode-chip is-on" type="button" data-mode="deep">
+              <span data-icon="spark"></span>深度思考
+            </button>
+            <button class="mode-chip is-on" type="button" data-mode="web">
+              <span data-icon="link"></span>联网搜索
+            </button>
+            <button class="mode-chip mode-chip--muted" type="button" data-pending="以图搜图">
+              <span data-icon="image"></span>上传图片（即将支持以图搜图）
+            </button>
+          </div>
+        </section>
+
+        <!-- 右：来源 / 相关 / 路线 -->
+        <aside class="ai-right">
+          <section class="panel">
+            <div class="seg-tabs seg-tabs--sm ai-right__tabs" id="sideTabs"></div>
+            <div id="sidePanel"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel__head">
+              <span class="panel__icon panel__icon--jade" data-icon="legend"></span>
+              <h2>相关文化条目</h2>
+              <a class="panel__more" href="entries.html">查看更多 <span data-icon="chevron-right"></span></a>
+            </div>
+            <div class="related-grid" id="relatedGrid"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel__head">
+              <span class="panel__icon panel__icon--ochre" data-icon="route"></span>
+              <h2>推荐研学路线</h2>
+              <a class="panel__more" href="#" data-pending="研学路线">查看更多 <span data-icon="chevron-right"></span></a>
+            </div>
+            <a class="route-card" href="#" data-pending="泉涌济南研学路线">
+              <div class="route-card__media">
+                <img id="routeImg" alt="">
+              </div>
+              <div class="route-card__body">
+                <h3 id="routeTitle"></h3>
+                <div class="route-card__tags" id="routeTags"></div>
+                <div class="route-card__meta" id="routeMeta"></div>
+              </div>
+            </a>
+          </section>
+        </aside>
+      </div>
+
+      <!-- 底部三栏 -->
+      <div class="ai-bottom">
+        <section class="panel">
+          <div class="panel__head">
+            <span class="panel__icon" data-icon="chat"></span>
+            <h2>学生问答示例</h2>
+            <a class="panel__more" href="#" data-pending="更多问答">更多 <span data-icon="chevron-right"></span></a>
+          </div>
+          <div class="qa-grid" id="qaGrid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel__head">
+            <span class="panel__icon panel__icon--jade" data-icon="layers"></span>
+            <h2>知识卡片推荐</h2>
+            <a class="panel__more" href="entries.html">更多 <span data-icon="chevron-right"></span></a>
+          </div>
+          <div class="know-grid" id="knowGrid"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel__head">
+            <span class="panel__icon panel__icon--ochre" data-icon="rocket"></span>
+            <h2>AI学习支持</h2>
+            <a class="panel__more" href="#" data-pending="AI 学习支持">更多 <span data-icon="chevron-right"></span></a>
+          </div>
+          <div class="support-grid" id="supportGrid"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- 右侧竖排装饰文案（移动端隐藏） -->
+    <p class="ai-vertical" aria-hidden="true">
+      让文化被更多人看见<br>让齐鲁的故事<br>走向未来
+      <span class="seal seal--square ai-vertical__seal">拾遗</span>
+    </p>
+  </main>
+
+  <footer data-site-footer></footer>
+  <nav data-site-tabbar></nav>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/ai.js"></script>
+</body>
+</html>

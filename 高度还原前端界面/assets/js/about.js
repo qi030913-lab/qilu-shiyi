@@ -1,0 +1,118 @@
+/* ================================================================
+ * about.js — 关于我们页渲染（数据全部来自 data.js ABOUT_* 块）
+ * ================================================================ */
+(function () {
+  'use strict';
+
+  const D = window.QL_DATA;
+  const icon = (n, c) => window.qlIcon(n, c || '');
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderIntro();
+    renderPositions();
+    renderModes();
+    renderValues();
+    renderTech();
+    renderPartners();
+    renderRoadmap();
+    window.qlEnhanceIcons();
+  });
+
+  /* 平台介绍 */
+  function renderIntro() {
+    document.getElementById('introTags').textContent = D.ABOUT_INTRO.tags.join(' · ');
+    document.getElementById('introText').textContent = D.ABOUT_INTRO.para;
+    document.getElementById('introBrush').innerHTML = `<p class="brush">${D.ABOUT_INTRO.brush}</p>`;
+  }
+
+  /* 平台定位四圆 */
+  function renderPositions() {
+    document.getElementById('positionGrid').innerHTML = D.ABOUT_POSITIONS.map((p) => `
+      <div class="position-item">
+        <span class="position-item__icon position-item__icon--${p.tone}">${icon(p.icon)}</span>
+        <b>${p.name}</b>
+        ${p.lines.map((l) => `<small>${l}</small>`).join('')}
+      </div>`).join('');
+  }
+
+  /* 人工智能 + 在地化 + 共建式 水彩圆 */
+  function renderModes() {
+    document.getElementById('modeCircles').innerHTML = D.ABOUT_MODES.map((m) => `
+      <div class="mode-circle mode-circle--${m.tone}">
+        <span class="mode-circle__icon">${icon(m.icon)}</span>
+        <b>${m.name}</b>
+        ${m.groups.map((g) => `<small>${g.join('　')}</small>`).join('')}
+      </div>`).join('');
+  }
+
+  /* 平台价值四宫格 */
+  function renderValues() {
+    document.getElementById('valueGrid').innerHTML = D.ABOUT_VALUES.map((v) => `
+      <div class="value-item">
+        <img src="${v.img}" alt="${v.name}" loading="lazy">
+        <div>
+          <b>${v.name}</b>
+          ${v.lines.map((l) => `<small>${l}</small>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+
+  /* 技术方案四层 */
+  function renderTech() {
+    document.getElementById('techLayers').innerHTML = D.ABOUT_TECH.map((layer) => `
+      <div class="tech-layer">
+        <div class="tech-layer__label">
+          <b>${layer.layer}</b>
+          <small>${layer.sub}</small>
+        </div>
+        <div class="tech-layer__cells" style="grid-template-columns:repeat(${layer.cells.length},1fr)">
+          ${layer.cells.map((c) => `
+            <div class="tech-cell">
+              ${icon(c.icon)}
+              <b>${c.name}</b>
+              ${c.sub ? `<small>${c.sub}</small>` : ''}
+            </div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+
+  /* 共建模式：双学院 × 联动 */
+  function renderPartners() {
+    document.getElementById('partnerBox').innerHTML = D.ABOUT_PARTNERS.map((p, i) => `
+      ${i === 1 ? '<span class="partner-cross" aria-hidden="true">✕</span>' : ''}
+      <div class="partner-card partner-card--${p.emblem === '通' ? 'a' : 'b'}">
+        <div class="partner-card__head">
+          <span class="partner-emblem">${p.emblem}</span>
+          <div class="partner-card__name">
+            <b>${p.name}</b>
+            <small>${p.sub}</small>
+          </div>
+        </div>
+        <ul>${p.points.map((t) => `<li>${t}</li>`).join('')}</ul>
+      </div>`).join('');
+  }
+
+  /* 三年发展规划 */
+  function renderRoadmap() {
+    const arrow = `<div class="road-arrow" aria-hidden="true">${icon('arrow-right')}</div>`;
+    document.getElementById('roadmapFlow').innerHTML = D.ABOUT_ROADMAP.map((y, i) => `
+      ${i > 0 ? arrow : ''}
+      <div class="road-year">
+        <div class="road-year__head">
+          <span class="road-glyph road-glyph--${y.tone}">${y.glyph}</span>
+          <div>
+            <p class="road-year__no">${y.no}</p>
+            <p class="road-year__title">${y.title}</p>
+            <p class="road-year__date">${y.date}</p>
+          </div>
+        </div>
+        <ul class="road-year__checks">
+          ${y.checks.map((c) => `<li>${c}</li>`).join('')}
+        </ul>
+        <div class="road-year__stats">
+          ${y.stats.map(([n, label]) => `
+            <div class="road-stat"><b>${n}</b><small>${label}</small></div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+})();

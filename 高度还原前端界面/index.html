@@ -13,38 +13,8 @@
 </head>
 <body>
 
-  <!-- ============ 顶栏 ============ -->
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="index.html" aria-label="齐鲁拾遗首页">
-        <img class="brand__emblem" src="assets/img/brand/emblem.svg" alt="">
-        <span class="brand__text">
-          <span class="brand__name">齐鲁拾遗</span>
-          <span class="brand__sub">齐鲁乡土活态文化数字中枢</span>
-        </span>
-      </a>
-
-      <nav class="main-nav" aria-label="主导航">
-        <a href="index.html" class="is-active">首页</a>
-        <a href="#" data-pending="文化地图">文化地图</a>
-        <a href="#" data-pending="文化条目">文化条目</a>
-        <a href="#" data-pending="AI助手">AI助手</a>
-        <a href="#" data-pending="学生成果">学生成果</a>
-        <a href="#" data-pending="教师策展">教师策展</a>
-        <a href="#" data-pending="关于我们">关于我们</a>
-      </nav>
-
-      <div class="header-actions">
-        <form class="search-box" role="search" data-search>
-          <input type="search" placeholder="搜索你感兴趣的齐鲁文化…" aria-label="搜索齐鲁文化">
-          <button class="search-box__btn" type="submit" aria-label="搜索" data-icon="search"></button>
-        </form>
-        <button class="header-scan" type="button" aria-label="扫一扫" data-pending="扫一扫" data-icon="scan"></button>
-        <button class="btn btn--ghost" type="button" data-pending="登录">登录</button>
-        <button class="btn btn--primary" type="button" data-pending="注册">注册</button>
-      </div>
-    </div>
-  </header>
+  <!-- 顶栏由 common.js 注入 -->
+  <header data-site-header data-active="home"></header>
 
   <!-- ============ Hero ============ -->
   <section class="hero">
@@ -201,60 +171,9 @@
     </section>
   </main>
 
-  <!-- ============ 页脚 ============ -->
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <div class="footer-brand">
-        <a class="brand" href="index.html">
-          <img class="brand__emblem" src="assets/img/brand/emblem.svg" alt="" width="44" height="44">
-          <span class="brand__text">
-            <span class="brand__name">齐鲁拾遗</span>
-            <span class="brand__sub">齐鲁乡土活态文化数字中枢</span>
-          </span>
-        </a>
-        <p>让民间的声音，被看见；让齐鲁的故事，被续写。<br>用数字技术守护乡土记忆，用青年力量传承文化基因。</p>
-      </div>
-      <div class="footer-col">
-        <h4>快速导航</h4>
-        <ul>
-          <li><a href="index.html">平台首页</a></li>
-          <li><a href="#" data-pending="文化地图">文化地图</a></li>
-          <li><a href="#" data-pending="文化条目">文化条目</a></li>
-          <li><a href="#" data-pending="AI助手">AI 助手</a></li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h4>文化分类</h4>
-        <ul>
-          <li><a href="#" data-pending="岁时礼俗">岁时礼俗</a></li>
-          <li><a href="#" data-pending="老家味道">老家味道</a></li>
-          <li><a href="#" data-pending="街头巷尾">街头巷尾</a></li>
-          <li><a href="#" data-pending="齐鲁乡音">齐鲁乡音</a></li>
-        </ul>
-      </div>
-      <div class="footer-col">
-        <h4>帮助支持</h4>
-        <ul>
-          <li><a href="#" data-pending="关于我们">关于我们</a></li>
-          <li><a href="#" data-pending="登录">登录 / 注册</a></li>
-          <li><a href="#" data-pending="投稿指南">条目投稿指南</a></li>
-          <li><a href="#" data-pending="联系我们">联系我们</a></li>
-        </ul>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      © 2026 齐鲁拾遗 <span>|</span> 人工智能 + 在地化 + 共建式 <span>|</span> 齐鲁乡土活态文化数字中枢
-    </div>
-  </footer>
-
-  <!-- ============ 移动端底部导航 ============ -->
-  <nav class="tabbar" aria-label="移动端导航">
-    <a href="index.html" class="is-active"><span data-icon="home"></span>首页</a>
-    <a href="#" data-pending="文化地图"><span data-icon="map-pin"></span>地图</a>
-    <a href="#" data-pending="文化条目"><span data-icon="list"></span>条目</a>
-    <a href="#" data-pending="AI助手"><span data-icon="robot"></span>AI助手</a>
-    <a href="#" data-pending="个人中心"><span data-icon="user"></span>我的</a>
-  </nav>
+  <!-- 页脚 / 移动端 TabBar 由 common.js 注入 -->
+  <footer data-site-footer></footer>
+  <nav data-site-tabbar data-active="home"></nav>
 
   <script src="assets/vendor/echarts.min.js"></script>
   <script src="assets/geo/shandong-geo.js"></script>

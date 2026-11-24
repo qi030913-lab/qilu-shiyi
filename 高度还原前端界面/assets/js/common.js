@@ -22,6 +22,7 @@
     share: '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.7 7.4-4.3M8.3 13.3l7.4 4.3"/>',
     edit: '<path d="M14.5 5.5 18.5 9.5 8 20H4v-4z"/><path d="m12.5 7.5 4 4"/>',
     'chevron-right': '<path d="m9 5 7 7-7 7"/>',
+    'chevron-down': '<path d="m6 9 6 6 6-6"/>',
     'arrow-right': '<path d="M4 12h15M13 6l6 6-6 6"/>',
     'arrow-down': '<path d="M12 4v15M6 13l6 6 6-6"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6h.01"/>',
@@ -58,6 +59,29 @@
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
     phone: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+    // AI 助手页补充
+    bulb: '<path d="M9.5 18h5M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/>',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/>',
+    link: '<path d="M10 14a4 4 0 0 0 6 .4l2.5-2.5a4 4 0 0 0-5.7-5.7L11.5 7.5"/><path d="M14 10a4 4 0 0 0-6-.4l-2.5 2.5a4 4 0 0 0 5.7 5.7l1.3-1.3"/>',
+    external: '<path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>',
+    'thumb-up': '<path d="M7 10v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3Z"/><path d="M7 10l4-7a2.2 2.2 0 0 1 2.6 1.3L14 8h5a2 2 0 0 1 2 2.4l-1.2 7A2 2 0 0 1 17.8 19H7"/>',
+    'thumb-down': '<path d="M17 14V4h3a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-3Z"/><path d="M17 14l-4 7a2.2 2.2 0 0 1-2.6-1.3L10 16H5a2 2 0 0 1-2-2.4l1.2-7A2 2 0 0 1 6.2 5H17"/>',
+    rocket: '<path d="M5 15c-1 1.5-1.5 4.5-1.5 4.5s3-.5 4.5-1.5c.8-.5.9-1.6.2-2.3-.7-.7-1.8-.6-2.3.2Z"/><path d="M9 13.5C8.5 9 11 4.5 16.5 3c1.5 5.5-2.5 8-7 7.5Z"/><circle cx="14.5" cy="9.5" r="1.6"/>',
+    mindmap: '<rect x="3" y="10" width="5" height="4" rx="1"/><rect x="16" y="4" width="5" height="4" rx="1"/><rect x="16" y="16" width="5" height="4" rx="1"/><path d="M8 12h3a3 3 0 0 0 3-3V8h2M8 12h3a3 3 0 0 1 3 3v1h2"/>',
+    route: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/>',
+    // 关于我们页补充
+    mountain: '<path d="m3 19 6-10 4 6 2.5-3.5L21 19Z"/><path d="m8.5 9 1.8-3 1.7 3"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+    diamond: '<path d="m12 3 8 6-8 12L4 9Z"/><path d="M4 9h16M9 9l3 12M15 9l-3 12"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+    handshake: '<path d="m3 12 4-4 4 2 3-2 3 3 4-1v6l-4 2-4-2-3 2-3-3-4 1Z"/><path d="M11 10l3 3M9 13l2 2"/>',
+    cloud: '<path d="M7 18h10a4 4 0 0 0 .6-7.96A5.5 5.5 0 0 0 7 9.2 3.8 3.8 0 0 0 7 18Z"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6Z"/><path d="m9 12 2 2 4-4"/>',
+    brain: '<path d="M10 4a2.6 2.6 0 0 0-2.6 2.6A2.8 2.8 0 0 0 6 12a2.6 2.6 0 0 0 1.4 4.4V18a2 2 0 0 0 2.6 1.9"/><path d="M14 4a2.6 2.6 0 0 1 2.6 2.6A2.8 2.8 0 0 1 18 12a2.6 2.6 0 0 1-1.4 4.4V18a2 2 0 0 1-2.6 1.9"/><path d="M12 5v14M9.5 9h2M12.5 13h2"/>',
+    build: '<rect x="3" y="4" width="18" height="17" rx="1.5"/><path d="M3 9h18M8 4v5M16 4v5M7 13h.01M11 13h.01M15 13h.01M7 17h.01M11 17h.01M15 17h.01"/>',
   };
 
   window.QL_ICONS = P;
@@ -89,6 +113,117 @@
   /* 动态渲染后可手动触发图标注入 */
   window.qlEnhanceIcons = enhanceIcons;
 
+  /* ============ 站点骨架（顶栏 / TabBar / 页脚）统一注入 ============ */
+  const NAV_ITEMS = [
+    { key: 'home', label: '首页', href: 'index.html' },
+    { key: 'map', label: '文化地图', href: 'map.html' },
+    { key: 'entries', label: '文化条目', href: 'entries.html' },
+    { key: 'ai', label: 'AI助手', href: 'ai.html' },
+    { key: 'works', label: '学生成果', href: 'works.html' },
+    { key: 'teacher', label: '教师策展', href: 'teacher.html' },
+    { key: 'about', label: '关于我们', href: 'about.html' },
+  ];
+
+  function headerHTML(active) {
+    const nav = NAV_ITEMS.map((n) =>
+      `<a href="${n.href}" class="${n.key === active ? 'is-active' : ''}">${n.label}</a>`).join('');
+    return `
+      <div class="header-inner">
+        <a class="brand" href="index.html" aria-label="齐鲁拾遗首页">
+          <img class="brand__emblem" src="assets/img/brand/emblem.svg" alt="">
+          <span class="brand__text">
+            <span class="brand__name">齐鲁拾遗</span>
+            <span class="brand__sub">齐鲁乡土活态文化数字中枢</span>
+          </span>
+        </a>
+        <nav class="main-nav" aria-label="主导航">${nav}</nav>
+        <div class="header-actions">
+          <form class="search-box" role="search" data-search>
+            <input type="search" placeholder="搜索你感兴趣的齐鲁文化…" aria-label="搜索齐鲁文化">
+            <button class="search-box__btn" type="submit" aria-label="搜索" data-icon="search"></button>
+          </form>
+          <button class="header-scan" type="button" aria-label="扫一扫" data-pending="扫一扫" data-icon="scan"></button>
+          <button class="btn btn--ghost" type="button" data-pending="登录">登录</button>
+          <button class="btn btn--primary" type="button" data-pending="注册">注册</button>
+        </div>
+      </div>`;
+  }
+
+  function tabbarHTML(active) {
+    const items = [
+      { key: 'home', label: '首页', icon: 'home', href: 'index.html' },
+      { key: 'map', label: '地图', icon: 'map-pin', href: 'map.html' },
+      { key: 'entries', label: '条目', icon: 'list', href: 'entries.html' },
+      { key: 'ai', label: 'AI助手', icon: 'robot', href: 'ai.html' },
+      { key: 'me', label: '我的', icon: 'user', href: '#', pending: '个人中心' },
+    ];
+    return items.map((i) =>
+      `<a href="${i.href}" class="${i.key === active ? 'is-active' : ''}" ${i.pending ? `data-pending="${i.pending}"` : ''}>
+        <span data-icon="${i.icon}"></span>${i.label}
+      </a>`).join('');
+  }
+
+  function footerHTML() {
+    return `
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <a class="brand" href="index.html">
+            <img class="brand__emblem" src="assets/img/brand/emblem.svg" alt="" width="44" height="44">
+            <span class="brand__text">
+              <span class="brand__name">齐鲁拾遗</span>
+              <span class="brand__sub">齐鲁乡土活态文化数字中枢</span>
+            </span>
+          </a>
+          <p>让民间的声音，被看见；让齐鲁的故事，被续写。<br>用数字技术守护乡土记忆，用青年力量传承文化基因。</p>
+        </div>
+        <div class="footer-col">
+          <h4>快速导航</h4>
+          <ul>
+            <li><a href="index.html">平台首页</a></li>
+            <li><a href="map.html">文化地图</a></li>
+            <li><a href="entries.html">文化条目</a></li>
+            <li><a href="ai.html">AI 助手</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>文化分类</h4>
+          <ul>
+            <li><a href="#" data-pending="岁时礼俗">岁时礼俗</a></li>
+            <li><a href="#" data-pending="老家味道">老家味道</a></li>
+            <li><a href="#" data-pending="街头巷尾">街头巷尾</a></li>
+            <li><a href="#" data-pending="齐鲁乡音">齐鲁乡音</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>帮助支持</h4>
+          <ul>
+            <li><a href="about.html">关于我们</a></li>
+            <li><a href="#" data-pending="登录">登录 / 注册</a></li>
+            <li><a href="#" data-pending="投稿指南">条目投稿指南</a></li>
+            <li><a href="#" data-pending="联系我们">联系我们</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        © 2026 齐鲁拾遗 <span>|</span> 人工智能 + 在地化 + 共建式 <span>|</span> 齐鲁乡土活态文化数字中枢
+      </div>`;
+  }
+
+  function renderChrome() {
+    const header = document.querySelector('[data-site-header]');
+    if (header) {
+      header.outerHTML = `<header class="site-header">${headerHTML(header.dataset.active)}</header>`;
+    }
+    const tabbar = document.querySelector('[data-site-tabbar]');
+    if (tabbar) {
+      tabbar.outerHTML = `<nav class="tabbar" aria-label="移动端导航">${tabbarHTML(tabbar.dataset.active)}</nav>`;
+    }
+    const footer = document.querySelector('[data-site-footer]');
+    if (footer) {
+      footer.outerHTML = `<footer class="site-footer">${footerHTML()}</footer>`;
+    }
+  }
+
   /* 简易 toast */
   function toast(msg) {
     let el = document.querySelector('.ql-toast');
@@ -105,6 +240,7 @@
   window.qlToast = toast;
 
   document.addEventListener('DOMContentLoaded', () => {
+    renderChrome();
     enhanceIcons();
     initHeader();
     // 占位交互：未铺页面的导航入口给出提示
@@ -114,6 +250,14 @@
         e.preventDefault();
         toast(`「${pending.dataset.pending}」页面将在后续批次交付`);
       }
+    });
+    // 全站搜索（含动态注入的顶栏表单）
+    document.addEventListener('submit', (e) => {
+      const form = e.target.closest('form[data-search]');
+      if (!form) return;
+      e.preventDefault();
+      const kw = form.querySelector('input').value.trim();
+      toast(kw ? `正在检索「${kw}」相关条目…` : '请输入感兴趣的齐鲁文化关键词');
     });
   });
 })();

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文化条目 · 齐鲁拾遗</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/brand/emblem.svg">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/entries.css">
+</head>
+<body>
+  <header data-site-header data-active="entries"></header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container page-hero__inner">
+        <h1 class="page-hero__title">文化条目<span class="seal seal--square">拾遗</span></h1>
+        <p class="page-hero__slogan">在齐鲁大地，遇见鲜活的文化</p>
+        <p class="page-hero__sub">—— 记录乡土记忆 · 留住文化根脉 · 共建数字家园 ——</p>
+      </div>
+    </section>
+
+    <div class="container entries-wrap">
+      <!-- 七大分类 -->
+      <nav class="cat-strip" id="catStrip" aria-label="文化分类"></nav>
+
+      <!-- 搜索 + 筛选 -->
+      <div class="list-toolbar">
+        <div class="list-search">
+          <span class="list-search__ico" data-icon="search"></span>
+          <input type="search" id="kwInput" placeholder="请输入关键词搜索…" aria-label="关键词搜索">
+        </div>
+        <button class="filter-btn" type="button" id="filterBtn" aria-expanded="false">
+          <span data-icon="filter"></span>筛选条件
+          <i data-icon="chevron-down"></i>
+        </button>
+      </div>
+
+      <!-- 展开式筛选面板 -->
+      <div class="filter-panel" id="filterPanel" hidden>
+        <div class="filter-panel__row">
+          <b>文化分类</b>
+          <div class="filter-chips" id="filterChips">
+            <button type="button" class="chip is-active" data-cat="">全部</button>
+          </div>
+        </div>
+        <div class="filter-panel__row">
+          <b>排序方式</b>
+          <div class="filter-chips" id="sortChips">
+            <button type="button" class="chip is-active" data-sort="latest">最新发布</button>
+            <button type="button" class="chip" data-sort="hot">浏览最高</button>
+            <button type="button" class="chip" data-sort="like">点赞最多</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab + 计数 -->
+      <div class="list-tabs-head">
+        <div class="list-tabs" id="listTabs" role="tablist"></div>
+        <span class="list-count">共 <b id="listTotal">3,568</b> 条文化条目</span>
+      </div>
+
+      <!-- 条目大卡流 -->
+      <div class="list-feed" id="entryList"></div>
+      <p class="list-empty" id="listEmpty" hidden>没有找到匹配的文化条目，换个关键词或分类试试。</p>
+
+      <div class="load-more-wrap">
+        <button class="load-more" type="button" id="loadMore">
+          <span class="load-more__spinner" aria-hidden="true"></span>加载更多
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <footer data-site-footer></footer>
+  <nav data-site-tabbar data-active="entries"></nav>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/entries.js"></script>
+</body>
+</html>

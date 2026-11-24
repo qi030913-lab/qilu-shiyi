@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文化地图 · 齐鲁拾遗</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/brand/emblem.svg">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/map.css">
+</head>
+<body>
+  <header data-site-header data-active="map"></header>
+
+  <main>
+    <!-- 水墨 Hero -->
+    <section class="page-hero map-hero">
+      <div class="container page-hero__inner">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="index.html" data-icon="home"></a>
+          <span class="sep">›</span><a href="map.html">文化地图</a>
+          <span class="sep">›</span><a href="#" data-pending="省级视图">山东省</a>
+          <span class="sep">›</span><span aria-current="page" id="crumbCity">济南市</span>
+        </nav>
+        <h1 class="page-hero__title">文化地图<span class="seal seal--square">拾遗</span></h1>
+        <p class="page-hero__slogan">一图阅齐鲁 · 拾遗见山河</p>
+        <p class="map-hero__poem">从山到海<br>从历史到生活<br>这是齐鲁<br>也是我们的家乡</p>
+      </div>
+    </section>
+
+    <div class="container map-wrap">
+      <!-- 三级联动下拉 -->
+      <div class="region-selects">
+        <label class="region-select">
+          <span class="region-select__ico" data-icon="home"></span>
+          <select id="provSel" aria-label="省级选择">
+            <option>山东省</option>
+          </select>
+          <i class="region-select__caret" data-icon="chevron-down"></i>
+        </label>
+        <label class="region-select">
+          <span class="region-select__ico" data-icon="city"></span>
+          <select id="citySel" aria-label="城市选择"></select>
+          <i class="region-select__caret" data-icon="chevron-down"></i>
+        </label>
+        <label class="region-select" id="countyWrap">
+          <span class="region-select__ico" data-icon="map-pin"></span>
+          <select id="countySel" aria-label="县区选择"></select>
+          <i class="region-select__caret" data-icon="chevron-down"></i>
+        </label>
+      </div>
+
+      <!-- 水墨大地图 -->
+      <section class="panel map-panel">
+        <div class="map-stage">
+          <p class="map-stage__poem">一图览齐鲁<br>拾遗见山河</p>
+          <div class="map-compass" aria-hidden="true">
+            <b>N</b>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9.2"/>
+              <path d="M15.5 8.5 13 13l-4.5 2.5L11 11z" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+          <div class="map-zoom">
+            <button type="button" id="zoomIn" aria-label="放大地图" data-icon="plus"></button>
+            <button type="button" id="zoomOut" aria-label="缩小地图" data-icon="minus"></button>
+          </div>
+          <div id="mapChart" class="map-stage__chart"></div>
+          <div class="map-stage__bar">
+            <span class="map-dist-tag"><span data-icon="map-pin"></span>山东省文化资源分布图</span>
+            <button class="map-switch" type="button" id="switchCity">
+              <span data-icon="refresh"></span>切换城市
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 城市名片 -->
+      <section class="panel city-card">
+        <div class="city-card__cover">
+          <img id="ccCover" alt="城市风貌">
+          <div class="city-card__name">
+            <b id="ccName">济南市</b>
+            <span id="ccSlogan">泉城济南 · 泉涌千年</span>
+          </div>
+        </div>
+        <div class="city-card__body">
+          <div class="city-card__head">
+            <a class="panel__more" href="#" data-pending="城市详情">查看详情 <span data-icon="arrow-right"></span></a>
+          </div>
+          <p class="city-card__desc" id="ccDesc"></p>
+          <div class="city-stats" id="cityStats"></div>
+        </div>
+      </section>
+
+      <!-- 辖区一览 -->
+      <section class="panel" id="districtPanel">
+        <div class="panel__head">
+          <span class="panel__icon" data-icon="city"></span>
+          <h2 id="districtTitle">济南市辖区一览</h2>
+          <a class="panel__more" href="#" data-pending="全部辖区">查看全部 <span data-icon="chevron-right"></span></a>
+        </div>
+        <div class="district-strip" id="districtStrip"></div>
+        <p class="district-empty" id="districtEmpty" hidden>该地市的辖区档案正在田野采集整理中，敬请期待。</p>
+      </section>
+
+      <!-- 精选内容 + 附近条目榜 -->
+      <div class="map-bottom">
+        <section class="panel">
+          <div class="panel__head">
+            <span class="panel__icon" data-icon="star"></span>
+            <h2>精选内容</h2>
+            <a class="panel__more" href="entries.html">查看更多 <span data-icon="chevron-right"></span></a>
+          </div>
+          <article class="featured-card" data-pending="趵突泉的传说">
+            <div class="featured-card__cover"><img id="featImg" alt="精选内容"></div>
+            <div class="featured-card__body">
+              <h3 id="featTitle"></h3>
+              <div class="featured-card__tags" id="featTags"></div>
+              <p id="featDesc"></p>
+              <div class="featured-card__foot">
+                <span class="avatar avatar--sm" id="featAvatar"></span>
+                <b id="featOrg"></b>
+                <span class="meta-item"><span data-icon="eye"></span><b id="featViews"></b></span>
+                <span class="meta-item"><span data-icon="heart"></span><b id="featLikes"></b></span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="panel">
+          <div class="panel__head">
+            <span class="panel__icon" data-icon="map-pin"></span>
+            <h2>附近的文化条目</h2>
+            <a class="panel__more" href="entries.html">查看更多 <span data-icon="chevron-right"></span></a>
+          </div>
+          <div class="nearby-list" id="nearbyList"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer data-site-footer></footer>
+  <nav data-site-tabbar data-active="map"></nav>
+
+  <script src="assets/vendor/echarts.min.js"></script>
+  <script src="assets/geo/shandong-geo.js"></script>
+  <script src="assets/geo/centroids.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/map.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+import { chromium } from '../../frontend/node_modules/playwright/index.mjs';
+import { fileURLToPath } from 'node:url';
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+await page.goto('http://127.0.0.1:4610/map.html', { waitUntil: 'networkidle' });
+await page.waitForTimeout(900);
+await (await page.$('.city-card')).screenshot({ path: fileURLToPath(new URL('./shots/map-city-card.png', import.meta.url)) });
+await (await page.$('.nearby-list')).screenshot({ path: fileURLToPath(new URL('./shots/map-nearby.png', import.meta.url)) });
+console.log('errors:', errors.length ? errors : 'none');
+await browser.close();
+console.log('done');

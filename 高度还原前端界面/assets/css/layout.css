@@ -244,6 +244,14 @@
 .ql-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ============ 响应式：平板 ============ */
+@media (max-width: 1360px) {
+  .header-inner { gap: 18px; padding-inline: 18px; }
+  .main-nav a { padding: 8px 8px; font-size: 14px; }
+  .search-box { width: 200px; }
+  .header-actions { gap: 8px; }
+  .header-actions .btn { padding: 8px 14px; }
+}
+
 @media (max-width: 1180px) {
   .main-nav a { padding: 8px 9px; font-size: 14.5px; }
   .search-box { width: 190px; }

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教师策展 · 齐鲁拾遗</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/brand/emblem.svg">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/teacher.css">
+</head>
+<body>
+  <header data-site-header data-active="teacher"></header>
+
+  <main>
+    <!-- 桌面 Hero：毛笔字主标 -->
+    <section class="page-hero teacher-hero">
+      <p class="teacher-hero__poem">从山到海<br>从历史到生活<br>这里是齐鲁<br>也是我们的课堂</p>
+      <div class="container page-hero__inner">
+        <h1 class="page-hero__title">齐鲁拾遗<span class="seal seal--square">拾</span></h1>
+        <p class="page-hero__slogan">让民间的声音，被看见 · 让齐鲁的故事，被续写</p>
+        <p class="page-hero__sub">—— 教师策展 · 以文化育人 · 用数据点亮成长 ——</p>
+      </div>
+    </section>
+
+    <!-- 移动端教师身份卡 -->
+    <section class="teacher-profile">
+      <span class="teacher-profile__avatar">王</span>
+      <div class="teacher-profile__txt">
+        <p class="teacher-profile__name">王老师 <span class="teacher-badge">★ 教师</span></p>
+        <p class="teacher-profile__school">济南市历城中学</p>
+        <p class="teacher-profile__link" data-pending>以文化育人 · 用数据点亮成长 <span data-icon="chevron-right"></span></p>
+      </div>
+    </section>
+
+    <div class="container teacher-wrap">
+      <div class="teacher-shell">
+        <!-- 左侧工作台菜单（移动端隐藏） -->
+        <aside class="teacher-side">
+          <h2 class="teacher-side__title">教师工作台</h2>
+          <nav id="teacherMenu"></nav>
+          <p class="teacher-side__motto">以文化人<br>以行致远</p>
+        </aside>
+
+        <div class="teacher-main">
+          <!-- 功能卡 -->
+          <section class="func-grid" id="funcGrid"></section>
+
+          <div class="teacher-cols">
+            <!-- 左列 -->
+            <div class="teacher-col teacher-col--left">
+              <!-- 策展专题 -->
+              <section class="panel">
+                <div class="panel__head panel__head--tabs">
+                  <div class="seg-tabs seg-tabs--sm" id="topicTabs"></div>
+                  <button class="btn btn--ghost btn--sm" type="button" data-pending>＋ 新建全部</button>
+                </div>
+                <div class="topic-grid" id="topicGrid"></div>
+              </section>
+
+              <!-- 精选条目管理 -->
+              <section class="panel">
+                <div class="panel__head panel__head--tabs">
+                  <h2 class="panel__bare-title">精选条目管理</h2>
+                  <div class="seg-tabs seg-tabs--sm" id="pickTabs"></div>
+                  <span class="pick-rule" data-pending><span data-icon="info"></span>管理规则</span>
+                  <button class="btn btn--primary btn--sm" type="button" data-pending>＋ 从审核通过中选保</button>
+                </div>
+                <div class="pick-grid" id="pickGrid"></div>
+              </section>
+            </div>
+
+            <!-- 右列 -->
+            <div class="teacher-col teacher-col--right">
+              <!-- 审核队列 -->
+              <section class="panel">
+                <div class="panel__head">
+                  <h2 class="panel__bare-title">教师审核队列</h2>
+                  <div class="seg-tabs seg-tabs--sm" id="reviewTabs"></div>
+                  <button class="btn btn--primary btn--sm review-batch-btn" type="button" data-pending>＋ 批量审核</button>
+                  <a class="panel__more" href="#" data-pending>查看全部 <span data-icon="chevron-right"></span></a>
+                </div>
+                <div class="review-table" id="reviewTable"></div>
+              </section>
+
+              <!-- 认领与续写 -->
+              <section class="panel">
+                <div class="panel__head">
+                  <h2 class="panel__bare-title">条目认领与续写管理</h2>
+                  <button class="btn btn--primary btn--sm" type="button" data-pending>＋ 发布任务</button>
+                </div>
+                <div class="seg-tabs seg-tabs--sm" id="claimTabs"></div>
+                <div class="claim-list" id="claimList"></div>
+              </section>
+
+              <!-- 快捷操作 -->
+              <section class="panel">
+                <div class="panel__head">
+                  <h2 class="panel__bare-title">快捷操作</h2>
+                </div>
+                <div class="quick-grid" id="quickGrid"></div>
+              </section>
+            </div>
+          </div>
+
+          <!-- 教学数据看板（桌面版） -->
+          <section class="panel board board--desktop">
+            <div class="panel__head board__head">
+              <h2 class="panel__bare-title">教学数据看板</h2>
+              <span class="board-date"><span data-icon="clock"></span>2024-08-01 ~ 2024-08-31</span>
+              <span class="board-class">高一(3)班 <span data-icon="chevron-down"></span></span>
+              <div class="seg-tabs seg-tabs--sm board-tabs" id="boardTabs">
+                <button class="is-active" type="button">总览</button>
+                <button type="button" data-pending>学习行为</button>
+                <button type="button" data-pending>内容质量</button>
+                <button type="button" data-pending>能力发展</button>
+              </div>
+              <button class="btn btn--ghost btn--sm" type="button" data-pending>导出报表</button>
+            </div>
+            <div class="board-grid">
+              <div class="board-cell">
+                <h3>学生学习画像</h3>
+                <div class="profile-chart" id="profileChart"></div>
+                <ul class="profile-meta" id="profileMeta"></ul>
+              </div>
+              <div class="board-cell">
+                <h3>全班提问词云</h3>
+                <div class="wordcloud" id="wordCloud"></div>
+              </div>
+              <div class="board-cell">
+                <h3>高频难点 TOP5</h3>
+                <ol class="hard-list" id="hardList"></ol>
+              </div>
+              <div class="board-cell board-cell--wide">
+                <h3>使用曲线 <small><i class="dot dot--blue"></i>访问量 <i class="dot dot--green"></i>提交量</small></h3>
+                <div class="usage-chart" id="usageChart"></div>
+              </div>
+              <div class="board-cell">
+                <h3>提交行为画像</h3>
+                <div class="submit-chart" id="submitChart"></div>
+              </div>
+              <div class="board-cell">
+                <h3>质量分布</h3>
+                <div class="quality-chart" id="qualityChart"></div>
+              </div>
+              <div class="board-cell">
+                <h3>需关注名单 <a class="board-cell__more" href="#" data-pending>查看全部</a></h3>
+                <ul class="watch-list" id="watchList"></ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- 教学数据看板（移动版） -->
+          <section class="panel board board--mobile">
+            <div class="panel__head board__head">
+              <h2 class="panel__bare-title">教学数据看板</h2>
+              <span class="board-date"><span data-icon="clock"></span>2024-08-01 ~ 2024-08-31</span>
+              <a class="panel__more" href="#" data-pending>查看详情 <span data-icon="chevron-right"></span></a>
+            </div>
+            <div class="m-board-grid">
+              <div class="m-board-cell m-board-cell--ring">
+                <h3>学生参与情况</h3>
+                <div class="m-ring" id="mobileRingChart"></div>
+                <ul class="m-ring-legend" id="mobileRingLegend"></ul>
+              </div>
+              <div class="m-board-cell">
+                <h3>内容产出</h3>
+                <ul class="m-stat-list" id="mobileOutput"></ul>
+              </div>
+              <div class="m-board-cell">
+                <h3>互动数据</h3>
+                <ul class="m-stat-list" id="mobileInteract"></ul>
+              </div>
+              <div class="m-board-cell m-board-cell--top">
+                <h3>班级TOP5（条目数）</h3>
+                <ol class="class-top" id="classTop"></ol>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer data-site-footer></footer>
+  <nav data-site-tabbar></nav>
+
+  <script src="assets/vendor/echarts.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/teacher.js"></script>
+</body>
+</html>

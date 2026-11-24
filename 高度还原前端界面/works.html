@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学生成果 · 齐鲁拾遗</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/brand/emblem.svg">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/works.css">
+</head>
+<body>
+  <header data-site-header data-active="works"></header>
+
+  <main>
+    <!-- 页头：面包屑 + 标题导言 + 金句 + 发布按钮 -->
+    <section class="page-hero page-hero--left works-hero">
+      <div class="container works-hero__inner">
+        <nav class="crumb" aria-label="面包屑">
+          <a href="index.html">首页</a>
+          <span data-icon="chevron-right"></span>
+          <b>学生成果</b>
+        </nav>
+        <div class="works-hero__row">
+          <div class="works-hero__lead">
+            <h1 class="works-hero__title">
+              <span class="works-hero__emblem" data-icon="award"></span>
+              学生成果
+            </h1>
+            <h2 class="works-hero__slogan">从课堂走向乡土，从学习走向创造</h2>
+            <p class="works-hero__desc">在这里，学生不只是知识的接收者，更是齐鲁文化的记录者、传播者与续写者。每一个作品，都是青春与土地的对话。</p>
+          </div>
+          <div class="works-hero__side">
+            <p class="works-hero__quote">“ 青春的笔，也能书写家乡的故事。 ”<small>—— 齐鲁拾遗</small></p>
+            <button class="btn btn--primary works-hero__publish" type="button" data-pending>
+              <span data-icon="send"></span>我要发布作品
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container works-wrap">
+      <!-- 六指标 -->
+      <section class="works-stats" id="worksStats" aria-label="学生成果数据"></section>
+
+      <!-- 移动端发布横幅（桌面端发布按钮在页头右侧） -->
+      <section class="publish-banner">
+        <span class="publish-banner__bot" data-icon="robot"></span>
+        <div class="publish-banner__text">
+          <b>用你的视角，记录齐鲁的故事</b>
+          <small>图文、视频、音频、互动作品… 让更多人看见家乡的美好</small>
+        </div>
+        <button class="btn btn--primary publish-banner__btn" type="button" data-pending>
+          <span data-icon="send"></span>我要发布作品
+        </button>
+      </section>
+
+      <div class="works-grid">
+        <!-- 左：优秀作品展 -->
+        <section class="panel works-gallery">
+          <div class="panel__head">
+            <span class="panel__icon" data-icon="award"></span>
+            <h2>优秀作品展</h2>
+            <a class="panel__more" href="entries.html">查看更多 <span data-icon="chevron-right"></span></a>
+          </div>
+          <p class="panel__sub">来自齐鲁大地的青春视角，记录 · 发现 · 创作属于我们的文化故事。</p>
+          <div class="seg-tabs works-tabs" id="workTabs" role="tablist"></div>
+          <div class="work-grid" id="workGrid"></div>
+          <p class="work-empty" id="workEmpty" hidden>该类型作品征集中，期待你的第一份投稿。</p>
+        </section>
+
+        <!-- 中栏：覆盖地图 + 课程来源 -->
+        <div class="works-col">
+          <section class="panel panel--map">
+            <div class="panel__head">
+              <span class="panel__icon" data-icon="city"></span>
+              <h2>作品覆盖地市地图</h2>
+              <a class="panel__more" href="map.html">查看更多 <span data-icon="chevron-right"></span></a>
+            </div>
+            <p class="panel__sub">学生的足迹遍布齐鲁大地，用作品点亮每一座城市。</p>
+            <div class="works-map" id="worksMap"></div>
+            <ul class="map-legend" id="mapLegend">
+              <li><i style="--s:7px"></i>&lt; 10</li>
+              <li><i style="--s:10px"></i>10 - 50</li>
+              <li><i style="--s:14px"></i>50 - 100</li>
+              <li><i style="--s:18px"></i>100 - 200</li>
+              <li><i style="--s:23px"></i>&gt; 200</li>
+            </ul>
+          </section>
+
+          <section class="panel panel--course">
+            <div class="panel__head">
+              <span class="panel__icon" data-icon="course"></span>
+              <h2>课程来源分布</h2>
+              <a class="panel__more" href="#" data-pending>查看更多 <span data-icon="chevron-right"></span></a>
+            </div>
+            <p class="panel__sub">学生作品来自多元课程，覆盖通识、专业与实践。</p>
+            <div class="course-box">
+              <div class="course-chart" id="courseChart"></div>
+              <ul class="course-legend" id="courseLegend"></ul>
+            </div>
+          </section>
+        </div>
+
+        <!-- 右栏：成长曲线 + 续写关系网 -->
+        <div class="works-col">
+          <section class="panel panel--growth">
+            <div class="panel__head">
+              <span class="panel__icon" data-icon="chart"></span>
+              <h2>学生成长曲线</h2>
+              <a class="panel__more" href="#" data-pending>查看更多 <span data-icon="chevron-right"></span></a>
+            </div>
+            <p class="panel__sub">从学习到创作，看见每一位学生的成长轨迹。</p>
+            <div class="growth-chart" id="growthChart"></div>
+          </section>
+
+          <section class="panel panel--network">
+            <div class="panel__head">
+              <span class="panel__icon" data-icon="share"></span>
+              <h2>续写关系网</h2>
+              <a class="panel__more" href="#" data-pending>查看更多 <span data-icon="chevron-right"></span></a>
+            </div>
+            <p class="panel__sub">因一个故事相遇，在续写中产生更多连接。</p>
+            <div class="net-graph" id="netGraph">
+              <svg class="net-graph__lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div class="net-hub">齐鲁拾遗<br>续写社区</div>
+              <!-- 六个卫星节点由 works.js 渲染 -->
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer data-site-footer></footer>
+  <nav data-site-tabbar></nav>
+
+  <script src="assets/vendor/echarts.min.js"></script>
+  <script src="assets/geo/shandong-geo.js"></script>
+  <script src="assets/geo/centroids.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/works.js"></script>
+</body>
+</html>

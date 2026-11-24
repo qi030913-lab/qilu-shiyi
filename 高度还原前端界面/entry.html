@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>济南趵突泉庙会 · 齐鲁拾遗</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/brand/emblem.svg">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/entry.css">
+</head>
+<body>
+  <header data-site-header data-active="entries"></header>
+
+  <main class="container entry-wrap">
+    <nav class="breadcrumb" aria-label="面包屑">
+      <a href="index.html" data-icon="home"></a>
+      <span class="sep">›</span><a href="entries.html">文化条目</a>
+      <span class="sep">›</span><a href="#" data-pending="民俗文化">民俗文化</a>
+      <span class="sep">›</span><span aria-current="page">济南趵突泉庙会</span>
+    </nav>
+
+    <!-- 详情 Hero -->
+    <section class="entry-hero" id="entryHero" style="margin-top:14px"></section>
+
+    <div class="entry-grid">
+      <!-- 主栏 -->
+      <div class="entry-main">
+        <div class="seg-tabs" role="tablist">
+          <button class="is-active" type="button">条目详情</button>
+          <button type="button" data-pending="相关地图">相关地图</button>
+          <button type="button" data-pending="讨论与续写">讨论与续写</button>
+        </div>
+
+        <section class="panel">
+          <div class="panel__head">
+            <span class="panel__icon" data-icon="doc"></span>
+            <h2>条目简介</h2>
+          </div>
+          <div class="intro-layout">
+            <p class="prose" id="entrySummary"></p>
+            <blockquote class="quote-card">
+              <p id="entryQuote"></p>
+              <footer>—— <span id="entryQuoteFrom"></span></footer>
+            </blockquote>
+          </div>
+        </section>
+
+        <section class="panel field-note">
+          <div class="panel__head">
+            <span class="panel__icon" data-icon="edit"></span>
+            <h2>田野记录</h2>
+          </div>
+          <div class="field-note__grid">
+            <p class="prose" id="fieldNote"></p>
+            <div class="field-note__media">
+              <img id="fieldNoteImg" alt="田野记录现场">
+              <button class="btn btn--primary" type="button" data-pending="完整田野记录">
+                查看完整田野记录 <span data-icon="arrow-right"></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel__head">
+            <span class="panel__icon" data-icon="image"></span>
+            <h2>图片 / 音视频资料</h2>
+            <a class="panel__more" href="#" data-pending="全部资料">查看全部（24）<span data-icon="chevron-right"></span></a>
+          </div>
+          <div class="media-grid" id="mediaGrid"></div>
+        </section>
+
+        <div class="duo-grid">
+          <section class="panel ai-summary">
+            <div class="panel__head">
+              <span class="panel__icon" data-icon="robot"></span>
+              <h2>AI 摘要</h2>
+            </div>
+            <p id="aiSummary"></p>
+            <button class="btn btn--primary" type="button" data-pending="AI深度解读">
+              查看AI深度解读 <span data-icon="arrow-right"></span>
+            </button>
+            <svg class="ai-summary__robot" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <path d="M60 14v9" stroke="#2f6d96" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="60" cy="11" r="5.5" fill="#4d88ae"/>
+              <rect x="26" y="26" width="68" height="56" rx="17" fill="#fdfefe" stroke="#2f6d96" stroke-width="3"/>
+              <rect x="36" y="40" width="48" height="27" rx="13.5" fill="#163850"/>
+              <circle cx="50" cy="53.5" r="4.5" fill="#7dd3fc"/>
+              <circle cx="70" cy="53.5" r="4.5" fill="#7dd3fc"/>
+              <path d="M52 61c2.4 2.6 5.6 3.4 8 0" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </section>
+
+          <section class="panel">
+            <div class="panel__head">
+              <span class="panel__icon" data-icon="map-pin"></span>
+              <h2>相关地图位置</h2>
+            </div>
+            <div class="mini-map"><div id="miniMap"></div></div>
+            <div class="loc-card">
+              <span class="loc-card__pin" data-icon="map-pin"></span>
+              <div>
+                <b id="locName"></b>
+                <span id="locAddr"></span>
+                <a href="map.html">查看在地图中打开 →</a>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <div class="panel__head comment-head">
+            <span class="panel__icon" data-icon="chat"></span>
+            <h2>评论与续写记录（<span id="commentTotal"></span>）</h2>
+            <button class="btn btn--primary" style="margin-left:auto;padding:7px 16px;font-size:13px" type="button" data-pending="我也来续写">
+              <span data-icon="edit"></span>我也来续写
+            </button>
+            <a class="panel__more" href="#" data-pending="全部评论" style="margin-left:14px">查看全部 <span data-icon="chevron-right"></span></a>
+          </div>
+          <div id="commentList"></div>
+        </section>
+      </div>
+
+      <!-- 侧栏 -->
+      <aside class="entry-side">
+        <section class="panel">
+          <div class="panel__head" style="margin-bottom:4px">
+            <span class="panel__icon" data-icon="doc"></span>
+            <h3>引用信息</h3>
+            <button class="chip" style="margin-left:auto;padding:4px 12px" type="button" id="copyCite">复制</button>
+          </div>
+          <dl class="cite-block">
+            <div class="cite-row"><dt>条目标题</dt><dd id="citeTitle"></dd></div>
+            <div class="cite-row"><dt>标准引用格式</dt><dd id="citeStd"></dd></div>
+            <div class="cite-row"><dt>APA格式</dt><dd id="citeApa"></dd></div>
+          </dl>
+        </section>
+
+        <section class="panel">
+          <div class="panel__head">
+            <span class="panel__icon" data-icon="award"></span>
+            <h3>教师策展评语</h3>
+          </div>
+          <div class="review-card">
+            <span class="avatar" id="reviewAvatar" style="width:42px;height:42px;font-size:15px"></span>
+            <div style="flex:1">
+              <b id="reviewName"></b>
+              <span id="reviewOrg"></span>
+            </div>
+          </div>
+          <p class="review-card__text" id="reviewText"></p>
+          <time id="reviewDate"></time>
+        </section>
+
+        <section class="panel">
+          <div class="panel__head">
+            <span class="panel__icon" data-icon="share"></span>
+            <h3>相关知识图谱</h3>
+            <a class="panel__more" href="#" data-pending="图谱大图">查看大图 <span data-icon="chevron-right"></span></a>
+          </div>
+          <div class="graph-box" id="graphBox"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel__head">
+            <span class="panel__icon" data-icon="star"></span>
+            <h3>相关条目推荐</h3>
+            <button class="panel__more" id="shuffleRel" type="button">
+              <span data-icon="refresh"></span>换一换
+            </button>
+          </div>
+          <div class="rel-list" id="relList"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer data-site-footer></footer>
+  <nav data-site-tabbar data-active="entries"></nav>
+
+  <script src="assets/vendor/echarts.min.js"></script>
+  <script src="assets/geo/shandong-geo.js"></script>
+  <script src="assets/geo/centroids.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/entry.js"></script>
+</body>
+</html>
