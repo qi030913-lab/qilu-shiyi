@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>齐鲁拾遗 · 齐鲁乡土活态文化数字中枢</title>
+  <meta name="description" content="齐鲁拾遗——人工智能 + 在地化 + 共建式的齐鲁乡土活态文化数字中枢，让民间的声音被看见，让齐鲁的故事被续写。">
+  <link rel="icon" type="image/svg+xml" href="assets/img/brand/emblem.svg">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/home.css">
+</head>
+<body>
+
+  <!-- ============ 顶栏 ============ -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="齐鲁拾遗首页">
+        <img class="brand__emblem" src="assets/img/brand/emblem.svg" alt="">
+        <span class="brand__text">
+          <span class="brand__name">齐鲁拾遗</span>
+          <span class="brand__sub">齐鲁乡土活态文化数字中枢</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="主导航">
+        <a href="index.html" class="is-active">首页</a>
+        <a href="#" data-pending="文化地图">文化地图</a>
+        <a href="#" data-pending="文化条目">文化条目</a>
+        <a href="#" data-pending="AI助手">AI助手</a>
+        <a href="#" data-pending="学生成果">学生成果</a>
+        <a href="#" data-pending="教师策展">教师策展</a>
+        <a href="#" data-pending="关于我们">关于我们</a>
+      </nav>
+
+      <div class="header-actions">
+        <form class="search-box" role="search" data-search>
+          <input type="search" placeholder="搜索你感兴趣的齐鲁文化…" aria-label="搜索齐鲁文化">
+          <button class="search-box__btn" type="submit" aria-label="搜索" data-icon="search"></button>
+        </form>
+        <button class="header-scan" type="button" aria-label="扫一扫" data-pending="扫一扫" data-icon="scan"></button>
+        <button class="btn btn--ghost" type="button" data-pending="登录">登录</button>
+        <button class="btn btn--primary" type="button" data-pending="注册">注册</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ Hero ============ -->
+  <section class="hero">
+    <div class="hero__inner">
+      <h1 class="hero__title">
+        齐鲁拾遗
+        <span class="seal seal--sm">拾遗</span>
+      </h1>
+      <p class="hero__slogan">让民间的声音，被看见 <i class="dot">·</i> 让齐鲁的故事，被续写</p>
+      <p class="hero__sub">—— 人工智能 + 在地化 + 共建式 · 齐鲁乡土活态文化数字中枢 ——</p>
+    </div>
+    <div class="hero__poem" aria-hidden="true">
+      <p>从山到海</p>
+      <p>从历史到生活</p>
+      <p>这里是齐鲁</p>
+      <p>也是我们的家乡</p>
+    </div>
+  </section>
+
+  <main class="container">
+
+    <!-- ============ 七大分类 ============ -->
+    <section class="category-strip" id="categoryStrip" aria-label="文化分类"></section>
+
+    <!-- ============ 三栏主区 ============ -->
+    <section class="home-grid">
+
+      <!-- 左：条目检索 -->
+      <aside class="filter-panel card" aria-label="条目检索">
+        <div class="filter-tabs" role="tablist">
+          <button class="is-active" type="button" role="tab">条目检索</button>
+          <button type="button" role="tab" data-pending="地图导览">地图导览</button>
+        </div>
+        <div class="filter-body">
+          <div class="filter-group">
+            <p class="filter-group__title" data-icon="home">按来源</p>
+            <div class="filter-selects">
+              <label class="filter-select">
+                <select><option>山东省</option><option>江苏省</option><option>河南省</option></select>
+              </label>
+              <label class="filter-select">
+                <select><option>选择地市</option><option>济南市</option><option>青岛市</option><option>烟台市</option><option>临沂市</option></select>
+              </label>
+              <label class="filter-select">
+                <select><option>选择县区</option><option>历下区</option><option>市中区</option><option>崂山区</option></select>
+              </label>
+              <label class="filter-select">
+                <select><option>选择乡镇/村</option><option>朱家峪村</option><option>竹泉村</option></select>
+              </label>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <p class="filter-group__title" data-icon="info">按状态</p>
+            <div class="filter-chips" data-chip-group>
+              <button class="chip is-active" type="button">全部</button>
+              <button class="chip" type="button">发布</button>
+              <button class="chip" type="button">精选</button>
+              <button class="chip" type="button">续写</button>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <p class="filter-group__title" data-icon="layers">按专题</p>
+            <div class="filter-chips" data-chip-group>
+              <button class="chip" type="button">黄河文化</button>
+              <button class="chip" type="button">运河文化</button>
+              <button class="chip" type="button">红色文化</button>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <p class="filter-group__title" data-icon="users">按供稿</p>
+            <div class="filter-chips" data-chip-group>
+              <button class="chip" type="button">课程</button>
+              <button class="chip" type="button">书院</button>
+              <button class="chip" type="button">社会</button>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn--primary" type="button" data-search-btn>
+          <span data-icon="search"></span>搜索条目
+        </button>
+      </aside>
+
+      <!-- 中：水墨山东地图 -->
+      <div class="map-card card" aria-label="山东省文化资源分布地图">
+        <div class="map-card__chart" id="mapChart"></div>
+        <div class="map-card__compass" data-icon="compass"><b>N</b></div>
+        <p class="map-card__decor">一图阅齐鲁<br>拾遗见山河</p>
+        <div class="map-legend">
+          <i></i>文化条目分布
+          <i class="is-hot" style="margin-left:8px"></i>重点地标
+        </div>
+        <div class="map-toggle" role="group" aria-label="地图图层切换">
+          <button class="is-active" type="button" data-layer="map">地图</button>
+          <button type="button" data-layer="satellite">卫星</button>
+        </div>
+        <button class="btn btn--primary map-explore" type="button" data-pending="文化地图">
+          <span data-icon="map-pin"></span>探索齐鲁地图
+        </button>
+      </div>
+
+      <!-- 右：数据 / 动态 / AI -->
+      <aside class="right-rail">
+        <div class="rail-card card">
+          <div class="rail-title">
+            <h3>平台数据</h3>
+            <span>共建 · 共享 · 共成长</span>
+          </div>
+          <div class="stat-grid" id="statGrid"></div>
+        </div>
+
+        <div class="rail-card card">
+          <div class="rail-title">
+            <h3>最新动态</h3>
+            <a class="rail-more" href="#" data-pending="最新动态">查看更多</a>
+          </div>
+          <ul class="news-list" id="newsList"></ul>
+        </div>
+
+        <div class="ai-banner">
+          <h3 class="ai-banner__title">AI <em>让家乡故事会说话</em></h3>
+          <p class="ai-banner__desc">对话齐鲁文化，开启你的探索之旅</p>
+          <button class="btn btn--primary" type="button" data-pending="AI助手">
+            立即体验<span data-icon="arrow-right"></span>
+          </button>
+          <svg class="ai-banner__robot" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+            <path d="M60 14v9" stroke="#2f6d96" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="60" cy="11" r="5.5" fill="#4d88ae"/>
+            <rect x="26" y="26" width="68" height="56" rx="17" fill="#fdfefe" stroke="#2f6d96" stroke-width="3"/>
+            <rect x="19" y="42" width="8" height="22" rx="4" fill="#7daac8"/>
+            <rect x="93" y="42" width="8" height="22" rx="4" fill="#7daac8"/>
+            <rect x="36" y="40" width="48" height="27" rx="13.5" fill="#163850"/>
+            <circle cx="50" cy="53.5" r="4.5" fill="#7dd3fc"/>
+            <circle cx="70" cy="53.5" r="4.5" fill="#7dd3fc"/>
+            <path d="M52 61c2.4 2.6 5.6 3.4 8 0" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="46" cy="76" r="3.2" fill="#adcbdf"/>
+            <circle cx="60" cy="76" r="3.2" fill="#adcbdf"/>
+            <circle cx="74" cy="76" r="3.2" fill="#adcbdf"/>
+            <path d="M47 92c4 4 22 4 26 0" stroke="#2f6d96" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ============ 精选条目 ============ -->
+    <section class="entry-section card">
+      <div class="entry-section__head">
+        <div class="entry-tabs" id="entryTabs" role="tablist"></div>
+        <a class="section-head__more" href="#" data-pending="更多条目">查看更多 <span data-icon="chevron-right"></span></a>
+      </div>
+      <div class="entry-grid" id="entryGrid"></div>
+    </section>
+  </main>
+
+  <!-- ============ 页脚 ============ -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <img class="brand__emblem" src="assets/img/brand/emblem.svg" alt="" width="44" height="44">
+          <span class="brand__text">
+            <span class="brand__name">齐鲁拾遗</span>
+            <span class="brand__sub">齐鲁乡土活态文化数字中枢</span>
+          </span>
+        </a>
+        <p>让民间的声音，被看见；让齐鲁的故事，被续写。<br>用数字技术守护乡土记忆，用青年力量传承文化基因。</p>
+      </div>
+      <div class="footer-col">
+        <h4>快速导航</h4>
+        <ul>
+          <li><a href="index.html">平台首页</a></li>
+          <li><a href="#" data-pending="文化地图">文化地图</a></li>
+          <li><a href="#" data-pending="文化条目">文化条目</a></li>
+          <li><a href="#" data-pending="AI助手">AI 助手</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>文化分类</h4>
+        <ul>
+          <li><a href="#" data-pending="岁时礼俗">岁时礼俗</a></li>
+          <li><a href="#" data-pending="老家味道">老家味道</a></li>
+          <li><a href="#" data-pending="街头巷尾">街头巷尾</a></li>
+          <li><a href="#" data-pending="齐鲁乡音">齐鲁乡音</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>帮助支持</h4>
+        <ul>
+          <li><a href="#" data-pending="关于我们">关于我们</a></li>
+          <li><a href="#" data-pending="登录">登录 / 注册</a></li>
+          <li><a href="#" data-pending="投稿指南">条目投稿指南</a></li>
+          <li><a href="#" data-pending="联系我们">联系我们</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      © 2026 齐鲁拾遗 <span>|</span> 人工智能 + 在地化 + 共建式 <span>|</span> 齐鲁乡土活态文化数字中枢
+    </div>
+  </footer>
+
+  <!-- ============ 移动端底部导航 ============ -->
+  <nav class="tabbar" aria-label="移动端导航">
+    <a href="index.html" class="is-active"><span data-icon="home"></span>首页</a>
+    <a href="#" data-pending="文化地图"><span data-icon="map-pin"></span>地图</a>
+    <a href="#" data-pending="文化条目"><span data-icon="list"></span>条目</a>
+    <a href="#" data-pending="AI助手"><span data-icon="robot"></span>AI助手</a>
+    <a href="#" data-pending="个人中心"><span data-icon="user"></span>我的</a>
+  </nav>
+
+  <script src="assets/vendor/echarts.min.js"></script>
+  <script src="assets/geo/shandong-geo.js"></script>
+  <script src="assets/geo/centroids.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/home.js"></script>
+</body>
+</html>

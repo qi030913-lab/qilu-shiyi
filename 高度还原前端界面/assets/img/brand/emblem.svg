@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" role="img" aria-label="齐鲁拾遗徽章">
+  <defs>
+    <linearGradient id="be-gold" x1="8" y1="4" x2="40" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f0d79e"/>
+      <stop offset="0.45" stop-color="#d3ac5f"/>
+      <stop offset="1" stop-color="#a87b2e"/>
+    </linearGradient>
+    <radialGradient id="be-disc" cx="0.42" cy="0.36" r="0.75">
+      <stop offset="0" stop-color="#fffdf6"/>
+      <stop offset="1" stop-color="#f3ead6"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#9a6f28" stroke-width="0.7" stroke-linejoin="round">
+    <path d="M21 16.2 C19.4 11.4 19.2 6.6 24 2.8 C28.8 6.6 28.6 11.4 27 16.2 C26 14.6 22 14.6 21 16.2 Z" fill="url(#be-gold)"/>
+    <path d="M21 16.2 C19.4 11.4 19.2 6.6 24 2.8 C28.8 6.6 28.6 11.4 27 16.2 C26 14.6 22 14.6 21 16.2 Z" fill="url(#be-gold)" transform="rotate(45 24 24)"/>
+    <path d="M21 16.2 C19.4 11.4 19.2 6.6 24 2.8 C28.8 6.6 28.6 11.4 27 16.2 C26 14.6 22 14.6 21 16.2 Z" fill="url(#be-gold)" transform="rotate(90 24 24)"/>
+    <path d="M21 16.2 C19.4 11.4 19.2 6.6 24 2.8 C28.8 6.6 28.6 11.4 27 16.2 C26 14.6 22 14.6 21 16.2 Z" fill="url(#be-gold)" transform="rotate(135 24 24)"/>
+    <path d="M21 16.2 C19.4 11.4 19.2 6.6 24 2.8 C28.8 6.6 28.6 11.4 27 16.2 C26 14.6 22 14.6 21 16.2 Z" fill="url(#be-gold)" transform="rotate(180 24 24)"/>
+    <path d="M21 16.2 C19.4 11.4 19.2 6.6 24 2.8 C28.8 6.6 28.6 11.4 27 16.2 C26 14.6 22 14.6 21 16.2 Z" fill="url(#be-gold)" transform="rotate(225 24 24)"/>
+    <path d="M21 16.2 C19.4 11.4 19.2 6.6 24 2.8 C28.8 6.6 28.6 11.4 27 16.2 C26 14.6 22 14.6 21 16.2 Z" fill="url(#be-gold)" transform="rotate(270 24 24)"/>
+    <path d="M21 16.2 C19.4 11.4 19.2 6.6 24 2.8 C28.8 6.6 28.6 11.4 27 16.2 C26 14.6 22 14.6 21 16.2 Z" fill="url(#be-gold)" transform="rotate(315 24 24)"/>
+  </g>
+  <circle cx="24" cy="24" r="12.6" fill="url(#be-disc)" stroke="url(#be-gold)" stroke-width="1.6"/>
+  <circle cx="24" cy="24" r="10.8" fill="none" stroke="rgba(168,123,46,0.35)" stroke-width="0.6"/>
+  <text x="24" y="25.4" text-anchor="middle" dominant-baseline="central" font-family="'Ma Shan Zheng','LiSu','STKaiti','KaiTi',serif" font-size="15" fill="#1a4563">齐</text>
+  <path d="M18.5 39.6 Q24 43.4 29.5 39.6 Q28 42.4 24 42.8 Q20 42.4 18.5 39.6 Z" fill="url(#be-gold)" stroke="#9a6f28" stroke-width="0.6" stroke-linejoin="round"/>
+</svg>
