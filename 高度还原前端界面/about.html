@@ -14,20 +14,16 @@
 <body>
   <header data-site-header data-active="about"></header>
 
-  <main>
-    <!-- Hero -->
-    <section class="page-hero about-hero">
-      <div class="container page-hero__inner">
-        <h1 class="page-hero__title">关于我们<span class="seal seal--sm">拾遗</span></h1>
-        <p class="page-hero__slogan">让齐鲁的故事，被更多人看见</p>
-        <p class="page-hero__sub">—— 用数字技术守护乡土记忆　用青年力量传承文化基因 ——</p>
-      </div>
-    </section>
+  <!-- 命名大 Hero（common.js 注入） -->
+  <div data-hero="titled" data-title="关于我们" data-seal="齐鲁"
+       data-slogan="让齐鲁的故事，被更多人看见"
+       data-sub="用数字技术守护乡土记忆　用青年力量传承文化基因"></div>
 
+  <main>
     <div class="container about-wrap">
       <!-- 第一行：平台介绍 / 平台定位 / 三理念 -->
       <div class="about-grid about-grid--3">
-        <section class="panel about-card">
+        <section class="panel about-card about-card--intro">
           <div class="panel__head">
             <span class="panel__icon panel__icon--mountain" data-icon="mountain"></span>
             <div>
@@ -39,7 +35,7 @@
           <div class="about-ink" id="introBrush"></div>
         </section>
 
-        <section class="panel about-card">
+        <section class="panel about-card about-card--position">
           <div class="panel__head">
             <span class="panel__icon panel__icon--target" data-icon="target"></span>
             <div>
@@ -54,7 +50,7 @@
           </div>
         </section>
 
-        <section class="panel about-card">
+        <section class="panel about-card about-card--mode">
           <div class="panel__head">
             <span class="panel__icon panel__icon--jade" data-icon="share"></span>
             <div>
@@ -64,12 +60,13 @@
           </div>
           <div class="mode-circles" id="modeCircles"></div>
           <p class="mode-foot">技术服务文化 · 青年连接乡土 · 众人共建未来</p>
+          <div class="about-ink about-ink--mode" aria-hidden="true"></div>
         </section>
       </div>
 
       <!-- 第二行：平台价值 / 技术方案 / 共建模式 -->
       <div class="about-grid about-grid--3">
-        <section class="panel about-card">
+        <section class="panel about-card about-card--value">
           <div class="panel__head">
             <span class="panel__icon panel__icon--diamond" data-icon="diamond"></span>
             <div>
@@ -81,7 +78,7 @@
           <p class="value-quote">“让传统在当代生活中生长，让乡土文化成为未来的生态。”</p>
         </section>
 
-        <section class="panel about-card">
+        <section class="panel about-card about-card--tech">
           <div class="panel__head">
             <span class="panel__icon panel__icon--gear" data-icon="gear"></span>
             <div>
@@ -93,7 +90,7 @@
           <p class="tech-foot">用数字技术，筑牢文化传承的底座</p>
         </section>
 
-        <section class="panel about-card">
+        <section class="panel about-card about-card--partner">
           <div class="panel__head">
             <span class="panel__icon panel__icon--ochre" data-icon="handshake"></span>
             <div>
@@ -114,7 +111,7 @@
           <span class="panel__icon" data-icon="chart"></span>
           <div>
             <h2>三年发展规划</h2>
-            <p class="about-card__sub">分阶段 · 可落地 · 能持续 · 见成效</p>
+            <p class="about-card__sub"><span class="title-desk">分阶段 · 可落地 · 能持续 · 见成效</span><span class="title-m">让齐鲁文化走向更远的未来</span></p>
           </div>
         </div>
         <div class="roadmap-flow" id="roadmapFlow"></div>

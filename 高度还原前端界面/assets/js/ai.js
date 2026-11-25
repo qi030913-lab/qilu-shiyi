@@ -139,7 +139,7 @@
   function aiMsgHTML(inner) {
     return `
       <div class="msg msg--ai">
-        <span class="msg__avatar msg__avatar--ai">${icon('robot')}</span>
+        <span class="msg__avatar msg__avatar--ai"><img src="assets/img/extras/robot-mascot.jpeg" alt="AI 助手" loading="lazy"></span>
         <div class="msg__bubble"><div class="ai-bubble">${inner}</div></div>
       </div>`;
   }
@@ -147,7 +147,7 @@
   function typingHTML() {
     return `
       <div class="msg msg--ai msg--typing" id="chatTyping">
-        <span class="msg__avatar msg__avatar--ai">${icon('robot')}</span>
+        <span class="msg__avatar msg__avatar--ai"><img src="assets/img/extras/robot-mascot.jpeg" alt="AI 助手"></span>
         <div class="msg__bubble">
           <div class="ai-bubble">
             <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>

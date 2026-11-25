@@ -10,6 +10,8 @@ await page.goto('http://127.0.0.1:4610/ai.html', { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
 const assert = (cond, msg) => { if (!cond) throw new Error('断言失败: ' + msg); console.log('✓', msg); };
 const tap = (sel) => page.$eval(sel, (el) => el.click());
+const imgLoaded = (sel) => page.$eval(sel, (el) => el.complete && el.naturalWidth > 0).catch(() => false);
+const display = (sel) => page.$eval(sel, (el) => getComputedStyle(el).display);
 
 // 1. 能力卡
 assert(await page.locator('.ai-cap').count() === 5, '渲染 5 张能力卡');
@@ -39,6 +41,25 @@ assert(await page.locator('.ai-point').count() === 4, '回答含 4 个编号要�
 assert(await page.locator('.chat-place').count() === 4, '回答含 4 个地点卡');
 assert(await page.locator('.chat-refs a').count() === 3, '回答含 3 条参考来源');
 assert(await page.locator('.chat-act').count() === 3, '回答含复制/有用/没用 3 个操作');
+
+// 3b. 原型还原：机器人头像 / 泉水专用四图 / 间隔号（对照 齐鲁拾遗6.jpg）
+const avatarSrc = await page.$eval('.msg__avatar--ai img', (el) => el.getAttribute('src'));
+assert(avatarSrc === 'assets/img/extras/robot-mascot.jpeg', 'AI 头像为机器人吉祥物图片');
+assert(await imgLoaded('.msg__avatar--ai img'), '机器人头像加载成功');
+const placeSrcs = await page.$$eval('.chat-place img', (els) => els.map((el) => el.getAttribute('src')));
+assert(placeSrcs.join('|') === [
+  'assets/img/extras/spring-baotu.jpeg',
+  'assets/img/extras/spring-daming.jpeg',
+  'assets/img/extras/spring-heihu.jpeg',
+  'assets/img/extras/spring-wulong.jpeg',
+].join('|'), '泉水四图为专用素材（趵突/大明湖/黑虎/五龙潭）');
+assert((await page.locator('.chat-place__sub').allTextContents()).join('|') ===
+  '天下第一泉|泉城明珠|泉水映石，声如虎啸|潭深泉涌，古韵悠长', '四地点描述小字与原型一致');
+assert(await page.locator('.hero-title-sep').count() === 1, 'Hero 间隔号走专用 span（非毛笔大字）');
+const sepFs = await page.$eval('.hero-title-sep', (el) => parseFloat(getComputedStyle(el).fontSize));
+const titleFs = await page.$eval('.hero-latin', (el) => parseFloat(getComputedStyle(el).fontSize));
+assert(sepFs < titleFs * 0.6, `间隔号字号显著小于标题（${Math.round(sepFs)} < ${Math.round(titleFs)}）`);
+assert(await display('.ai-vertical') === 'none', '1440 视口竖排装饰隐藏（留白带不足）');
 
 // 4. 发送：空内容 toast（先清掉上一步建议填入的文本）
 await page.fill('#chatText', '');
@@ -79,6 +100,9 @@ await page.waitForTimeout(200);
 
 // 8. 固定右栏与底部
 assert(await page.locator('#relatedGrid a').count() === 5, '相关文化条目 5 个');
+const relatedSrcs = await page.$$eval('#relatedGrid img', (els) => els.map((el) => el.getAttribute('src')));
+assert(relatedSrcs.every((s) => s.startsWith('assets/img/')), '相关条目五图路径全部有效');
+assert(relatedSrcs.filter((s) => s.includes('spring-')).length === 3, '相关条目前三项为泉水素材');
 assert(await page.locator('#routeMeta span').count() === 3, '研学路线 3 项元信息');
 assert(await page.locator('#qaGrid .qa-card').count() === 3, '学生问答示例 3 张');
 assert(await page.locator('#knowGrid .know-card').count() === 3, '知识卡片 3 张');
@@ -92,7 +116,7 @@ await page.waitForTimeout(150);
 assert(await chip.evaluate((el) => el.classList.contains('is-on')) === !wasOn, '深度思考开关可切换');
 
 // 10. 多视口横向溢出 + 面板实测宽度
-for (const w of [1440, 1280, 768, 390]) {
+for (const w of [1440, 1280, 860, 768, 390]) {
   await page.setViewportSize({ width: w, height: 900 });
   await page.waitForTimeout(350);
   const sw = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -106,5 +130,39 @@ assert(panelMeasure.right <= panelMeasure.vw,
   `390px 对话面板右缘在视口内 (right=${panelMeasure.right}, vw=${panelMeasure.vw})`);
 
 assert(errors.length === 0, '全程无 console error: ' + JSON.stringify(errors));
+await ctx.close();
+
+/* ---------- 宽屏竖排装饰：1536 单列不重叠 / 1720 恢复原型三列 ---------- */
+for (const [w, threeCol] of [[1536, false], [1720, true]]) {
+  const wctx = await browser.newContext({ viewport: { width: w, height: 1024 } });
+  const wp = await wctx.newPage();
+  await wp.goto('http://127.0.0.1:4610/ai.html', { waitUntil: 'networkidle' });
+  await wp.waitForTimeout(500);
+  const geo = await wp.evaluate(() => {
+    const v = document.querySelector('.ai-vertical');
+    const wrap = document.querySelector('.ai-wrap');
+    const vb = v.getBoundingClientRect();
+    const wb = wrap.getBoundingClientRect();
+    const br = v.querySelector('br');
+    return {
+      display: getComputedStyle(v).display,
+      vL: Math.round(vb.left), vR: Math.round(vb.right), vW: Math.round(vb.width),
+      wrapR: Math.round(wb.right), vw: window.innerWidth,
+      brDisplay: br ? getComputedStyle(br).display : null,
+      seal: v.querySelectorAll('.ai-vertical__seal').length,
+    };
+  });
+  assert(geo.display === 'block', `${w} 视口竖排装饰显示`);
+  assert(geo.vR <= geo.vw && geo.vL >= geo.wrapR - 4,
+    `${w} 视口竖排落在留白带不压内容（l=${geo.vL}, wrapR=${geo.wrapR}, r=${geo.vR}/${geo.vw}）`);
+  assert(geo.brDisplay === (threeCol ? 'inline' : 'none'),
+    `${w} 视口竖排${threeCol ? '恢复三列（br 生效）' : '单列连排（br 隐藏）'}`);
+  if (!threeCol) assert(geo.vW < 40, `1536 单列盒宽收窄入留白带（${geo.vW}px）`);
+  assert(geo.seal === 1, `${w} 视口竖排带红色方形拾遗印章`);
+  const sw = await wp.evaluate(() => document.documentElement.scrollWidth);
+  assert(sw <= w, `${w} 视口无横向溢出 (scrollWidth=${sw})`);
+  await wctx.close();
+}
+
 await browser.close();
 console.log('\n全部通过');

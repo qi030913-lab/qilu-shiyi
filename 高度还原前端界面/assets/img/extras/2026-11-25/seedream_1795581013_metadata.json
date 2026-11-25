@@ -1,0 +1,54 @@
+{
+  "delivery_status": "complete",
+  "downloaded_count": 1,
+  "failed_download_count": 0,
+  "model": "doubao-seedream-5.0-pro",
+  "routing_reason": "显式模型选择",
+  "registry": {
+    "source": "builtin",
+    "revision": 1,
+    "offline": true,
+    "cache_age_ms": null,
+    "warning": "使用内置配置；无法获知尚未同步的远端变化",
+    "refresh_attempted": false,
+    "refresh": {
+      "refresh": false,
+      "reason": "offline",
+      "channel": "seedream",
+      "last_success_at": null,
+      "last_attempt_at": 1794632223531,
+      "next_check_at": null,
+      "next_retry_at": 1794718623531,
+      "interval_days": 7,
+      "revision": 1,
+      "source": "builtin",
+      "registry_file": false
+    },
+    "stale": false
+  },
+  "layer_decomposition": false,
+  "output_format": "jpeg",
+  "prompt": "一位四十岁左右的中国中学男教师正面肖像，戴细框眼镜，穿浅蓝色衬衫，温和微笑，干净的浅灰纯色背景，柔和自然光，写实人像摄影，肩部以上构图，主体居中, 电影质感, 高分辨率, 细节丰富, 专业摄影, 构图精美, 色彩协调, 专业摄影, 索尼A7R5, f/1.8大光圈, RAW格式, 超写实, 细节锐利",
+  "original_prompt": "一位四十岁左右的中国中学男教师正面肖像，戴细框眼镜，穿浅蓝色衬衫，温和微笑，干净的浅灰纯色背景，柔和自然光，写实人像摄影，肩部以上构图，主体居中",
+  "mode": "text-to-image",
+  "size": "1024x1024",
+  "sequential": false,
+  "count": 1,
+  "stream": false,
+  "watermark": false,
+  "generation_time": 16.868,
+  "image_count": 1,
+  "optimize": true,
+  "detected_style": "写实风",
+  "images": [
+    {
+      "output_format": "jpeg",
+      "size": "1024x1024",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-pro/1a023477cb36d24638196eb61f75dc8806ce2d591010185597120/Image/2129352401/021795581010195d2ec6088cd57f16be69183642d63bc774320a1.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLT_REDACTED%2F20261125%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261125T043025Z&X-Tos-Expires=86400&X-Tos-Signature=2fd2b67195e577fb4148c645b5aef78deed0ce5bca8520e499f2c26cddab86d4&X-Tos-SignedHeaders=host",
+      "file_name": "seedream_1795581013_1.jpg",
+      "download_success": true,
+      "download_error": null,
+      "index": 1
+    }
+  ]
+}

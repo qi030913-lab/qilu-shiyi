@@ -37,6 +37,14 @@
     });
   }
 
+  /* 头像：有照片用照片，否则姓氏字牌兜底 */
+  function avatarHTML(name, avatar, cls) {
+    if (avatar) {
+      return `<span class="avatar avatar--photo ${cls || ''}"><img src="${avatar}" alt="${name}" loading="lazy"></span>`;
+    }
+    return `<span class="avatar ${cls || ''}" style="background:${D.avatarTone(name)}">${name.charAt(0)}</span>`;
+  }
+
   function renderWorks() {
     const list = activeTab === 'all' ? D.WORKS : D.WORKS.filter((w) => w.type === activeTab);
     document.getElementById('workGrid').innerHTML = list.map((w) => `
@@ -49,10 +57,10 @@
           <h3 class="work-card__title">${w.title}</h3>
           <p class="work-card__desc">${w.desc}</p>
           <div class="work-card__author">
-            <span class="avatar" style="background:${D.avatarTone(w.author)}">${w.author.charAt(0)}</span>
+            ${avatarHTML(w.author, w.avatar)}
             <div class="work-card__who">
               <b>${w.author}</b>
-              <small>${w.school}《${w.course}》</small>
+              <small><span class="work-card__school">${w.school}</span><span class="work-card__course">《${w.course}》</span></small>
             </div>
           </div>
           <div class="work-card__stats">
@@ -229,9 +237,12 @@
     const nodes = D.NETWORK_NODES.map((n, i) => {
       const p = NODE_POS[i];
       const ch = n.name.split('·')[0].trim().charAt(0);
+      const avatar = n.avatar
+        ? `<span class="avatar avatar--photo"><img src="${n.avatar}" alt="${n.name}" loading="lazy"></span>`
+        : `<span class="avatar" style="background:${D.avatarTone(n.name)}">${ch}</span>`;
       return `
         <div class="net-node" style="--x:${p.x}%;--y:${p.y}%" data-pending>
-          <span class="avatar" style="background:${D.avatarTone(n.name)}">${ch}</span>
+          ${avatar}
           <span>
             <b>${n.name}</b>
             <small>${n.times}次合作</small>

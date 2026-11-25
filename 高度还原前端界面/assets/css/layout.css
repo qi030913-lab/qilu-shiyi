@@ -116,6 +116,64 @@
 .header-actions .btn--ghost { background: rgba(255, 255, 255, 0.7); }
 .header-scan { display: none; }
 
+/* 登录态（教师页）：铃铛 + 用户卡 */
+.header-bell {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--primary-700);
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(31, 85, 122, 0.18);
+  flex: none;
+}
+.header-bell svg { width: 20px; height: 20px; }
+.header-bell__badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+}
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 12px 4px 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(31, 85, 122, 0.18);
+  flex: none;
+}
+.header-user__avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 6px rgba(22, 56, 80, 0.18);
+}
+.header-user__text { display: flex; flex-direction: column; line-height: 1.25; text-align: left; }
+.header-user__text b { font-size: 14px; color: var(--ink-900); }
+.header-user__text small { font-size: 11px; color: var(--ink-500); white-space: nowrap; }
+
+/* 毛笔字体不含拉丁字形，标题中的拉丁字符回退无衬线 */
+.hero-latin {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
 /* ============ Hero ============ */
 .hero {
   position: relative;
@@ -152,6 +210,15 @@
   text-shadow: 0 2px 14px rgba(255, 255, 255, 0.75);
 }
 .hero__title .seal { align-self: flex-start; margin-top: 8px; }
+/* 毛笔字体不含间隔号字形，回退字体会渲染成超大圆点；降字号改无衬线，对齐原型小中点 */
+.hero-title-sep {
+  font-family: var(--font-sans);
+  font-size: 0.34em;
+  font-weight: 400;
+  letter-spacing: 0;
+  margin: 0 0.1em;
+  align-self: center;
+}
 .hero__slogan {
   margin-top: 14px;
   font-size: 23px;
@@ -277,7 +344,7 @@
   .brand__emblem { width: 40px; height: 40px; }
   .brand__name { font-size: 24px; }
   .brand__sub { display: block; font-size: 10.5px; letter-spacing: 0.12em; }
-  .main-nav, .header-actions .btn { display: none; }
+  .main-nav, .header-actions .btn, .header-bell, .header-user { display: none; }
   .header-actions { margin-left: auto; }
   .header-scan {
     display: grid;

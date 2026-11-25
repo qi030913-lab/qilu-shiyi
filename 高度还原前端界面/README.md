@@ -36,16 +36,33 @@ node _tools/server.js          # 默认 http://127.0.0.1:4610
 │   │   ├── common.js        # 内联 SVG 图标库（qlIcon/QL_ICONS）+ 头尾 TabBar 注入 + toast
 │   │   ├── data.js          # 全站 mock 数据（文案/数字对照原型，改内容只改这里）
 │   │   └── home|map|entries|entry|works|teacher|ai|about.js   # 各页渲染与交互
-│   ├── img/                 # seedream 生成素材（hero/7 分类/6 条目）+ 品牌徽章 SVG
+│   ├── img/                 # seedream 生成素材（hero/7 分类/6 条目/extras 补图批次）+ 品牌徽章 SVG
 │   ├── fonts/               # Ma Shan Zheng 毛笔子集 woff2（仅含静态文案用字，OFL）
 │   ├── geo/                 # 山东 16 地市 GeoJSON（*.js 包装版供 file:// 使用）
 │   └── vendor/echarts.min.js
 └── _tools/                  # 开发工具（交付可保留可删）
     ├── server.js            # 零依赖静态服务器（端口 4610）
-    ├── shoot.mjs            # Playwright 三视口截图（桌面 1440 / 移动 390 整页+首屏）
-    ├── interact.mjs         # 首页探针式冒烟（输出 JSON 汇总）
-    ├── *-interact.mjs       # 其余 6 页断言式冒烟（含四视口横向溢出检查）
-    └── shots/               # 截图产物
+    ├── sanity.mjs           # 8 页可访问性 + Hero 骨架探针
+    ├── patrol.mjs           # 8 页 × 5 视口（1536/1280/860/768/390）零横向溢出、零 console error 巡检
+    ├── interact.mjs         # 首页探针式冒烟
+    ├── *-interact.mjs       # 其余 7 页断言式冒烟（结构/素材/移动重排/多视口溢出）
+    ├── cmp-shoot.mjs        # 8 页 × 桌面 1536/移动 390 对照原型截图 -> shots/cmp/
+    ├── shot-*.mjs           # 各页专项截图（含 element 局部截图与探针）
+    ├── gen-*.mjs            # seedream 补图生成脚本（素材批次留痕）
+    └── shots/               # 截图产物（cmp/ 为与原型同宽的对照图）
+```
+
+## 测试与回归
+
+```bash
+node _tools/server.js        # 先起静态服务器（4610）
+node _tools/sanity.mjs       # 8 页骨架快检
+node _tools/patrol.mjs       # 全站 40 组视口巡检（CI 口径，非零退出）
+for t in interact map-interact entries-interact entry-interact \
+         works-interact teacher-interact ai-interact about-interact; do
+  node _tools/$t.mjs         # 8 套页面级断言冒烟
+done
+node _tools/cmp-shoot.mjs    # 重拍 shots/cmp/ 下 16 张对照截图
 ```
 
 ## 设计约定
@@ -72,4 +89,5 @@ node _tools/server.js          # 默认 http://127.0.0.1:4610
 | 齐鲁拾遗6.jpg（无移动稿） | AI 助手 `ai.html` | ✅ 已交付（对话流/四 Tab 侧栏，移动自适应） |
 | 齐鲁拾遗5.jpg / 手机版7 | 关于我们 `about.html` | ✅ 已交付 |
 
-八屏全部交付，七套冒烟（首页探针 + 六页断言，含 1440/1280/768/390 四视口横向溢出检查）全绿。
+八屏全部交付。回归口径：8 套页面级冒烟全绿，`patrol.mjs` 8 页 × 5 视口
+（1536/1280/860/768/390）零横向溢出、零 console error；对照截图见 `_tools/shots/cmp/`。

@@ -34,14 +34,15 @@
       </div>`).join('');
   }
 
-  /* ---------- 最新动态 ---------- */
+  /* ---------- 最新动态（桌面全年份 / 移动短日期，CSS 切换） ---------- */
   function renderNews() {
     const el = document.getElementById('newsList');
     el.innerHTML = D.NEWS.map((n) => `
       <li class="news-item" data-pending="动态详情">
         <span class="news-item__dot" data-tone="${n.tone}"></span>
         <span class="news-item__text">${n.text}</span>
-        <span class="news-item__date">${n.date.slice(5)}</span>
+        <span class="news-item__date news-item__date--full">${n.date}</span>
+        <span class="news-item__date news-item__date--short">${n.date.slice(5)}</span>
       </li>`).join('');
   }
 
@@ -57,24 +58,41 @@
     });
   }
 
-  function renderEntries() {
-    const el = document.getElementById('entryGrid');
-    el.innerHTML = D.ENTRIES.map((item) => `
+  function entryCardHTML(item, mobile) {
+    const author = mobile
+      ? `<span class="avatar avatar--sm" style="background:${D.avatarTone(item.author)}">${item.author.charAt(0)}</span>
+         <span><b>${item.author}</b></span>`
+      : `<span class="avatar avatar--sm" style="background:${D.avatarTone(item.author)}">${item.author.charAt(0)}</span>
+         <span><b>${item.author}</b> · 《${item.course}》</span>`;
+    return `
       <a class="entry-card" href="entry.html">
         <div class="entry-card__cover">
           <img src="${item.img}" alt="${item.title}" loading="lazy">
           <span class="tag tag--${item.cat}">${item.catName}</span>
         </div>
         <h3 class="entry-card__title">${item.title}</h3>
-        <div class="entry-card__author">
-          <span class="avatar avatar--sm" style="background:${D.avatarTone(item.author)}">${item.author.charAt(0)}</span>
-          <span><b>${item.author}</b> · 《${item.course}》</span>
-        </div>
+        <div class="entry-card__author">${author}</div>
         <div class="entry-card__meta">
           <span class="meta-item"><span data-icon="eye"></span>${item.views}</span>
           <span class="meta-item"><span data-icon="heart"></span>${item.likes}</span>
         </div>
-      </a>`).join('');
+      </a>`;
+  }
+
+  function renderEntries() {
+    document.getElementById('entryGrid').innerHTML = D.ENTRIES.map((i) => entryCardHTML(i, false)).join('');
+    const mTabs = document.getElementById('entryTabsMobile');
+    const mGrid = document.getElementById('entryGridMobile');
+    if (mTabs) {
+      mTabs.innerHTML = D.MOBILE_ENTRY_TABS.map((t, i) =>
+        `<button type="button" role="tab" class="${i === 0 ? 'is-active' : ''}">${t}</button>`).join('');
+      mTabs.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        mTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('is-active', b === btn));
+      });
+    }
+    if (mGrid) mGrid.innerHTML = D.MOBILE_ENTRIES.map((i) => entryCardHTML(i, true)).join('');
   }
 
   /* ---------- 筛选 chips 单选 ---------- */
@@ -109,20 +127,17 @@
   function cityShort(name) { return name.replace(/市$/, ''); }
 
   function buildMapOption() {
+    const T = window.qlMapTheme;
+    const el = document.getElementById('mapChart');
+    // 移动双列下地图卡很窄：居中布局、收紧字号、隐藏地标文字避免与 pin 重叠
+    const narrow = !!el && el.clientWidth < 420;
     const counts = D.CITY_COUNTS;
     const max = Math.max(...Object.values(counts));
     const min = Math.min(...Object.values(counts));
-    // 按条目数量插值青绿深浅（数量越多越浓）
-    const mix = (v) => {
-      const t = (v - min) / Math.max(1, (max - min));
-      const alpha = 0.22 + t * 0.3;
-      return satellite
-        ? `rgba(31, 85, 122, ${0.38 + t * 0.28})`
-        : `rgba(74, 166, 148, ${alpha})`;
-    };
+    // 青绿山水配色：浅苔绿 → 深青玉，数量越多越浓
     const regions = Object.keys(counts).map((name) => ({
       name,
-      itemStyle: { areaColor: mix(counts[name]) },
+      itemStyle: { areaColor: T.regionColor(counts[name], min, max, satellite) },
     }));
 
     const centroidOf = {};
@@ -164,25 +179,25 @@
       geo: {
         map: 'shandong',
         roam: false,
-        layoutCenter: ['50%', '52%'],
-        layoutSize: '96%',
+        layoutCenter: narrow ? ['50%', '50%'] : ['50%', '52%'],
+        layoutSize: narrow ? '102%' : '96%',
         regions,
         itemStyle: {
-          borderColor: satellite ? '#d6e5ef' : '#1f557a',
-          borderWidth: 1.1,
-          shadowColor: 'rgba(31, 85, 122, 0.28)',
+          borderColor: T.borderColor(satellite),
+          borderWidth: 1.2,
+          shadowColor: satellite ? 'rgba(16,42,61,0.4)' : 'rgba(47,125,110,0.32)',
           shadowBlur: 14,
           shadowOffsetY: 6,
         },
         emphasis: {
-          itemStyle: { areaColor: 'rgba(47,109,150,0.5)' },
-          label: { color: '#102a3d', fontWeight: 800 },
+          itemStyle: { areaColor: satellite ? 'rgba(47,109,150,0.55)' : 'rgba(41,133,105,0.78)' },
+          label: { color: satellite ? '#102a3d' : '#163d36', fontWeight: 800 },
         },
         select: { disabled: true },
         label: {
           show: true,
-          color: '#1c2b33',
-          fontSize: 12,
+          color: T.labelColor(satellite),
+          fontSize: narrow ? 9.5 : 12,
           fontWeight: 600,
           formatter: (p) => cityShort(p.name),
           textShadowColor: 'rgba(255,255,255,0.85)',
@@ -197,7 +212,7 @@
           data: bubbles,
           symbolSize: (val) => 4 + Math.sqrt(val[2]) * 0.42,
           itemStyle: {
-            color: satellite ? 'rgba(125,211,252,0.6)' : 'rgba(47,109,150,0.42)',
+            color: T.bubbleColor(satellite),
             borderColor: 'rgba(255,255,255,0.85)',
             borderWidth: 1,
           },
@@ -209,11 +224,12 @@
           type: 'effectScatter',
           coordinateSystem: 'geo',
           data: landmarks,
-          symbolSize: 11,
-          rippleEffect: { brushType: 'stroke', scale: 3.2, period: 4 },
-          itemStyle: { color: '#c8402f', shadowColor: 'rgba(200,64,47,0.5)', shadowBlur: 8 },
+          symbol: T.pinSymbol,
+          symbolSize: narrow ? 15 : 22,
+          rippleEffect: { brushType: 'stroke', scale: 2.6, period: 4 },
+          itemStyle: { color: T.pinColor, shadowColor: 'rgba(200,64,47,0.5)', shadowBlur: 8 },
           label: {
-            show: true,
+            show: !narrow,
             position: 'right',
             formatter: '{b}',
             color: '#8c2a21',

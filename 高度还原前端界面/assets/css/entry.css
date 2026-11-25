@@ -4,36 +4,44 @@
 
 .entry-wrap { padding-top: 22px; padding-bottom: 10px; }
 
-/* ---------- 详情 Hero：左图右文大卡 ---------- */
+/* ---------- 详情 Hero：全幅照片 + 白色操作条 ---------- */
 .entry-hero {
   position: relative;
-  display: grid;
-  grid-template-columns: 38% 1fr;
+  margin-top: 14px;
   border-radius: var(--radius-xl);
   overflow: hidden;
   box-shadow: var(--shadow-base);
   border: var(--border-light);
   background: var(--card);
-  min-height: 348px;
-}
-.entry-hero__img { position: relative; min-height: 348px; }
-.entry-hero__img img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-.entry-hero__body {
-  position: relative;
-  padding: 28px 30px 24px;
   display: flex;
   flex-direction: column;
+}
+.entry-hero__stage { position: relative; height: 440px; }
+.entry-hero__bg { position: absolute; inset: 0; }
+.entry-hero__bg img { width: 100%; height: 100%; object-fit: cover; }
+.entry-hero__veil {
+  position: absolute; inset: 0;
   background:
-    linear-gradient(120deg, rgba(253, 251, 245, 0.97), rgba(238, 244, 248, 0.92)),
-    url('../img/hero/hero-bg.jpeg') right bottom / cover;
+    linear-gradient(90deg, rgba(16, 42, 61, 0) 30%, rgba(16, 42, 61, 0.55) 64%, rgba(16, 42, 61, 0.72) 100%),
+    linear-gradient(180deg, rgba(16, 42, 61, 0.22) 0%, rgba(16, 42, 61, 0) 32%, rgba(16, 42, 61, 0.28) 72%, rgba(16, 42, 61, 0.58) 100%);
+}
+.entry-hero__topicons { display: none; }
+.entry-hero__body {
+  position: absolute;
+  right: 4.5%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 52%;
+  color: #fff;
 }
 .entry-hero__title-row { display: flex; align-items: flex-start; gap: 12px; }
 .entry-hero__title {
   font-family: var(--font-brush);
-  font-size: 40px;
-  color: var(--ink-900);
+  font-size: 42px;
+  color: #fff;
   letter-spacing: 0.06em;
   line-height: 1.2;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
 }
 .entry-hero__seal {
   writing-mode: vertical-rl;
@@ -41,18 +49,29 @@
   border-radius: 5px;
   font-size: 14px;
   letter-spacing: 2px;
+  flex: none;
 }
 .entry-hero__subtitle {
-  margin-top: 8px;
+  margin-top: 10px;
   font-family: var(--font-song);
   font-size: 18px;
   font-weight: 700;
-  color: var(--primary-700);
+  color: rgba(255, 255, 255, 0.95);
   letter-spacing: 0.08em;
 }
-.entry-hero__intro { margin-top: 10px; font-size: 14px; color: var(--ink-600); line-height: 1.8; }
+.entry-hero__intro { margin-top: 10px; font-size: 14px; color: rgba(255, 255, 255, 0.92); line-height: 1.8; }
 .entry-hero__tags { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 14px; }
-.entry-hero__actions { display: flex; gap: 12px; margin-top: 18px; }
+.entry-hero__tags .tag-chip {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+.entry-hero__bar {
+  position: relative;
+  background: rgba(255, 255, 255, 0.97);
+  padding: 14px 26px 16px;
+}
+.entry-hero__actions { display: flex; gap: 12px; }
 .entry-hero__actions .btn { padding: 9px 22px; }
 .btn--fav { color: var(--cinnabar-600); background: #fff; border: 1.5px solid rgba(200, 64, 47, 0.35); }
 .btn--fav:hover { background: var(--cinnabar-50); border-color: var(--cinnabar-400); }
@@ -60,8 +79,7 @@
 .btn--share:hover { background: var(--primary-50); }
 
 .entry-hero__meta {
-  margin-top: auto;
-  padding-top: 18px;
+  margin-top: 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -69,14 +87,19 @@
   font-size: 13px;
   color: var(--ink-600);
 }
-.entry-hero__meta .meta-group { display: inline-flex; align-items: center; gap: 8px; }
+.entry-hero__meta .meta-group { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .entry-hero__meta .meta-ico {
   width: 30px; height: 30px; border-radius: 50%;
   display: grid; place-items: center;
   background: var(--primary-50); color: var(--primary-600);
+  flex: none;
 }
 .entry-hero__meta .meta-ico svg { width: 16px; height: 16px; }
 .entry-hero__meta b { color: var(--ink-800); }
+
+/* 照片头像 */
+.avatar--photo { padding: 0; overflow: hidden; background: #fff; }
+.avatar--photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 
 /* ---------- 主体两栏 ---------- */
 .entry-grid {
@@ -87,47 +110,50 @@
   align-items: start;
 }
 .entry-main { min-width: 0; }
-.entry-side { display: flex; flex-direction: column; gap: 18px; }
+.entry-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 
-/* 简介 + 名言 */
+/* 简介 + 水墨名言卡 */
 .intro-layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: stretch; }
 .prose { font-size: 14.5px; line-height: 2; color: var(--ink-700); text-align: justify; }
 .quote-card {
   border-radius: var(--radius-base);
   border: 1px solid var(--paper-300);
-  background:
-    linear-gradient(160deg, rgba(253, 251, 245, 0.9), rgba(243, 236, 217, 0.55)),
-    url('../img/hero/hero-bg.jpeg') center / cover;
+  background: linear-gradient(160deg, rgba(253, 251, 245, 0.92), rgba(243, 236, 217, 0.6));
   display: flex;
   flex-direction: column;
-  align-items: center;
+  padding: 0;
+  overflow: hidden;
+  margin: 0;
+}
+.quote-card__text {
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
   justify-content: center;
-  text-align: center;
-  padding: 24px 18px;
+  flex: 1;
 }
 .quote-card p {
   font-family: var(--font-song);
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
   color: var(--ink-800);
   line-height: 1.9;
   letter-spacing: 0.06em;
+  text-align: center;
 }
-.quote-card footer { margin-top: 12px; font-size: 13px; color: var(--ink-500); }
+.quote-card footer { margin-top: 12px; font-size: 13px; color: var(--ink-500); text-align: center; }
+.quote-card__img { width: 100%; height: 150px; object-fit: cover; object-position: right bottom; flex: none; }
+@media (min-width: 861px) {
+  .quote-card { flex-direction: row; }
+  .quote-card__img { width: 46%; height: auto; min-height: 100%; }
+}
 
-/* 田野记录 */
-.field-note { position: relative; }
-.field-note .btn { margin-top: 14px; }
-.field-note__media img {
-  width: 100%;
-  border-radius: var(--radius-base);
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-}
-.field-note__media .btn { width: 100%; }
+/* 田野记录：桌面按钮在面板头部右侧，配图仅移动版展示 */
+.field-note__btn-mobile { display: none; }
+.field-note__btn-desktop { margin-left: auto; padding: 8px 18px; font-size: 13px; white-space: nowrap; }
 @media (min-width: 861px) {
   .field-note__grid { display: block; }
-  .field-note__media img { display: none; }
+  .field-note__media { display: none; }
 }
 
 /* 媒体网格 */
@@ -183,29 +209,56 @@
 .media-upload b { font-size: 13px; }
 .media-upload span { font-size: 11.5px; color: var(--ink-500); }
 
-/* AI 摘要 + 地图位置 双栏 */
+/* AI 摘要 + 街道地图 双栏 */
 .duo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .ai-summary { position: relative; overflow: hidden; }
-.ai-summary p { font-size: 13.5px; line-height: 1.95; color: var(--ink-700); padding-right: 76px; }
-.ai-summary .btn { margin-top: 14px; padding: 8px 16px; font-size: 13px; }
+.ai-summary p { font-size: 13.5px; line-height: 1.95; color: var(--ink-700); padding-right: 108px; position: relative; z-index: 2; }
+.ai-summary .btn { margin-top: 14px; padding: 8px 16px; font-size: 13px; position: relative; z-index: 2; }
 .ai-summary__robot {
-  position: absolute; right: 14px; top: 18px;
-  width: 64px; height: 64px; opacity: 0.95;
+  position: absolute; right: 10px; bottom: 6px;
+  width: 104px; z-index: 1;
+  object-fit: contain;
+  pointer-events: none;
 }
-.mini-map { height: 150px; border-radius: var(--radius-base); overflow: hidden; margin-bottom: 12px; border: 1px solid rgba(31, 85, 122, 0.15); }
-.mini-map > div { width: 100%; height: 100%; }
-.loc-card { display: flex; gap: 12px; align-items: flex-start; }
-.loc-card__pin {
-  width: 34px; height: 34px; flex: none;
+.ai-summary__bubble { display: none; }
+
+/* 插画街道地图 + 定位钉 + 浮卡 */
+.street-map {
+  position: relative;
+  height: 236px;
   border-radius: var(--radius-base);
-  display: grid; place-items: center;
-  color: #fff;
-  background: linear-gradient(145deg, var(--cinnabar-400), var(--cinnabar-600));
+  overflow: hidden;
+  border: 1px solid rgba(31, 85, 122, 0.15);
 }
-.loc-card__pin svg { width: 18px; height: 18px; }
-.loc-card b { font-size: 14px; color: var(--ink-900); display: block; }
-.loc-card span { font-size: 12.5px; color: var(--ink-500); line-height: 1.7; display: block; margin: 2px 0 8px; }
-.loc-card a { font-size: 12.5px; color: var(--primary-600); font-weight: 600; }
+.street-map > img { width: 100%; height: 100%; object-fit: cover; }
+.street-map__pin {
+  position: absolute;
+  left: 41%;
+  top: 44%;
+  width: 34px;
+  height: 34px;
+  color: #d23f2c;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.28));
+}
+.street-map__pin svg { width: 100%; height: 100%; }
+.loc-card {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 34%;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: var(--shadow-base);
+}
+.loc-card__img { width: 86px; height: 64px; border-radius: 8px; object-fit: cover; flex: none; }
+.loc-card > div { min-width: 0; flex: 1; }
+.loc-card b { font-size: 13.5px; color: var(--ink-900); display: block; white-space: nowrap; }
+.loc-card span { font-size: 11.5px; color: var(--ink-500); line-height: 1.6; display: block; margin: 2px 0 6px; }
+.loc-card a { font-size: 12px; color: var(--primary-600); font-weight: 600; white-space: nowrap; }
 
 /* 评论 */
 .comment-item { display: flex; gap: 12px; padding: 16px 0; border-bottom: 1px dashed rgba(28, 43, 51, 0.1); }
@@ -241,7 +294,7 @@
 .review-card span { font-size: 12px; color: var(--ink-500); }
 .review-card time { display: block; text-align: right; font-size: 12px; color: var(--ink-400); margin-top: 8px; }
 
-/* 知识图谱 */
+/* 知识图谱：圆形照片节点 */
 .graph-box { position: relative; height: 300px; margin-top: 4px; }
 .graph-box svg.lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .graph-node {
@@ -264,9 +317,12 @@
   color: var(--primary-600);
   box-shadow: var(--shadow-xs);
   transition: transform var(--transition-base);
+  overflow: hidden;
 }
 .graph-node:hover .graph-node__circle { transform: scale(1.1); border-color: var(--primary-500); }
 .graph-node__circle svg { width: 21px; height: 21px; }
+.graph-node__circle--img { padding: 0; }
+.graph-node__circle--img img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .graph-node b { font-size: 12px; color: var(--ink-800); white-space: nowrap; }
 .graph-node small { font-size: 10.5px; color: var(--ink-400); }
 .graph-node--center { z-index: 3; }
@@ -286,110 +342,272 @@
   font-weight: 800;
 }
 
-/* 相关推荐 */
-.rel-list { display: grid; gap: 12px; }
-.rel-item { display: flex; gap: 11px; align-items: center; cursor: pointer; }
-.rel-item img { width: 62px; height: 52px; border-radius: var(--radius-sm); object-fit: cover; flex: none; }
-.rel-item b { font-size: 13.5px; color: var(--ink-800); display: block; }
+/* 相关条目推荐：四列横卡 */
+.rel-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.rel-item { display: flex; flex-direction: column; gap: 6px; cursor: pointer; min-width: 0; }
+.rel-item__cover {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+  flex: none;
+}
+.rel-item__cover img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--transition-base); }
+.rel-item:hover .rel-item__cover img { transform: scale(1.06); }
+.rel-item b {
+  font-size: 12px; color: var(--ink-800); line-height: 1.4;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
 .rel-item:hover b { color: var(--primary-600); }
-.rel-item span { font-size: 11.5px; color: var(--ink-400); }
+.rel-item span { font-size: 10.5px; color: var(--ink-400); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- 响应式 ---------- */
+/* ---------- 响应式：平板 ---------- */
 @media (max-width: 1180px) {
   .entry-grid { grid-template-columns: 1fr; }
   .intro-layout { grid-template-columns: 1fr; }
-  .quote-card { padding: 20px; }
+  .quote-card { flex-direction: row; }
+  .quote-card__img { width: 42%; height: auto; min-height: 100%; }
 }
+
+/* ---------- 响应式：手机（对照 手机版4 原型）---------- */
 @media (max-width: 860px) {
   .entry-wrap { padding-top: 12px; }
-  /* 防止横滑图谱/媒体的 min-content 经网格项 min-width:auto 撑爆视口 */
-  .entry-grid > *,
-  .entry-grid .panel { min-width: 0; }
+  main { overflow-x: clip; }
+
+  /* 面包屑让位给 Hero 顶部返回钮 */
+  .entry-breadcrumb { display: none; }
+
+  /* 全局顶栏只留品牌，搜索/扫一扫隐藏；浅渐变底保证品牌字在深色调照片上可读 */
+  .page-entry .site-header .search-box,
+  .page-entry .site-header .header-scan { display: none; }
+  .page-entry .site-header {
+    background: linear-gradient(180deg, rgba(245, 249, 252, 0.94) 0%, rgba(245, 249, 252, 0.72) 58%, rgba(245, 249, 252, 0) 100%);
+  }
+  .page-entry .site-header .header-inner { padding-left: 54px; }
+
+  /* 全出血 Hero：上移到透明顶栏之下、左右铺满视口 */
   .entry-hero {
-    display: block;
-    border-radius: var(--radius-lg);
-    min-height: 0;
+    margin-top: -60px;
+    margin-inline: -16px;
+    border-radius: 0;
+    border: 0;
   }
-  .entry-hero__img { height: 364px; min-height: 0; position: relative; }
-  .entry-hero__img::after {
-    content: '';
-    position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(16, 42, 61, 0.08) 0%, rgba(16, 42, 61, 0.15) 38%, rgba(16, 42, 61, 0.78) 100%);
+  .entry-hero__stage { height: 372px; }
+  .entry-hero__veil {
+    background: linear-gradient(180deg, rgba(16, 42, 61, 0.12) 0%, rgba(16, 42, 61, 0.08) 34%, rgba(16, 42, 61, 0.72) 100%);
   }
+  .entry-hero__topicons {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 4;
+  }
+  .entry-topicons__right { display: flex; gap: 10px; }
+  .entry-topbtn {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(255, 255, 255, 0.82);
+    color: var(--primary-800);
+    box-shadow: 0 2px 8px rgba(16, 42, 61, 0.18);
+  }
+  .entry-topbtn svg { width: 20px; height: 20px; }
+  .entry-topbtn--back svg { transform: rotate(180deg); }
+
   .entry-hero__body {
-    position: relative;
-    z-index: 2;
-    margin-top: -232px;
-    background: transparent;
-    padding: 0 16px;
-    color: #fff;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    top: auto;
+    bottom: 16px;
+    transform: none;
   }
-  .entry-hero__title-row { align-items: flex-start; }
-  .entry-hero__title { color: #fff; font-size: 32px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); }
-  .entry-hero__subtitle { color: rgba(255, 255, 255, 0.94); font-size: 15px; }
+  .entry-hero__title { font-size: 31px; }
+  .entry-hero__subtitle { font-size: 14.5px; margin-top: 6px; }
   .entry-hero__intro {
-    color: rgba(255, 255, 255, 0.9);
     font-size: 12.5px;
     line-height: 1.7;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
-  .entry-hero__tags { margin-top: 10px; }
-  .entry-hero__tags .tag-chip { background: rgba(255, 255, 255, 0.16); color: #fff; border-color: rgba(255, 255, 255, 0.42); }
-  .entry-hero__actions {
-    background: var(--card);
-    margin: 16px -16px 0;
-    padding: 14px 16px 2px;
-    gap: 9px;
-  }
-  .entry-hero__actions .btn { padding: 8px 10px; font-size: 13px; flex: 1; }
-  .btn--fav, .btn--share { background: #fff; }
+  .entry-hero__tags { margin-top: 10px; gap: 7px; }
+  .entry-hero__tags .tag-chip { font-size: 11.5px; padding: 4px 10px; }
+
+  .entry-hero__bar { padding: 12px 16px 14px; }
+  .entry-hero__actions { gap: 9px; }
+  .entry-hero__actions .btn { padding: 9px 8px; font-size: 13px; flex: 1; justify-content: center; }
   .entry-hero__meta {
-    margin: 0 -16px;
-    padding: 12px 16px 14px;
-    background: var(--card);
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-    color: var(--ink-600);
+    margin-top: 12px;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     font-size: 10.5px;
     line-height: 1.45;
   }
   .entry-hero__meta .meta-group { align-items: flex-start; gap: 5px; }
-  .entry-hero__meta .avatar { width: 26px; height: 26px; font-size: 11px; flex: none; }
-  .entry-hero__meta .meta-ico { width: 24px; height: 24px; flex: none; }
+  .entry-hero__meta .avatar { width: 26px; height: 26px; font-size: 11px; }
+  .entry-hero__meta .meta-ico { width: 24px; height: 24px; }
   .entry-hero__meta .meta-ico svg { width: 13px; height: 13px; }
-  /* 原型手机版4：4 卡同排，上传位仅桌面保留 */
-  .media-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; overflow: visible; padding-bottom: 0; }
-  .media-card, .media-upload { flex: none; scroll-snap-align: none; }
+
+  /* 主栏/侧栏解包，按原型顺序重排；stretch 覆盖桌面档遗留的 align-items:start */
+  .entry-grid { display: flex; flex-direction: column; align-items: stretch; gap: 14px; margin-top: 14px; }
+  .entry-main, .entry-side { display: contents; }
+  .seg-tabs { order: 1; }
+  .panel--intro { order: 2; }
+  .field-note { order: 3; }
+  .panel--media { order: 4; }
+  .duo-grid { order: 5; }
+  .graph-panel { order: 6; }
+  .panel--comments { order: 7; }
+  .related-panel { order: 8; }
+  .cite-panel, .review-panel { display: none; }
+  .entry-grid .panel { min-width: 0; }
+  .entry-grid .panel + .panel { margin-top: 0; }
+  .entry-grid .panel__head h2,
+  .entry-grid .panel__head h3 { min-width: 0; }
+
+  /* 简介+民谚：文左画右 */
+  .intro-layout { grid-template-columns: 1.25fr 1fr; gap: 10px; }
+  .quote-card { flex-direction: column; }
+  .quote-card__text { padding: 12px 10px; }
+  .quote-card p { font-size: 13px; line-height: 1.7; }
+  .quote-card footer { font-size: 10.5px; margin-top: 8px; }
+  .quote-card__img { width: 100%; height: 108px; }
+
+  /* 田野记录：文左图右，按钮在图下 */
+  .field-note__btn-desktop { display: none; }
+  .field-note__btn-mobile { display: inline-flex; width: 100%; }
+  .field-note__grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; align-items: stretch; }
+  .field-note__media { display: flex; flex-direction: column; }
+  .field-note__media img {
+    display: block;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-base);
+  }
+  .field-note__media .btn { margin-top: 10px; padding: 8px 8px; font-size: 12px; white-space: nowrap; }
+  .field-note .prose { font-size: 12.5px; line-height: 1.85; }
+
+  /* 4 卡同排，上传位仅桌面保留 */
+  .media-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .media-upload { display: none; }
   .media-card__caption { padding: 5px 2px 2px; }
   .media-card__caption b { font-size: 10.5px; line-height: 1.35;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .media-card__caption span { font-size: 9.5px; }
   .media-card__play em { font-size: 9px; }
-  /* 田野记录：文左图右（配图+按钮） */
-  .field-note__grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; align-items: stretch; }
-  .field-note__media { display: flex; flex-direction: column; }
-  .field-note__media img { display: block; flex: 1; min-height: 0; }
-  .field-note__media .btn { margin-top: 10px; padding: 8px 8px; font-size: 12px; white-space: nowrap; }
-  .field-note .prose { font-size: 12.5px; line-height: 1.85; }
-  /* 简介+民谚双栏并排（对照原型） */
-  .intro-layout { grid-template-columns: 1.2fr 1fr; gap: 10px; }
-  .quote-card { padding: 12px; }
-  .quote-card p { font-size: 13px; line-height: 1.7; }
-  .quote-card footer { font-size: 10.5px; }
-  .duo-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .ai-summary p { padding-right: 0; font-size: 12.5px;
-    display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
-  .ai-summary__robot { width: 48px; height: 48px; opacity: 0.5; }
-  .ai-summary .btn { padding: 7px 10px; font-size: 12px; white-space: nowrap; }
-  .loc-card a { white-space: nowrap; font-size: 12px; }
-  .graph-box { height: auto; display: flex; gap: 12px; overflow-x: auto; padding: 6px 2px 10px; }
+
+  /* 双栏窄卡：收紧内边距，标题防竖排 */
+  .duo-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .duo-grid .panel { padding: 14px 12px; }
+  .duo-grid .panel__head { gap: 7px; margin-bottom: 10px; }
+  .duo-grid .panel__head .panel__icon { width: 28px; height: 28px; }
+  .duo-grid .panel__head .panel__icon svg { width: 16px; height: 16px; }
+  .duo-grid .panel__head h2 { min-width: 0; font-size: 15px; line-height: 1.35; }
+
+  /* AI 摘要：正文与按钮限定左区，机器人+气泡在右区上下排布 */
+  .ai-summary p { padding-right: 45%; font-size: 12px;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .ai-summary__robot { width: 56px; right: 8px; bottom: 38px; }
+  .ai-summary__bubble {
+    display: block;
+    position: absolute;
+    right: 6px;
+    bottom: 86px;
+    z-index: 2;
+    background: #fff;
+    border: 1px solid rgba(31, 85, 122, 0.22);
+    border-radius: 10px 10px 10px 4px;
+    padding: 3px 6px;
+    font-family: var(--font-song);
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--primary-700);
+    line-height: 1.45;
+    transform: rotate(-6deg);
+    box-shadow: var(--shadow-xs);
+  }
+  /* 窄卡按钮：短文案单行，避开右下角机器人 */
+  .ai-summary .btn {
+    padding: 7px 10px;
+    font-size: 10.5px;
+    white-space: nowrap;
+    line-height: 1.3;
+  }
+  .ai-summary .btn .btn__text { font-size: 0; }
+  .ai-summary .btn .btn__text::before { content: 'AI 深度解读'; font-size: 10.5px; }
+  .ai-summary .btn svg { display: none; }
+
+  /* 街道地图：容器高度自适应，图片定高，信息卡流内排到图下（pin 改用像素定位）*/
+  .street-map { height: auto; overflow: visible; border: 0; }
+  .street-map > img { display: block; width: 100%; height: 104px; object-fit: cover; border-radius: var(--radius-base); }
+  .street-map__pin { width: 24px; height: 24px; left: 38%; top: 38px; }
+  .loc-card {
+    position: static;
+    margin-top: 8px;
+    padding: 7px;
+    gap: 7px;
+    box-shadow: none;
+    border: 1px solid rgba(31, 85, 122, 0.14);
+  }
+  .loc-card > div { min-width: 0; flex: 1; }
+  .loc-card__img { width: 44px; height: 44px; }
+  .loc-card b { font-size: 11px; white-space: nowrap; }
+  .loc-card span {
+    font-size: 9px; margin: 1px 0 3px; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .loc-card a { font-size: 10.5px; white-space: normal; line-height: 1.4; }
+
+  /* 图谱：照片节点横链，中心为蓝色胶囊（对照手机版4） */
+  .graph-box { height: auto; display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding: 8px 2px 10px; width: 100%; min-width: 0; max-width: 100%; }
   .graph-box svg.lines { display: none; }
-  .graph-node { position: static; transform: none; flex: 0 0 84px; }
-  .graph-node--center .graph-node__circle { width: 56px; height: 56px; }
-  /* 评论区头部：对照原型单行排开（紧凑档） */
+  .graph-node { position: relative; transform: none; flex: 0 0 78px; gap: 4px; }
+  .graph-node .graph-node__circle { width: 54px; height: 54px; }
+  .graph-node b { font-size: 11px; white-space: normal; line-height: 1.3; }
+  .graph-node small { font-size: 9.5px; }
+  /* 节点间虚线连接点（最后一个节点不画） */
+  .graph-node:not(.graph-node--center)::after {
+    content: '';
+    position: absolute;
+    right: -13px;
+    top: 27px;
+    width: 12px;
+    border-top: 2px dotted rgba(31, 85, 122, 0.4);
+  }
+  .graph-node:nth-child(4)::after { display: none; }
+  .graph-node--center { order: 3; flex: 0 0 auto; align-self: flex-start; margin-top: 8px; }
+  .graph-node--center .graph-node__circle { display: none; }
+  .graph-node--center b {
+    width: auto;
+    white-space: nowrap;
+    color: #fff;
+    font-size: 11.5px;
+    background: linear-gradient(145deg, var(--primary-500), var(--primary-700));
+    border-radius: var(--radius-pill);
+    padding: 9px 13px;
+    box-shadow: var(--shadow-xs);
+  }
+  /* 原型链序：泉城文化 → 民间信仰 → 中心 → 吕剧 → 济南传统美食 →（趵突泉滑出屏外） */
+  .graph-node:nth-child(3) { order: 1; }
+  .graph-node:nth-child(5) { order: 2; }
+  .graph-node:nth-child(6) { order: 4; }
+  .graph-node:nth-child(7) { order: 5; }
+  .graph-node:nth-child(4) { order: 6; }
+
+  /* 相关推荐：横滑小卡 */
+  .rel-list { display: flex; overflow-x: auto; gap: 10px; padding-bottom: 4px; width: 100%; min-width: 0; max-width: 100%; }
+  .rel-list::-webkit-scrollbar { display: none; }
+  .rel-item { flex: 0 0 106px; }
+
+  /* 评论区头部紧凑单行 */
   .comment-head { flex-wrap: nowrap; gap: 4px; }
   .comment-head > .panel__icon { display: none; }
   .comment-head h2 { flex: none; margin: 0; font-size: 13px; white-space: nowrap; letter-spacing: 0; }
@@ -398,4 +616,7 @@
   .comment-head .btn { margin-left: auto; padding: 6px 8px; font-size: 11px; gap: 3px; }
   .comment-head .btn svg { width: 12px; height: 12px; }
   .comment-head .panel__more { margin-left: 6px; font-size: 11px; }
+
+  /* 移动原型无页脚 */
+  .site-footer { display: none; }
 }

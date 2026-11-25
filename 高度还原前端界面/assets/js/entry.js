@@ -1,25 +1,45 @@
 /* ================================================================
- * entry.js — 条目详情页渲染（济南趵突泉庙会）
+ * entry.js — 条目详情页渲染（济南趵突泉庙会，对照原型 齐鲁拾遗4 / 手机版4）
  * ================================================================ */
 (function () {
   'use strict';
   const D = window.QL_DATA;
   const E = D.ENTRY_DETAIL;
 
-  /* ---------- 详情 Hero ---------- */
+  /* 头像：有照片用照片，否则姓氏字牌 */
+  function avatarHTML(name, avatar, cls = '') {
+    if (avatar) {
+      return `<span class="avatar avatar--photo ${cls}"><img src="${avatar}" alt="${name}" loading="lazy"></span>`;
+    }
+    return `<span class="avatar ${cls}" style="background:${D.avatarTone(name)}">${name.charAt(0)}</span>`;
+  }
+
+  /* ---------- 详情 Hero：全幅照片 + 白色操作条 ---------- */
   function renderHero() {
     document.getElementById('entryHero').innerHTML = `
-      <div class="entry-hero__img"><img src="${E.cover}" alt="${E.title}"></div>
-      <div class="entry-hero__body">
-        <div class="entry-hero__title-row">
-          <h1 class="entry-hero__title">${E.title}</h1>
-          <span class="seal entry-hero__seal">${E.seal}</span>
+      <div class="entry-hero__stage">
+        <div class="entry-hero__bg"><img src="${E.cover}" alt="${E.title}"></div>
+        <div class="entry-hero__veil"></div>
+        <div class="entry-hero__topicons">
+          <button class="entry-topbtn entry-topbtn--back" id="heroBack" type="button" aria-label="返回" data-icon="chevron-right"></button>
+          <span class="entry-topicons__right">
+            <button class="entry-topbtn" type="button" aria-label="搜索" data-pending="搜索" data-icon="search"></button>
+            <button class="entry-topbtn" type="button" aria-label="分享" data-pending="分享" data-icon="share"></button>
+          </span>
         </div>
-        <p class="entry-hero__subtitle">${E.subtitle}</p>
-        <p class="entry-hero__intro">${E.intro}</p>
-        <div class="entry-hero__tags">
-          ${E.tags.map((t) => `<span class="tag-chip ${t.tone ? 'tag-chip--' + t.tone : ''}">${t.text}</span>`).join('')}
+        <div class="entry-hero__body">
+          <div class="entry-hero__title-row">
+            <h1 class="entry-hero__title">${E.title}</h1>
+            <span class="seal entry-hero__seal">${E.seal}</span>
+          </div>
+          <p class="entry-hero__subtitle">${E.subtitle}</p>
+          <p class="entry-hero__intro">${E.intro}</p>
+          <div class="entry-hero__tags">
+            ${E.tags.map((t) => `<span class="tag-chip ${t.tone ? 'tag-chip--' + t.tone : ''}">${t.text}</span>`).join('')}
+          </div>
         </div>
+      </div>
+      <div class="entry-hero__bar">
         <div class="entry-hero__actions">
           <button class="btn btn--fav" type="button" id="favBtn">
             <span data-icon="heart"></span>收藏 <b id="favCount">${E.favCount}</b>
@@ -33,7 +53,7 @@
         </div>
         <div class="entry-hero__meta">
           <span class="meta-group">
-            <span class="avatar" style="background:${D.avatarTone(E.author.name)}">${E.author.name.charAt(0)}</span>
+            ${avatarHTML(E.author.name, E.author.avatar)}
             <span><b>贡献者</b> ${E.author.name} · ${E.author.org}</span>
           </span>
           <span class="meta-group">
@@ -75,7 +95,7 @@
     document.getElementById('commentTotal').textContent = E.commentTotal;
     document.getElementById('commentList').innerHTML = E.comments.map((c) => `
       <div class="comment-item">
-        <span class="avatar" style="background:${D.avatarTone(c.name)}">${c.name.charAt(0)}</span>
+        ${avatarHTML(c.name, c.avatar)}
         <div class="comment-item__body">
           <div class="comment-item__head"><b>${c.name}</b><time>${c.date}</time></div>
           <p class="comment-item__text">${c.text}</p>
@@ -87,14 +107,18 @@
       </div>`).join('');
   }
 
-  /* ---------- 引用 / 评语 ---------- */
+  /* ---------- 正文资料 ---------- */
   function renderSideInfo() {
     document.getElementById('entrySummary').textContent = E.summary;
     document.getElementById('entryQuote').textContent = `“${E.quote}”`;
     document.getElementById('entryQuoteFrom').textContent = E.quoteFrom;
+    document.getElementById('entryQuoteImg').src = E.quoteImg;
     document.getElementById('fieldNote').textContent = E.fieldNote;
     document.getElementById('fieldNoteImg').src = E.media[2].img;
     document.getElementById('aiSummary').textContent = E.aiSummary;
+    document.getElementById('aiRobotImg').src = 'assets/img/extras/robot-mascot.jpeg';
+    document.getElementById('streetMapImg').src = E.streetMap;
+    document.getElementById('locImg').src = E.location.img;
     document.getElementById('locName').textContent = E.location.name;
     document.getElementById('locAddr').textContent = E.location.address;
 
@@ -104,15 +128,20 @@
 
     const r = E.teacherReview;
     const av = document.getElementById('reviewAvatar');
-    av.textContent = r.name.charAt(0);
-    av.style.background = D.avatarTone(r.name);
+    if (r.avatar) {
+      av.classList.add('avatar--photo');
+      av.innerHTML = `<img src="${r.avatar}" alt="${r.name}" loading="lazy">`;
+    } else {
+      av.textContent = r.name.charAt(0);
+      av.style.background = D.avatarTone(r.name);
+    }
     document.getElementById('reviewName').textContent = r.name;
     document.getElementById('reviewOrg').textContent = r.org;
     document.getElementById('reviewText').textContent = r.text;
     document.getElementById('reviewDate').textContent = r.date;
   }
 
-  /* ---------- 知识图谱（CSS 节点 + SVG 连线）---------- */
+  /* ---------- 知识图谱（CSS 圆形照片节点 + SVG 连线）---------- */
   function renderGraph() {
     const box = document.getElementById('graphBox');
     const W = 50, H = 50;
@@ -130,7 +159,7 @@
       </div>
       ${nodes.map((n) => `
         <div class="graph-node" style="left:${n.x}%;top:${n.y}%" data-pending="${n.name}">
-          <span class="graph-node__circle" data-icon="${n.icon}"></span>
+          <span class="graph-node__circle graph-node__circle--img"><img src="${n.img}" alt="${n.name}" loading="lazy"></span>
           <b>${n.name}</b>
           <small>${n.sub}</small>
         </div>`).join('')}`;
@@ -142,41 +171,20 @@
     const list = [...E.related, ...E.related].slice(relOffset, relOffset + 4);
     document.getElementById('relList').innerHTML = list.map((r) => `
       <div class="rel-item" data-pending="${r.title}">
-        <img src="${r.img}" alt="${r.title}" loading="lazy">
-        <div><b>${r.title}</b><span>${r.loc}</span></div>
+        <span class="rel-item__cover"><img src="${r.img}" alt="${r.title}" loading="lazy"></span>
+        <b>${r.title}</b>
+        <span>${r.loc}</span>
       </div>`).join('');
-  }
-
-  /* ---------- 迷你地图 ---------- */
-  function initMiniMap() {
-    const el = document.getElementById('miniMap');
-    if (!el || !window.echarts) return;
-    echarts.registerMap('shandong', window.SHANDONG_GEO);
-    const chart = echarts.init(el);
-    const jinan = window.SHANDONG_CENTROIDS.find((c) => c.name === '济南市');
-    chart.setOption({
-      geo: {
-        map: 'shandong',
-        layoutCenter: ['50%', '50%'],
-        layoutSize: '92%',
-        silent: true,
-        itemStyle: { areaColor: 'rgba(74,166,148,0.28)', borderColor: '#2a6f62', borderWidth: 0.8 },
-        label: { show: false },
-      },
-      series: [{
-        type: 'effectScatter',
-        coordinateSystem: 'geo',
-        data: [{ name: '济南', value: jinan.centroid }],
-        symbolSize: 9,
-        rippleEffect: { scale: 2.6, period: 4 },
-        itemStyle: { color: '#c8402f' },
-      }],
-    });
-    new ResizeObserver(() => chart.resize()).observe(el);
   }
 
   /* ---------- 交互 ---------- */
   function initActions() {
+    // 移动端返回
+    document.getElementById('heroBack').addEventListener('click', () => {
+      if (window.history.length > 1) window.history.back();
+      else window.location.href = 'entries.html';
+    });
+
     // 收藏切换
     const fav = document.getElementById('favBtn');
     let on = false;
@@ -228,7 +236,6 @@
     renderGraph();
     renderRelated();
     window.qlEnhanceIcons();
-    initMiniMap();
     initActions();
   });
 })();

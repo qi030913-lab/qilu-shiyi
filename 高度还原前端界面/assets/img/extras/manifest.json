@@ -1,0 +1,236 @@
+{
+  "generated_at": "2026-11-25T04:29:35.798Z",
+  "skill": "byted-ark-seedream-skill",
+  "items": [
+    {
+      "index": 0,
+      "file": "robot-mascot.jpeg",
+      "title": "国风蓝白机器人吉祥物",
+      "model": "pro",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\robot-mascot.jpeg",
+      "generation_time": 37.9
+    },
+    {
+      "index": 1,
+      "file": "teacher-avatar.jpeg",
+      "title": "中年男教师头像",
+      "model": "pro",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\teacher-avatar.jpeg",
+      "generation_time": 16.9
+    },
+    {
+      "index": 2,
+      "file": "student-avatar-1.jpeg",
+      "title": "女大学生头像",
+      "model": "pro",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\student-avatar-1.jpeg",
+      "generation_time": 14.7
+    },
+    {
+      "index": 3,
+      "file": "student-avatar-2.jpeg",
+      "title": "男大学生头像甲",
+      "model": "pro",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\student-avatar-2.jpeg",
+      "generation_time": 33.5
+    },
+    {
+      "index": 4,
+      "file": "student-avatar-3.jpeg",
+      "title": "男大学生头像乙",
+      "model": "pro",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\student-avatar-3.jpeg",
+      "generation_time": 27.7
+    },
+    {
+      "index": 5,
+      "file": "spring-baotu.jpeg",
+      "title": "趵突泉",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\spring-baotu.jpeg",
+      "generation_time": 12.7
+    },
+    {
+      "index": 6,
+      "file": "spring-daming.jpeg",
+      "title": "大明湖",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\spring-daming.jpeg",
+      "generation_time": 10.8
+    },
+    {
+      "index": 7,
+      "file": "spring-heihu.jpeg",
+      "title": "黑虎泉",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\spring-heihu.jpeg",
+      "generation_time": 15.6
+    },
+    {
+      "index": 8,
+      "file": "spring-wulong.jpeg",
+      "title": "五龙潭",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\spring-wulong.jpeg",
+      "generation_time": 13.6
+    },
+    {
+      "index": 9,
+      "file": "about-banner-1.jpeg",
+      "title": "关于-平台介绍横幅（山水雕像亭台）",
+      "model": "flash",
+      "size": "2560x1080",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\about-banner-1.jpeg",
+      "generation_time": 11.7
+    },
+    {
+      "index": 10,
+      "file": "about-banner-2.jpeg",
+      "title": "关于-三理念横幅（山湖亭台）",
+      "model": "flash",
+      "size": "2560x1080",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\about-banner-2.jpeg",
+      "generation_time": 14.2
+    },
+    {
+      "index": 11,
+      "file": "about-banner-campus.jpeg",
+      "title": "关于-共建横幅（大学校园）",
+      "model": "flash",
+      "size": "2560x1080",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\about-banner-campus.jpeg",
+      "generation_time": 12.7
+    },
+    {
+      "index": 12,
+      "file": "value-graduation.jpeg",
+      "title": "价值-教育（学士帽书本）",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\value-graduation.jpeg",
+      "generation_time": 13
+    },
+    {
+      "index": 13,
+      "file": "value-pottery.jpeg",
+      "title": "价值-经济（黑陶手作）",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\value-pottery.jpeg",
+      "generation_time": 11.6
+    },
+    {
+      "index": 14,
+      "file": "entry-hero-fair-wide.jpeg",
+      "title": "详情页宽幅 Hero（白天庙会大门）",
+      "model": "flash",
+      "size": "2560x1080",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\entry-hero-fair-wide.jpeg",
+      "generation_time": 16.6
+    },
+    {
+      "index": 15,
+      "file": "work-grotto.jpeg",
+      "title": "学生成果-云端石窟",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\work-grotto.jpeg",
+      "generation_time": 13.2
+    },
+    {
+      "index": 16,
+      "file": "lantern-lion.jpeg",
+      "title": "舞狮花灯（移动首页/成果卡）",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\lantern-lion.jpeg",
+      "generation_time": 11.9
+    },
+    {
+      "index": 17,
+      "file": "embroidery.jpeg",
+      "title": "鲁绣刺绣特写",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\embroidery.jpeg",
+      "generation_time": 11.2
+    },
+    {
+      "index": 18,
+      "file": "kite.jpeg",
+      "title": "潍坊沙燕风筝",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\kite.jpeg",
+      "generation_time": 13.2
+    },
+    {
+      "index": 19,
+      "file": "taishan-stone.jpeg",
+      "title": "泰山摩崖石刻",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\taishan-stone.jpeg",
+      "generation_time": 12.6
+    },
+    {
+      "index": 20,
+      "file": "dialect-elder.jpeg",
+      "title": "老人讲述方言",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\dialect-elder.jpeg",
+      "generation_time": 11.6
+    },
+    {
+      "index": 21,
+      "file": "taishan-sunrise.jpeg",
+      "title": "泰山日出",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\taishan-sunrise.jpeg",
+      "generation_time": 10.9
+    },
+    {
+      "index": 22,
+      "file": "pancake.jpeg",
+      "title": "周村烧饼",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\pancake.jpeg",
+      "generation_time": 11.2
+    }
+  ]
+}

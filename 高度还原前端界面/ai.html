@@ -14,16 +14,12 @@
 <body>
   <header data-site-header data-active="ai"></header>
 
-  <main>
-    <!-- Hero -->
-    <section class="page-hero ai-hero">
-      <div class="container page-hero__inner">
-        <h1 class="page-hero__title">齐鲁拾遗 · <span class="hero-latin">AI</span>助手<span class="seal seal--square">拾</span></h1>
-        <p class="page-hero__slogan">对话齐鲁，问见山河</p>
-        <p class="page-hero__sub">—— 用人工智能，激活齐鲁大地的文化记忆 ——</p>
-      </div>
-    </section>
+  <!-- 命名大 Hero（common.js 注入；AI 为拉丁字符走无衬线回退） -->
+  <div data-hero="titled" data-title-pre="齐鲁拾遗 · " data-latin="AI" data-title-post="助手"
+       data-seal="拾遗" data-slogan="对话齐鲁，问见山河"
+       data-sub="用人工智能，激活齐鲁大地的文化记忆"></div>
 
+  <main>
     <div class="container ai-wrap">
       <!-- 五大能力卡 -->
       <section class="ai-caps" id="aiCaps" aria-label="AI 核心能力"></section>

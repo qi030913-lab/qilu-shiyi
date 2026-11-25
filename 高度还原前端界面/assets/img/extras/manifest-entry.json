@@ -1,0 +1,25 @@
+{
+  "generated_at": "2026-11-25T05:32:40.273Z",
+  "skill": "byted-ark-seedream-skill",
+  "items": [
+    {
+      "index": 0,
+      "file": "ink-pavilion-quote.jpeg",
+      "title": "水墨亭子引言插画",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "failed",
+      "error": "API 请求超时（120s）",
+      "stderr": "，左上大片空白，画面不出现任何文字、字母、数字、牌匾题字、印章、水印\n✨ 优化后: 中国传统水墨淡彩画，宣纸米白底色，右下角一座飞檐翘角的山间凉亭与几棵松树，远处淡青色云雾山峦，大面积柔和留白，意境清雅，水墨画在纸张右下三分之一区域，左上大片空白，画面不出现任何文字、字母、数字、牌匾题字、印章、水印, 电影质感, 高分辨率, 细节丰富, 专业摄影, 构图精美, 色彩协调, 好莱坞大片质感, 电影级光影, 杜比视界, 宽画幅, 极致细节\n🤖 模型: doubao-seedream-5-0-flash（显式模型选择）\n📐 尺寸: 1600x900\n🎬 模式: text-to-image (非流式)\n==================================================\n\n📦 使用非流式模式，等待全部生成完毕\n\n❌ 生成失败:\nAPI 请求超时（120s）\n"
+    },
+    {
+      "index": 1,
+      "file": "street-map-baotu.jpeg",
+      "title": "趵突泉街道地图插画",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\street-map-baotu.jpeg"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "delivery_status": "complete",
+  "downloaded_count": 1,
+  "failed_download_count": 0,
+  "model": "doubao-seedream-5-0-flash",
+  "routing_reason": "显式模型选择",
+  "registry": {
+    "source": "builtin",
+    "revision": 1,
+    "offline": true,
+    "cache_age_ms": null,
+    "warning": "使用内置配置；无法获知尚未同步的远端变化",
+    "refresh_attempted": false,
+    "refresh": {
+      "refresh": false,
+      "reason": "offline",
+      "channel": "seedream",
+      "last_success_at": null,
+      "last_attempt_at": 1794632223531,
+      "next_check_at": null,
+      "next_retry_at": 1794718623531,
+      "interval_days": 7,
+      "revision": 1,
+      "source": "builtin",
+      "registry_file": false
+    },
+    "stale": false
+  },
+  "layer_decomposition": false,
+  "output_format": "jpeg",
+  "prompt": "山东龙山黑陶手工艺静物，几件乌黑发亮的手工陶罐陶杯摆放在粗麻布与木架上，工作台上有刻花工具，暖色侧光，写实摄影，浅景深，画面不出现任何文字、字母、数字、牌匾题字、水印, 电影质感, 高分辨率, 细节丰富, 专业摄影, 构图精美, 色彩协调, 专业摄影, 索尼A7R5, f/1.8大光圈, RAW格式, 超写实, 细节锐利",
+  "original_prompt": "山东龙山黑陶手工艺静物，几件乌黑发亮的手工陶罐陶杯摆放在粗麻布与木架上，工作台上有刻花工具，暖色侧光，写实摄影，浅景深，画面不出现任何文字、字母、数字、牌匾题字、水印",
+  "mode": "text-to-image",
+  "size": "1600x900",
+  "sequential": false,
+  "count": 1,
+  "stream": false,
+  "watermark": false,
+  "generation_time": 11.632,
+  "image_count": 1,
+  "optimize": true,
+  "detected_style": "写实风",
+  "images": [
+    {
+      "output_format": "jpeg",
+      "size": "1600x900",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-flash/c7171138ff5e4e9e81dbbb5cac1a591b3389c4780802185597120/Image/2129352401/0217955812080874c9833b195a1cac5bbbd18e9e4e5ff8311717c.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLT_REDACTED%2F20261125%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261125T043338Z&X-Tos-Expires=86400&X-Tos-Signature=83fde61a943496ab4afb3ee8b68a900ca8afbd73637043da88406be53a7b7f16&X-Tos-SignedHeaders=host",
+      "file_name": "seedream_1795581211_1.jpg",
+      "download_success": true,
+      "download_error": null,
+      "index": 1
+    }
+  ]
+}

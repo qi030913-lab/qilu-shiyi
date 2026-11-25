@@ -74,8 +74,30 @@
     },
   ];
 
-  /* 底部分区 Tab */
+  /* 底部分区 Tab（桌面） */
   const ENTRY_TABS = ['精选条目', '最新发布', '学生佳作', '教师策展', '热门推荐'];
+
+  /* 底部分区 Tab（移动原型 手机版1.jpg，标签序列不同） */
+  const MOBILE_ENTRY_TABS = ['精选条目', '最新发布', '最受欢迎', '学生佳作', '教师策展'];
+
+  /* 移动端首页条目卡（对照手机版1.jpg，作者为机构/自媒体名） */
+  const MOBILE_ENTRIES = [
+    {
+      title: '济南的花灯与庙会', cat: 'festival', catName: '岁时礼俗',
+      img: 'assets/img/extras/lantern-lion.jpeg',
+      author: '齐鲁民俗研究社', views: '1.2k', likes: 86,
+    },
+    {
+      title: '临沂煎饼的家乡味', cat: 'food', catName: '老家味道',
+      img: 'assets/img/entries/entry-linyi-satang.jpeg',
+      author: '山村味道', views: '856', likes: 42,
+    },
+    {
+      title: '青岛老街的百年记忆', cat: 'street', catName: '街头巷尾',
+      img: 'assets/img/entries/entry-qingdao-street.jpeg',
+      author: '海风与城', views: '2.1k', likes: 128,
+    },
+  ];
 
   /* 头像字牌配色（按姓名稳定取色） */
   const AVATAR_TONES = ['#2f6d96', '#358a7a', '#b98a48', '#c8402f', '#7a5ca8', '#4d88ae', '#a93226', '#2a6f62'];
@@ -106,7 +128,7 @@
     title: '济南趵突泉庙会',
     seal: '民俗',
     subtitle: '泉水映古城 · 烟火聚人间',
-    cover: 'assets/img/entries/entry-jinan-fair.jpeg',
+    cover: 'assets/img/extras/entry-hero-fair-wide.jpeg',
     intro: '一场延续数百年的泉城之约，融合信仰、商贸与民俗，是济南人记忆中最热闹的年味。',
     tags: [
       { text: '民俗文化', tone: '' },
@@ -115,11 +137,13 @@
       { text: '国家级非物质文化遗产', tone: 'ochre' },
     ],
     favCount: '1.2k',
-    author: { name: '王同学', org: '山东大学 历史文化学院' },
+    author: { name: '王同学', org: '山东大学 历史文化学院', avatar: 'assets/img/extras/student-avatar-1.jpeg' },
     course: '《齐鲁历史与文化》',
     publishDate: '2024-02-10',
     quote: '泉涌千年，庙会人间烟火。',
     quoteFrom: '济南民谚',
+    quoteImg: 'assets/img/extras/ink-pavilion-quote.jpeg',
+    streetMap: 'assets/img/extras/street-map-baotu.jpeg',
     summary: '济南趵突泉庙会是流传于山东济南地区的重要传统民俗活动，通常在农历正月期间举行，依托趵突泉景区及周边区域，融合了祈福纳祥、商贸集市、民间艺术、地方美食等多种元素，是泉城人民辞旧迎新、祈求安康的重要节庆活动。庙会历史悠久，可追溯至明清时期，现已成为济南城市文化名片和国家级非物质文化遗产代表性项目。',
     fieldNote: '2024年2月，正值农历正月十六，我们小组前往趵突泉景区进行田野调查。当天人流如织，泉边搭起传统戏台，有吕剧、杂技、舞狮等表演；泉畔的非遗市集上，糖画、面塑、剪纸、鲁绣等传统手工艺摊位吸引了众多游客。我们采访了多位济南市民和摊主，记录了他们关于庙会的记忆与期待。',
     media: [
@@ -129,11 +153,11 @@
       { type: 'image', title: '20世纪80年代的趵突泉庙会', author: '济南市档案馆 · 1986', date: '', img: 'assets/img/categories/cat-memory.jpeg', vintage: true },
     ],
     aiSummary: '济南趵突泉庙会是以趵突泉为核心的传统民俗节庆，形成于明清，融合了祭祀祈福、民间艺术、商贸集市与地方饮食等多元文化内容，体现了济南“泉城”特色与市民生活智慧，是研究山东地区民俗、商业文化与信仰习俗的重要窗口。',
-    location: { name: '趵突泉景区', address: '山东省济南市历下区趵突泉南路1号' },
+    location: { name: '趵突泉景区', address: '山东省济南市历下区趵突泉南路1号', img: 'assets/img/extras/spring-baotu.jpeg' },
     comments: [
-      { name: '山海行者', date: '2024-02-16', text: '小时候跟着爷爷去逛庙会的记忆又回来了！泉水、糖葫芦、戏台子，都是满满的年味。', likes: 56 },
-      { name: '泉城小记', date: '2024-02-17', text: '补充一点：庙会期间还有放河灯的习俗，傍晚飘在泉水上特别好看。', likes: 32 },
-      { name: '非遗研究者', date: '2024-02-20', text: '田野记录很扎实，建议后续补充摊主访谈的口述史原文，资料价值会更高。', likes: 18 },
+      { name: '山海行者', date: '2024-02-16', text: '小时候跟着爷爷去逛庙会的记忆又回来了！泉水、糖葫芦、戏台子，都是满满的年味。', likes: 56, avatar: 'assets/img/extras/student-avatar-2.jpeg' },
+      { name: '泉城小记', date: '2024-02-17', text: '补充一点：庙会期间还有放河灯的习俗，傍晚飘在泉水上特别好看。', likes: 32, avatar: 'assets/img/extras/student-avatar-3.jpeg' },
+      { name: '非遗研究者', date: '2024-02-20', text: '田野记录很扎实，建议后续补充摊主访谈的口述史原文，资料价值会更高。', likes: 18, avatar: 'assets/img/extras/dialect-elder.jpeg' },
     ],
     commentTotal: 12,
     citations: {
@@ -143,14 +167,15 @@
     },
     teacherReview: {
       name: '李教授', org: '山东大学 历史文化学院', date: '2024-02-15',
+      avatar: 'assets/img/extras/teacher-avatar.jpeg',
       text: '该条目资料翔实、图文并茂，既有实地调研的第一手记录，又能结合历史文献进行梳理，较好地展现了趵突泉庙会的文化内涵与当代价值。建议在后续研究中，进一步关注庙会的当代传承与文旅融合发展。',
     },
     graph: [
-      { name: '泉城文化', sub: '地域文化', icon: 'leaf' },
-      { name: '趵突泉', sub: '地理景观', icon: 'map-pin' },
-      { name: '民间信仰', sub: '文化主题', icon: 'legend' },
-      { name: '吕剧', sub: '相关艺术', icon: 'book' },
-      { name: '济南传统美食', sub: '相关条目', icon: 'bowl' },
+      { name: '泉城文化', sub: '地域文化', icon: 'leaf', img: 'assets/img/extras/spring-daming.jpeg' },
+      { name: '趵突泉', sub: '地理景观', icon: 'map-pin', img: 'assets/img/extras/spring-baotu.jpeg' },
+      { name: '民间信仰', sub: '文化主题', icon: 'legend', img: 'assets/img/extras/taishan-stone.jpeg' },
+      { name: '吕剧', sub: '相关艺术', icon: 'book', img: 'assets/img/extras/lantern-lion.jpeg' },
+      { name: '济南传统美食', sub: '相关条目', icon: 'bowl', img: 'assets/img/extras/pancake.jpeg' },
     ],
     related: [
       { title: '大明湖庙会', loc: '济南 · 民俗', img: 'assets/img/categories/cat-festival.jpeg' },
@@ -278,7 +303,7 @@
     },
     {
       title: '济宁方言：一声“俺”里的齐鲁情', cat: 'dialect', catName: '齐鲁乡音',
-      province: '山东省', city: '济宁市', img: IMG.dialect,
+      province: '山东省', city: '济宁市', img: 'assets/img/extras/dialect-elder.jpeg',
       desc: '济宁方言质朴豪爽，充满生活气息。“俺”“您”等独特的表达方式，承载着鲁南人的性格与情感……',
       author: '刘老师', org: '济宁学院', views: '638', likes: 195, continuations: 74,
     },
@@ -335,34 +360,38 @@
     { icon: 'users', value: '1,062', label: '续写合作', sub: '跨学校 · 跨地域 · 共创' },
   ];
 
-  /* 优秀作品展（六件，文案数字严格对照原型） */
+  /* 优秀作品展（六件；前三卡文案/徽章/封面严格对照手机版6 原型） */
   const WORKS = [
     {
-      title: '运河灯火：临清古城的今与昔', type: 'image',
-      badge: '优秀作品', tone: 'cinnabar', img: 'assets/img/entries/entry-jinan-fair.jpeg',
-      desc: '从运河码头到城市记忆，寻找一座城的文化胎记。',
+      title: '济南的花灯与庙会', type: 'image',
+      badge: '图文作品', tone: 'cinnabar', img: 'assets/img/entries/entry-jinan-fair.jpeg',
+      desc: '走进上元灯会与老城庙会，记录泉城岁时里的烟火与团圆。',
       author: '李雨桐', school: '山东大学', course: '齐鲁历史与文化',
+      avatar: 'assets/img/extras/student-avatar-1.jpeg',
       views: '12.3万', likes: '5,612', comments: 328,
     },
     {
-      title: '云端上的石窟 —— 青州龙兴寺', type: 'interactive',
-      badge: 'AI创作', tone: 'primary', img: 'assets/img/categories/cat-memory.jpeg',
-      desc: '用3D建模与AI修复，还原千年石窟的细节之美。',
-      author: '王思远', school: '山东建筑大学', course: '数字工坊：文化遗产创新',
-      views: '8.6万', likes: '3,840', comments: 276,
-    },
-    {
       title: '海的传承：长岛渔民的一天', type: 'video',
-      badge: '视频作品', tone: 'cinnabar', img: 'assets/img/entries/entry-fishermen.jpeg',
+      badge: '视频作品', tone: 'primary', img: 'assets/img/entries/entry-fishermen.jpeg',
       desc: '跟随渔民出海，记录海洋文化的生活智慧。',
       author: '陈佳宁', school: '中国海洋大学', course: '海洋与渔业文化',
+      avatar: 'assets/img/extras/student-avatar-2.jpeg',
       views: '15.2万', likes: '6,891', comments: 502,
+    },
+    {
+      title: '云端上的石窟 —— 青州龙兴寺', type: 'interactive',
+      badge: 'AI创作', tone: 'ochre', img: 'assets/img/extras/work-grotto.jpeg',
+      desc: '用3D建模与AI修复，还原千年石窟的细节之美。',
+      author: '王思远', school: '山东建筑大学', course: '数字工坊：文化遗产创新',
+      avatar: 'assets/img/extras/student-avatar-3.jpeg',
+      views: '8.6万', likes: '3,840', comments: 276,
     },
     {
       title: '鲁绣新生：一针一线的当代表达', type: 'image',
       badge: '图文作品', tone: 'ochre', img: 'assets/img/categories/cat-festival.jpeg',
       desc: '传统技艺如何走进年轻人的生活？',
       author: '张晓雯', school: '鲁东大学', course: '非遗传承与创新',
+      avatar: 'assets/img/extras/student-avatar-4.jpeg',
       views: '6.8万', likes: '2,914', comments: 186,
     },
     {
@@ -370,6 +399,7 @@
       badge: '调研报告', tone: 'jade', img: 'assets/img/entries/entry-yimeng-village.jpeg',
       desc: '一次田野调查，记录正在消逝的乡村记忆。',
       author: '赵子轩', school: '山东师范大学', course: '乡村社会与文化调研',
+      avatar: 'assets/img/extras/student-avatar-5.jpeg',
       views: '4.3万', likes: '1,953', comments: 121,
     },
     {
@@ -377,6 +407,7 @@
       badge: '交互作品', tone: 'purple', img: 'assets/img/categories/cat-innovation.jpeg',
       desc: '用VR技术，让传统文化“活”起来。',
       author: '刘若熙', school: '济南大学', course: '文化科技与数字创意',
+      avatar: 'assets/img/extras/student-avatar-6.jpeg',
       views: '9.7万', likes: '4,128', comments: 314,
     },
   ];
@@ -406,14 +437,14 @@
     { name: '其他', value: 128 },
   ];
 
-  /* 续写关系网（中心 + 六节点，合作次数对照原型） */
+  /* 续写关系网（中心 + 六节点，合作次数对照手机版6 原型，头像复用学生真人照） */
   const NETWORK_NODES = [
-    { name: '济南 · 古城记忆', times: 12 },
-    { name: '威海 · 海洋文化', times: 8 },
-    { name: '青岛 · 城市变迁', times: 10 },
-    { name: '临沂 · 红色记忆', times: 7 },
-    { name: '菏泽 · 民俗艺术', times: 9 },
-    { name: '泰安 · 泰山文化', times: 15 },
+    { name: '济南 · 古城记忆', times: 12, avatar: 'assets/img/extras/student-avatar-1.jpeg' },
+    { name: '威海 · 海洋文化', times: 8, avatar: 'assets/img/extras/student-avatar-2.jpeg' },
+    { name: '青岛 · 城市变迁', times: 10, avatar: 'assets/img/extras/student-avatar-3.jpeg' },
+    { name: '临沂 · 红色记忆', times: 7, avatar: 'assets/img/extras/student-avatar-6.jpeg' },
+    { name: '菏泽 · 民俗艺术', times: 9, avatar: 'assets/img/extras/student-avatar-4.jpeg' },
+    { name: '泰安 · 泰山文化', times: 15, avatar: 'assets/img/extras/student-avatar-5.jpeg' },
   ];
 
   /* ============ 教师策展工作台（对照原型 齐鲁拾遗2.jpg / 手机版5.jpg） ============ */
@@ -430,14 +461,14 @@
     { icon: 'bell', name: '消息中心', badge: 3 },
   ];
 
-  /* 功能卡（第六项仅移动端展示） */
+  /* 功能卡（第六项仅移动端展示；mdesc 为手机版5 原型短文案） */
   const TEACHER_FUNCS = [
-    { icon: 'book', name: '创建策展专题', desc: '围绕教学主题，整合优质条目', tone: 'primary' },
-    { icon: 'star', name: '管理精选条目', desc: '从海量内容中甄选优质条目', tone: 'ochre' },
-    { icon: 'check', name: '审核学生贡献', desc: '把关内容质量，助力作品成长', tone: 'jade', badge: 24 },
-    { icon: 'edit', name: '条目认领与续写', desc: '引导学生深度探究与创作', tone: 'sand' },
-    { icon: 'chart', name: '查看教学数据', desc: '用数据看见学习的发生', tone: 'blue' },
-    { icon: 'users', name: '班级管理', desc: '管理学生与任务', tone: 'purple', mobileOnly: true },
+    { icon: 'book', name: '创建策展专题', desc: '围绕教学主题，整合优质条目', mdesc: '围绕教学主题', tone: 'primary' },
+    { icon: 'star', name: '管理精选条目', desc: '从海量内容中甄选优质条目', mdesc: '从海量内容筛选', tone: 'ochre' },
+    { icon: 'check', name: '审核学生贡献', desc: '把关内容质量，助力作品成长', mdesc: '把关内容质量', tone: 'jade', badge: 24 },
+    { icon: 'edit', name: '条目认领与续写', desc: '引导学生深度探究与创作', mdesc: '引导学生深度探究', tone: 'sand' },
+    { icon: 'chart', name: '查看教学数据', desc: '用数据看见学习的发生', mdesc: '用数据看见成长', tone: 'blue' },
+    { icon: 'users', name: '班级管理', desc: '管理学生与任务', mdesc: '管理学生与任务', tone: 'purple', mobileOnly: true },
   ];
 
   /* 策展专题 */
@@ -468,8 +499,8 @@
   ];
   const REVIEW_TABS = [
     { key: 'review', name: '待审核', count: 24 },
-    { key: 'published', name: '已发布' },
-    { key: 'pick', name: '已精选' },
+    { key: 'published', name: '已发布', count: 18 },
+    { key: 'pick', name: '已精选', count: 6 },
     { key: 'all', name: '全部' },
   ];
 
@@ -481,7 +512,7 @@
   ];
   const CLAIM_TABS = [
     { key: 'todo', name: '待认领', count: 15 },
-    { key: 'doing', name: '进行中', count: 28 },
+    { key: 'doing', name: '进行中', count: 8 },
     { key: 'done', name: '已完成', count: 42 },
   ];
 
@@ -610,10 +641,10 @@
     ],
     lead: '如果你想实地感受济南泉水文化，我推荐以下几个值得一去的地方：',
     places: [
-      { name: '趵突泉', sub: '天下第一泉', img: 'assets/img/entries/entry-jinan-fair.jpeg' },
-      { name: '大明湖', sub: '泉城明珠', img: 'assets/img/categories/cat-memory.jpeg' },
-      { name: '黑虎泉', sub: '泉水映石，声如虎啸', img: 'assets/img/categories/cat-legend.jpeg' },
-      { name: '五龙潭', sub: '潭深泉涌，古韵悠长', img: 'assets/img/categories/cat-festival.jpeg' },
+      { name: '趵突泉', sub: '天下第一泉', img: 'assets/img/extras/spring-baotu.jpeg' },
+      { name: '大明湖', sub: '泉城明珠', img: 'assets/img/extras/spring-daming.jpeg' },
+      { name: '黑虎泉', sub: '泉水映石，声如虎啸', img: 'assets/img/extras/spring-heihu.jpeg' },
+      { name: '五龙潭', sub: '潭深泉涌，古韵悠长', img: 'assets/img/extras/spring-wulong.jpeg' },
     ],
     closing: '这些地方不仅风景优美，还承载着深厚的历史文化底蕴。需要我为你规划一条济南泉水文化一日游路线吗？',
     refs: ['《济南泉水文化》', '《山东省非物质文化遗产名录》', '《齐鲁文化大典·济南卷》'],
@@ -633,15 +664,15 @@
     { n: 3, title: '《济南历史文化名城保护规划》', org: '济南市人民政府', date: '2023-03', tag: '政府文件', tone: 'jade' },
   ];
   const AI_RELATED = [
-    { name: '趵突泉', img: 'assets/img/entries/entry-jinan-fair.jpeg' },
-    { name: '大明湖', img: 'assets/img/categories/cat-memory.jpeg' },
-    { name: '泉水文化', img: 'assets/img/categories/cat-legend.jpeg' },
-    { name: '济南老城', img: 'assets/img/entries/entry-qingdao-street.jpeg' },
-    { name: '泉城诗词', img: 'assets/img/categories/cat-dialect.jpeg' },
+    { name: '趵突泉', img: 'assets/img/extras/spring-baotu.jpeg' },
+    { name: '大明湖', img: 'assets/img/extras/spring-daming.jpeg' },
+    { name: '泉水文化', img: 'assets/img/extras/spring-heihu.jpeg' },
+    { name: '济南老城', img: 'assets/img/categories/cat-street.jpeg' },
+    { name: '泉城诗词', img: 'assets/img/extras/taishan-sunrise.jpeg' },
   ];
   const AI_ROUTES = [
     {
-      title: '泉涌济南 · 城市文化研学之旅', img: 'assets/img/entries/entry-jinan-fair.jpeg',
+      title: '泉涌济南 · 城市文化研学之旅', img: 'assets/img/extras/spring-baotu.jpeg',
       tags: ['历史文化', '自然景观', '非遗体验'], days: '1天', spots: '5个打卡点', audience: '适合中小学',
     },
     {
@@ -678,9 +709,9 @@
     },
   ];
   const AI_KNOWLEDGE = [
-    { title: '山东非物质文化遗产', count: '132个条目', img: 'assets/img/categories/cat-legend.jpeg' },
+    { title: '山东非物质文化遗产', count: '132个条目', img: 'assets/img/extras/work-grotto.jpeg' },
     { title: '齐鲁建筑文化', count: '89个条目', img: 'assets/img/entries/entry-qingdao-street.jpeg' },
-    { title: '山东民间艺术', count: '76个条目', img: 'assets/img/categories/cat-festival.jpeg' },
+    { title: '山东民间艺术', count: '76个条目', img: 'assets/img/extras/entry-hero-fair-wide.jpeg' },
   ];
   const AI_SUPPORT = [
     { icon: 'doc', name: '资料整理', desc: '自动生成学习笔记' },
@@ -716,10 +747,10 @@
     },
   ];
   const ABOUT_VALUES = [
-    { img: 'assets/img/entries/entry-jinan-fair.jpeg', name: '文化价值', lines: ['系统性保存', '齐鲁乡土文化资源'] },
-    { img: 'assets/img/categories/cat-dialect.jpeg', name: '教育价值', lines: ['赋能高校育人', '提供实践与研究平台'] },
+    { img: 'assets/img/extras/taishan-stone.jpeg', name: '文化价值', lines: ['系统性保存', '齐鲁乡土文化资源'] },
+    { img: 'assets/img/extras/value-graduation.jpeg', name: '教育价值', lines: ['赋能高校育人', '提供实践与研究平台'] },
     { img: 'assets/img/entries/entry-yimeng-village.jpeg', name: '社会价值', lines: ['助力乡村文化振兴', '增强文化自信'] },
-    { img: 'assets/img/categories/cat-food.jpeg', name: '经济价值', lines: ['激发文旅文化融合', '培育新型文化产业'] },
+    { img: 'assets/img/extras/value-pottery.jpeg', name: '经济价值', lines: ['激发文旅文化融合', '培育新型文化产业'] },
   ];
   const ABOUT_TECH = [
     {
@@ -800,7 +831,7 @@
   ];
 
   window.QL_DATA = {
-    CATEGORIES, PLATFORM_STATS, NEWS, ENTRIES, ENTRY_TABS,
+    CATEGORIES, PLATFORM_STATS, NEWS, ENTRIES, ENTRY_TABS, MOBILE_ENTRY_TABS, MOBILE_ENTRIES,
     CITY_COUNTS, CITY_LANDMARKS, avatarTone, ENTRY_DETAIL,
     CITY_PROFILES, JINAN_DISTRICTS, MAP_FEATURED, MAP_NEARBY,
     ENTRY_LIST, ENTRY_LIST_TABS, ENTRY_LIST_TOTAL,

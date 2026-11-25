@@ -14,41 +14,19 @@
 <body>
   <header data-site-header data-active="works"></header>
 
-  <main>
-    <!-- 页头：面包屑 + 标题导言 + 金句 + 发布按钮 -->
-    <section class="page-hero page-hero--left works-hero">
-      <div class="container works-hero__inner">
-        <nav class="crumb" aria-label="面包屑">
-          <a href="index.html">首页</a>
-          <span data-icon="chevron-right"></span>
-          <b>学生成果</b>
-        </nav>
-        <div class="works-hero__row">
-          <div class="works-hero__lead">
-            <h1 class="works-hero__title">
-              <span class="works-hero__emblem" data-icon="award"></span>
-              学生成果
-            </h1>
-            <h2 class="works-hero__slogan">从课堂走向乡土，从学习走向创造</h2>
-            <p class="works-hero__desc">在这里，学生不只是知识的接收者，更是齐鲁文化的记录者、传播者与续写者。每一个作品，都是青春与土地的对话。</p>
-          </div>
-          <div class="works-hero__side">
-            <p class="works-hero__quote">“ 青春的笔，也能书写家乡的故事。 ”<small>—— 齐鲁拾遗</small></p>
-            <button class="btn btn--primary works-hero__publish" type="button" data-pending>
-              <span data-icon="send"></span>我要发布作品
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
+  <!-- 命名大 Hero：毛笔“学生成果”压山水底图（common.js 注入，对照手机版6 原型） -->
+  <div data-hero="titled" data-title="学生成果" data-seal="拾遗"
+       data-slogan="从课堂走向乡土，从学习走向创造"
+       data-sub="青春的笔，也能书写家乡的故事"></div>
 
+  <main>
     <div class="container works-wrap">
       <!-- 六指标 -->
       <section class="works-stats" id="worksStats" aria-label="学生成果数据"></section>
 
-      <!-- 移动端发布横幅（桌面端发布按钮在页头右侧） -->
+      <!-- 发布横幅：机器人插画 + 文案 + 发布钮（桌面/移动同结构，对照手机版6 原型） -->
       <section class="publish-banner">
-        <span class="publish-banner__bot" data-icon="robot"></span>
+        <img class="publish-banner__bot" src="assets/img/extras/robot-mascot.jpeg" alt="AI 助手吉祥物" loading="lazy">
         <div class="publish-banner__text">
           <b>用你的视角，记录齐鲁的故事</b>
           <small>图文、视频、音频、互动作品… 让更多人看见家乡的美好</small>

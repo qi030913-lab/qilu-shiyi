@@ -113,6 +113,25 @@
   /* 动态渲染后可手动触发图标注入 */
   window.qlEnhanceIcons = enhanceIcons;
 
+  /* ============ 青绿山水地图主题（首页/地图页/成果页/详情页共用） ============ */
+  window.qlMapTheme = {
+    /* 按数值插值：浅苔绿 → 深青玉；卫星档走墨蓝 */
+    regionColor(v, min, max, satellite) {
+      const t = (v - min) / Math.max(1, (max - min));
+      if (satellite) return `rgba(31, 85, 122, ${0.34 + t * 0.3})`;
+      const r = Math.round(201 - t * 118);
+      const g = Math.round(226 - t * 72);
+      const b = Math.round(201 - t * 61);
+      return `rgba(${r}, ${g}, ${b}, ${0.62 + t * 0.26})`;
+    },
+    borderColor(satellite) { return satellite ? '#d6e5ef' : '#2f7d6e'; },
+    labelColor(satellite) { return satellite ? '#eaf4fb' : '#234b43'; },
+    /* 地标：朱砂水滴钉（ECharts 内置 pin 符号） */
+    pinSymbol: 'pin',
+    pinColor: '#c8402f',
+    bubbleColor(satellite) { return satellite ? 'rgba(125,211,252,0.65)' : 'rgba(47,109,150,0.5)'; },
+  };
+
   /* ============ 站点骨架（顶栏 / TabBar / 页脚）统一注入 ============ */
   const NAV_ITEMS = [
     { key: 'home', label: '首页', href: 'index.html' },
@@ -124,9 +143,25 @@
     { key: 'about', label: '关于我们', href: 'about.html' },
   ];
 
-  function headerHTML(active) {
+  function headerHTML(active, userMode) {
     const nav = NAV_ITEMS.map((n) =>
       `<a href="${n.href}" class="${n.key === active ? 'is-active' : ''}">${n.label}</a>`).join('');
+    const actions = userMode
+      ? `
+          <button class="header-bell" type="button" aria-label="消息通知" data-pending="消息中心">
+            <span data-icon="bell"></span>
+            <b class="header-bell__badge">3</b>
+          </button>
+          <a class="header-user" href="teacher.html" data-pending="个人中心">
+            <img class="header-user__avatar" src="assets/img/extras/teacher-avatar.jpeg" alt="王老师">
+            <span class="header-user__text">
+              <b>王老师</b>
+              <small>济南市历城中学</small>
+            </span>
+          </a>`
+      : `
+          <button class="btn btn--ghost" type="button" data-pending="登录">登录</button>
+          <button class="btn btn--primary" type="button" data-pending="注册">注册</button>`;
     return `
       <div class="header-inner">
         <a class="brand" href="index.html" aria-label="齐鲁拾遗首页">
@@ -143,10 +178,57 @@
             <button class="search-box__btn" type="submit" aria-label="搜索" data-icon="search"></button>
           </form>
           <button class="header-scan" type="button" aria-label="扫一扫" data-pending="扫一扫" data-icon="scan"></button>
-          <button class="btn btn--ghost" type="button" data-pending="登录">登录</button>
-          <button class="btn btn--primary" type="button" data-pending="注册">注册</button>
+          ${actions}
         </div>
       </div>`;
+  }
+
+  /* ============ 统一大 Hero（与首页 .hero 同规格） ============ */
+  function poemHTML(line4) {
+    return `
+      <div class="hero__poem" aria-hidden="true">
+        <p>从山到海</p>
+        <p>从历史到生活</p>
+        <p>这里是齐鲁</p>
+        <p>${line4 || '也是我们的家乡'}</p>
+      </div>`;
+  }
+
+  /* 品牌 Hero：毛笔“齐鲁拾遗”+ 全站统一标语（学生成果/教师/详情页用） */
+  function brandHeroHTML(attrs) {
+    const a = attrs || {};
+    return `
+      <section class="hero hero--brand ${a.class || ''}">
+        <div class="hero__inner">
+          <h1 class="hero__title">
+            齐鲁拾遗
+            <span class="seal seal--sm">${a.seal || '拾遗'}</span>
+          </h1>
+          <p class="hero__slogan">让民间的声音，被看见 <i class="dot">·</i> 让齐鲁的故事，被续写</p>
+          <p class="hero__sub">—— ${a.sub || '人工智能 + 在地化 + 共建式 · 齐鲁乡土活态文化数字中枢'} ——</p>
+        </div>
+        ${poemHTML(a.poem4)}
+      </section>`;
+  }
+
+  /* 命名 Hero：毛笔页面名（关于/AI/地图/条目页用） */
+  function titledHeroHTML(attrs) {
+    const a = attrs || {};
+    const title = a.latin
+      ? `${(a.titlePre || '').replace(/·/g, '<span class="hero-title-sep">·</span>')}<span class="hero-latin">${a.latin}</span>${a.titlePost || ''}`
+      : a.title;
+    return `
+      <section class="hero hero--titled ${a.class || ''}">
+        <div class="hero__inner">
+          <h1 class="hero__title">
+            ${title}
+            <span class="seal seal--sm">${a.seal || '拾遗'}</span>
+          </h1>
+          <p class="hero__slogan">${a.slogan || ''}</p>
+          ${a.sub ? `<p class="hero__sub">—— ${a.sub} ——</p>` : ''}
+        </div>
+        ${poemHTML(a.poem4)}
+      </section>`;
   }
 
   function tabbarHTML(active) {
@@ -157,6 +239,14 @@
       { key: 'ai', label: 'AI助手', icon: 'robot', href: 'ai.html' },
       { key: 'me', label: '我的', icon: 'user', href: '#', pending: '个人中心' },
     ];
+    // 教师工作台 TabBar（对照手机版5 原型）：首页 / 教师工作台 / 地图(罗盘) / 条目 / 我的
+    if (active === 'teacher') {
+      items.splice(1, 0, { key: 'teacher', label: '教师工作台', icon: 'map-pin', href: 'teacher.html' });
+      const mapItem = items.find((i) => i.key === 'map');
+      if (mapItem) mapItem.icon = 'compass';
+      const aiIdx = items.findIndex((i) => i.key === 'ai');
+      if (aiIdx > -1) items.splice(aiIdx, 1); // 移除 AI 助手，保持 5 项
+    }
     return items.map((i) =>
       `<a href="${i.href}" class="${i.key === active ? 'is-active' : ''}" ${i.pending ? `data-pending="${i.pending}"` : ''}>
         <span data-icon="${i.icon}"></span>${i.label}
@@ -212,7 +302,14 @@
   function renderChrome() {
     const header = document.querySelector('[data-site-header]');
     if (header) {
-      header.outerHTML = `<header class="site-header">${headerHTML(header.dataset.active)}</header>`;
+      header.outerHTML = `<header class="site-header">${headerHTML(header.dataset.active, header.dataset.user)}</header>`;
+    }
+    /* 统一大 Hero：data-hero="brand" | "titled" */
+    const hero = document.querySelector('[data-hero]');
+    if (hero) {
+      const attrs = hero.dataset;
+      const html = attrs.hero === 'brand' ? brandHeroHTML(attrs) : titledHeroHTML(attrs);
+      hero.outerHTML = html;
     }
     const tabbar = document.querySelector('[data-site-tabbar]');
     if (tabbar) {

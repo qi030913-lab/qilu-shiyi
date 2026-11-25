@@ -158,6 +158,13 @@
 }
 .msg__avatar svg { width: 21px; height: 21px; }
 .msg__avatar--ai { background: linear-gradient(145deg, var(--primary-400), var(--primary-700)); }
+.msg__avatar--ai img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  display: block;
+}
 .msg__avatar--user { background: linear-gradient(145deg, var(--jade-400), var(--jade-600)); }
 .msg__bubble { min-width: 0; flex: 1; }
 .msg--user { flex-direction: row-reverse; }
@@ -579,30 +586,47 @@
 .support-tile b { font-size: 13.5px; color: var(--ink-900); }
 .support-tile small { font-size: 11.5px; color: var(--ink-500); line-height: 1.4; }
 
-/* ---------- 右侧竖排装饰（仅宽屏有外侧留白时展示，避免穿透内容卡片） ---------- */
+/* ---------- 右侧竖排装饰（原型 1536 视口即可见） ----------
+ * 1536 视口容器 1440 居中，外侧留白仅 48px，容不下三列 114px 横排盒；
+ * 该断点把三句连排为单列（盒宽≈24px）落入留白带，≥1720px 留白充足再恢复原型三列。
+ */
 .ai-vertical { display: none; }
-@media (min-width: 1560px) {
+@media (min-width: 1536px) {
   .ai-vertical {
     display: block;
     position: absolute;
-    right: 26px;
-    top: 58%;
+    right: 12px;
+    top: 56%;
     z-index: 2;
     writing-mode: vertical-rl;
     font-family: var(--font-brush);
-    font-size: 20px;
-    line-height: 1.9;
-    letter-spacing: 0.18em;
+    font-size: 17px;
+    line-height: 1.85;
+    letter-spacing: 0.14em;
     color: rgba(44, 62, 72, 0.72);
     pointer-events: none;
   }
+  .ai-vertical br { display: none; }
+}
+@media (min-width: 1720px) {
+  .ai-vertical {
+    right: 26px;
+    top: 58%;
+    font-size: 20px;
+    line-height: 1.9;
+    letter-spacing: 0.18em;
+  }
+  .ai-vertical br { display: inline; }
 }
 .ai-vertical__seal {
   writing-mode: vertical-rl;
-  width: 24px;
-  height: 34px;
+  width: 22px;
+  height: 32px;
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 12px;
+}
+@media (min-width: 1720px) {
+  .ai-vertical__seal { width: 24px; height: 34px; font-size: 13px; }
 }
 main { position: relative; }
 
@@ -628,9 +652,9 @@ main { position: relative; }
 @media (max-width: 860px) {
   /* 截断横滑负空间泄漏（同 teacher 页方案） */
   main { overflow-x: clip; }
-  .ai-hero { padding-bottom: 40px; }
-  .ai-hero .page-hero__title { font-size: 28px; gap: 7px; flex-wrap: wrap; }
-  .ai-hero .page-hero__title .seal { width: 24px; height: 24px; font-size: 13px; margin-top: 3px; }
+  .hero--titled .hero__title { font-size: 28px; gap: 7px; flex-wrap: wrap; }
+  .hero--titled .hero__title .seal { width: 24px; height: 24px; font-size: 13px; margin-top: 3px; }
+  .hero--titled .hero-title-sep { font-size: 0.42em; }
 
   /* 能力卡横滑 */
   .ai-caps {

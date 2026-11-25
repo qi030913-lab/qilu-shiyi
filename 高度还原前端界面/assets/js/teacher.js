@@ -31,7 +31,7 @@
       <article class="func-card tone-${f.tone} ${f.mobileOnly ? 'func-card--mobile' : ''}" data-pending>
         ${f.badge ? `<span class="func-card__badge">${f.badge}</span>` : ''}
         <span class="func-card__ico" data-icon="${f.icon}"></span>
-        <span class="func-card__txt"><b>${f.name}</b><small>${f.desc}</small></span>
+        <span class="func-card__txt"><b>${f.name}</b><small>${f.desc}</small><small class="func-card__mdesc">${f.mdesc || f.desc}</small></span>
       </article>`).join('');
   }
 
@@ -146,7 +146,7 @@
         <img src="${t.img}" alt="" loading="lazy">
         <div class="claim-row__txt">
           <b>${t.title}</b>
-          <small>${t.meta}</small>
+          <small><span class="claim-row__meta-text">${t.meta}</span><span class="claim-row__limit">${t.limit}人上限</span></small>
         </div>
         <span class="claim-row__join"><b>${t.joined}</b>人认领 / ${t.limit}人上限</span>
         <button class="btn btn--ghost btn--sm" type="button">查看进度</button>
@@ -303,8 +303,10 @@
 
   /* ---------- 移动看板 ---------- */
   function initMobileBoard() {
+    // 环图配色对照手机版5 原型：蓝 / 琥珀 / 灰
+    const ringColors = ['#2f6d96', '#e0a23e', '#9aabb2'];
     document.getElementById('mobileRingLegend').innerHTML = D.BOARD_MOBILE_RING
-      .map((x, i) => `<li><i style="background:${['#2f6d96', '#4aa694', '#b98a48'][i]}"></i>${x.name}<b>${x.value}%</b></li>`)
+      .map((x, i) => `<li><i style="background:${ringColors[i]}"></i>${x.name}<b>${x.value}%</b></li>`)
       .join('');
     const output = D.BOARD_MOBILE_STATS.slice(0, 2);
     const interact = D.BOARD_MOBILE_STATS.slice(2);
@@ -313,8 +315,13 @@
         <span class="m-ico" style="background:${tone}"><span data-icon="${s.icon}"></span></span>
         <span><b>${s.value}</b><small>${s.label}</small></span>
       </li>`;
-    document.getElementById('mobileOutput').innerHTML = output.map((s) => statHTML(s, 'linear-gradient(145deg,#4d88ae,#1f557a)')).join('');
-    document.getElementById('mobileInteract').innerHTML = interact.map((s, i) => statHTML(s, i === 0 ? 'linear-gradient(145deg,#4aa694,#255a50)' : 'linear-gradient(145deg,#d9b177,#8f6733)')).join('');
+    // 内容产出：蓝文档 + 橙书签；互动数据：青眼睛 + 紫点赞
+    document.getElementById('mobileOutput').innerHTML = output.map((s, i) => statHTML(s, i === 0
+      ? 'linear-gradient(145deg,#4d88ae,#1f557a)'
+      : 'linear-gradient(145deg,#d9b177,#8f6733)')).join('');
+    document.getElementById('mobileInteract').innerHTML = interact.map((s, i) => statHTML(s, i === 0
+      ? 'linear-gradient(145deg,#4aa694,#255a50)'
+      : 'linear-gradient(145deg,#967cc0,#5d4485)')).join('');
     document.getElementById('classTop').innerHTML = D.BOARD_CLASS_TOP
       .map((c, i) => `<li><span class="hard-rank">${i + 1}</span>${c.clazz}<b>${c.n}</b></li>`).join('');
 
@@ -322,7 +329,7 @@
     if (!el || getComputedStyle(el.closest('.board')).display === 'none') return;
     const chart = initChart('mobileRingChart');
     chart.setOption({
-      color: ['#2f6d96', '#4aa694', '#b98a48'],
+      color: ['#2f6d96', '#e0a23e', '#9aabb2'],
       title: {
         text: '128', subtext: '参与学生', left: 'center', top: 'center',
         textStyle: { fontSize: 22, fontWeight: 800, color: '#1a4563' },

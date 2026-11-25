@@ -146,20 +146,20 @@
       </article>`).join('');
   }
 
-  /* ---------- ECharts 水墨地图 ---------- */
+  /* ---------- ECharts 青绿山水地图 ---------- */
   function buildMapOption() {
+    const T = window.qlMapTheme;
+    const el = document.getElementById('mapChart');
+    const narrow = !!el && el.clientWidth < 460;
     const counts = D.CITY_COUNTS;
     const max = Math.max(...Object.values(counts));
     const min = Math.min(...Object.values(counts));
-    const mix = (v) => {
-      const t = (v - min) / Math.max(1, (max - min));
-      return `rgba(74, 166, 148, ${0.2 + t * 0.3})`;
-    };
     const regions = Object.keys(counts).map((name) => {
       if (name === currentCity) {
         return {
           name,
           itemStyle: {
+            // 选中城市保留赭金光晕（对照手机版2 原型）
             areaColor: 'rgba(185, 138, 72, 0.55)',
             borderColor: '#b98a48',
             borderWidth: 1.8,
@@ -171,7 +171,7 @@
           emphasis: { itemStyle: { areaColor: 'rgba(185, 138, 72, 0.7)' } },
         };
       }
-      return { name, itemStyle: { areaColor: mix(counts[name]) } };
+      return { name, itemStyle: { areaColor: T.regionColor(counts[name], min, max, false) } };
     });
 
     const bubbles = Object.entries(counts)
@@ -200,23 +200,23 @@
         zoom: zoomLevel,
         scaleLimit: { min: 0.8, max: 3 },
         layoutCenter: ['50%', '52%'],
-        layoutSize: '94%',
+        layoutSize: narrow ? '104%' : '94%',
         regions,
         itemStyle: {
-          borderColor: '#1f557a',
-          borderWidth: 1.1,
-          shadowColor: 'rgba(31, 85, 122, 0.28)',
+          borderColor: T.borderColor(false),
+          borderWidth: 1.2,
+          shadowColor: 'rgba(47,125,110,0.32)',
           shadowBlur: 14,
           shadowOffsetY: 6,
         },
         emphasis: {
-          itemStyle: { areaColor: 'rgba(47,109,150,0.45)' },
-          label: { color: '#102a3d', fontWeight: 800 },
+          itemStyle: { areaColor: 'rgba(41,133,105,0.78)' },
+          label: { color: '#163d36', fontWeight: 800 },
         },
         label: {
           show: true,
-          color: '#1c2b33',
-          fontSize: 12,
+          color: T.labelColor(false),
+          fontSize: narrow ? 10 : 12,
           fontWeight: 600,
           formatter: (p) => short(p.name),
           textShadowColor: 'rgba(255,255,255,0.85)',
@@ -230,7 +230,7 @@
           coordinateSystem: 'geo',
           data: bubbles,
           symbolSize: (val) => 4 + Math.sqrt(val[2]) * 0.42,
-          itemStyle: { color: 'rgba(47,109,150,0.42)', borderColor: 'rgba(255,255,255,0.85)', borderWidth: 1 },
+          itemStyle: { color: T.bubbleColor(false), borderColor: 'rgba(255,255,255,0.85)', borderWidth: 1 },
           emphasis: { scale: 1.25 },
           z: 5,
         },
@@ -239,16 +239,16 @@
           type: 'effectScatter',
           coordinateSystem: 'geo',
           data: [{ name: short(currentCity), value: centroidOf[currentCity] }],
-          symbol: 'pin',
-          symbolSize: 36,
+          symbol: T.pinSymbol,
+          symbolSize: narrow ? 26 : 36,
           rippleEffect: { brushType: 'stroke', scale: 3, period: 4 },
-          itemStyle: { color: '#c8402f', shadowColor: 'rgba(200,64,47,0.5)', shadowBlur: 8 },
+          itemStyle: { color: T.pinColor, shadowColor: 'rgba(200,64,47,0.5)', shadowBlur: 8 },
           label: {
             show: true,
             position: 'bottom',
             formatter: `{b}市`,
             color: '#8c2a21',
-            fontSize: 12.5,
+            fontSize: narrow ? 11 : 12.5,
             fontWeight: 800,
             textShadowColor: '#fff',
             textShadowBlur: 4,

@@ -12,27 +12,28 @@
   <link rel="stylesheet" href="assets/css/teacher.css">
 </head>
 <body>
-  <header data-site-header data-active="teacher"></header>
+  <header data-site-header data-active="teacher" data-user="1"></header>
+
+  <!-- 品牌大 Hero（common.js 注入；移动段矮化为山水底，身份卡上叠，对照手机版5 原型） -->
+  <div data-hero="brand" data-class="hero--teacher"
+       data-sub="教师策展 · 以文化育人 · 用数据点亮成长" data-poem4="也是我们的课堂"></div>
 
   <main>
-    <!-- 桌面 Hero：毛笔字主标 -->
-    <section class="page-hero teacher-hero">
-      <p class="teacher-hero__poem">从山到海<br>从历史到生活<br>这里是齐鲁<br>也是我们的课堂</p>
-      <div class="container page-hero__inner">
-        <h1 class="page-hero__title">齐鲁拾遗<span class="seal seal--square">拾</span></h1>
-        <p class="page-hero__slogan">让民间的声音，被看见 · 让齐鲁的故事，被续写</p>
-        <p class="page-hero__sub">—— 教师策展 · 以文化育人 · 用数据点亮成长 ——</p>
-      </div>
-    </section>
-
-    <!-- 移动端教师身份卡 -->
+    <!-- 移动端教师身份卡（压在山水 Hero 上，右侧斜诗 + 山亭小景） -->
     <section class="teacher-profile">
-      <span class="teacher-profile__avatar">王</span>
+      <img class="teacher-profile__avatar teacher-profile__avatar--img" src="assets/img/extras/teacher-avatar.jpeg" alt="王老师">
       <div class="teacher-profile__txt">
-        <p class="teacher-profile__name">王老师 <span class="teacher-badge">★ 教师</span></p>
+        <p class="teacher-profile__name">王老师 <span class="teacher-badge"><span data-icon="star"></span>教师</span></p>
         <p class="teacher-profile__school">济南市历城中学</p>
         <p class="teacher-profile__link" data-pending>以文化育人 · 用数据点亮成长 <span data-icon="chevron-right"></span></p>
       </div>
+      <div class="teacher-profile__poem" aria-hidden="true">
+        <p>从山到海</p>
+        <p>从历史到生活</p>
+        <p>这里是齐鲁</p>
+        <p>也是我们的课堂</p>
+      </div>
+      <img class="teacher-profile__pavilion" src="assets/img/extras/ink-pavilion-quote.jpeg" alt="" aria-hidden="true" loading="lazy">
     </section>
 
     <div class="container teacher-wrap">
@@ -52,7 +53,11 @@
             <!-- 左列 -->
             <div class="teacher-col teacher-col--left">
               <!-- 策展专题 -->
-              <section class="panel">
+              <section class="panel panel--topic">
+                <div class="panel__m-head">
+                  <h2>我的策展专题 <span data-icon="chevron-right"></span></h2>
+                  <a href="#" data-pending>查看全部 <span data-icon="chevron-right"></span></a>
+                </div>
                 <div class="panel__head panel__head--tabs">
                   <div class="seg-tabs seg-tabs--sm" id="topicTabs"></div>
                   <button class="btn btn--ghost btn--sm" type="button" data-pending>＋ 新建全部</button>
@@ -61,7 +66,11 @@
               </section>
 
               <!-- 精选条目管理 -->
-              <section class="panel">
+              <section class="panel panel--pick">
+                <div class="panel__m-head">
+                  <h2>精选条目管理</h2>
+                  <a href="#" data-pending>查看全部 <span data-icon="chevron-right"></span></a>
+                </div>
                 <div class="panel__head panel__head--tabs">
                   <h2 class="panel__bare-title">精选条目管理</h2>
                   <div class="seg-tabs seg-tabs--sm" id="pickTabs"></div>
@@ -70,14 +79,21 @@
                 </div>
                 <div class="pick-grid" id="pickGrid"></div>
               </section>
+
+              <!-- AI 助手横幅（仅移动端展示，对照手机版5 原型） -->
+              <section class="teacher-ai" data-pending>
+                <p class="teacher-ai__quote">让齐鲁的故事<br>在课堂中生生不息</p>
+                <a class="teacher-ai__btn" href="ai.html">AI 助手 <span data-icon="chevron-right"></span></a>
+                <img class="teacher-ai__bot" src="assets/img/extras/robot-mascot.jpeg" alt="AI 助手吉祥物" loading="lazy">
+              </section>
             </div>
 
             <!-- 右列 -->
             <div class="teacher-col teacher-col--right">
               <!-- 审核队列 -->
-              <section class="panel">
+              <section class="panel panel--review">
                 <div class="panel__head">
-                  <h2 class="panel__bare-title">教师审核队列</h2>
+                  <h2 class="panel__bare-title">教师审核队列<span class="panel__m-badge">24</span></h2>
                   <div class="seg-tabs seg-tabs--sm" id="reviewTabs"></div>
                   <button class="btn btn--primary btn--sm review-batch-btn" type="button" data-pending>＋ 批量审核</button>
                   <a class="panel__more" href="#" data-pending>查看全部 <span data-icon="chevron-right"></span></a>
@@ -86,17 +102,21 @@
               </section>
 
               <!-- 认领与续写 -->
-              <section class="panel">
+              <section class="panel panel--claim">
+                <div class="panel__m-head">
+                  <h2>条目认领任务</h2>
+                  <a href="#" data-pending>查看全部 <span data-icon="chevron-right"></span></a>
+                </div>
                 <div class="panel__head">
-                  <h2 class="panel__bare-title">条目认领与续写管理</h2>
-                  <button class="btn btn--primary btn--sm" type="button" data-pending>＋ 发布任务</button>
+                  <h2 class="panel__bare-title"><span class="title-desk">条目认领与续写管理</span><span class="title-m">条目认领任务</span></h2>
+                  <button class="btn btn--primary btn--sm claim-publish-btn" type="button" data-pending>＋ 发布任务</button>
                 </div>
                 <div class="seg-tabs seg-tabs--sm" id="claimTabs"></div>
                 <div class="claim-list" id="claimList"></div>
               </section>
 
-              <!-- 快捷操作 -->
-              <section class="panel">
+              <!-- 快捷操作（原型移动版无此区，≤860 隐藏） -->
+              <section class="panel panel--quick">
                 <div class="panel__head">
                   <h2 class="panel__bare-title">快捷操作</h2>
                 </div>
@@ -185,7 +205,7 @@
   </main>
 
   <footer data-site-footer></footer>
-  <nav data-site-tabbar></nav>
+  <nav data-site-tabbar data-active="teacher"></nav>
 
   <script src="assets/vendor/echarts.min.js"></script>
   <script src="assets/js/data.js"></script>

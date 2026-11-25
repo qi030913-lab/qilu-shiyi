@@ -14,15 +14,12 @@
 <body>
   <header data-site-header data-active="entries"></header>
 
-  <main>
-    <section class="page-hero">
-      <div class="container page-hero__inner">
-        <h1 class="page-hero__title">文化条目<span class="seal seal--square">拾遗</span></h1>
-        <p class="page-hero__slogan">在齐鲁大地，遇见鲜活的文化</p>
-        <p class="page-hero__sub">—— 记录乡土记忆 · 留住文化根脉 · 共建数字家园 ——</p>
-      </div>
-    </section>
+  <!-- 命名大 Hero（common.js 注入） -->
+  <div data-hero="titled" data-title="文化条目" data-seal="拾遗"
+       data-slogan="在齐鲁大地，遇见鲜活的文化"
+       data-sub="记录乡土记忆 · 留住文化根脉 · 共建数字家园"></div>
 
+  <main>
     <div class="container entries-wrap">
       <!-- 七大分类 -->
       <nav class="cat-strip" id="catStrip" aria-label="文化分类"></nav>

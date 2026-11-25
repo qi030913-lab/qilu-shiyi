@@ -1,0 +1,54 @@
+{
+  "delivery_status": "complete",
+  "downloaded_count": 1,
+  "failed_download_count": 0,
+  "model": "doubao-seedream-5-0-flash",
+  "routing_reason": "显式模型选择",
+  "registry": {
+    "source": "builtin",
+    "revision": 1,
+    "offline": true,
+    "cache_age_ms": null,
+    "warning": "使用内置配置；无法获知尚未同步的远端变化",
+    "refresh_attempted": false,
+    "refresh": {
+      "refresh": false,
+      "reason": "offline",
+      "channel": "seedream",
+      "last_success_at": null,
+      "last_attempt_at": 1794632223531,
+      "next_check_at": null,
+      "next_retry_at": 1794718623531,
+      "interval_days": 7,
+      "revision": 1,
+      "source": "builtin",
+      "registry_file": false
+    },
+    "stale": false
+  },
+  "layer_decomposition": false,
+  "output_format": "jpeg",
+  "prompt": "超宽幅现代大学校园全景，红砖与浅色的教学楼群、图书馆与宽阔草坪，远处淡青色水墨山峦云雾，写实建筑摄影融合水墨背景，明亮日光，画面不出现任何文字、字母、数字、牌匾题字、水印, 电影质感, 高分辨率, 细节丰富, 专业摄影, 构图精美, 色彩协调, 专业摄影, 索尼A7R5, f/1.8大光圈, RAW格式, 超写实, 细节锐利",
+  "original_prompt": "超宽幅现代大学校园全景，红砖与浅色的教学楼群、图书馆与宽阔草坪，远处淡青色水墨山峦云雾，写实建筑摄影融合水墨背景，明亮日光，画面不出现任何文字、字母、数字、牌匾题字、水印",
+  "mode": "text-to-image",
+  "size": "2560x1080",
+  "sequential": false,
+  "count": 1,
+  "stream": false,
+  "watermark": false,
+  "generation_time": 12.664,
+  "image_count": 1,
+  "optimize": true,
+  "detected_style": "写实风",
+  "images": [
+    {
+      "output_format": "jpeg",
+      "size": "2560x1080",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-flash/228574f7f3b0498d9f8b919a13f0b408bd5ddb972281185597120/Image/2129352401/021795581182279bdd5db804b0f31a919b8f9d8940b3f7f475822.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLT_REDACTED%2F20261125%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261125T043312Z&X-Tos-Expires=86400&X-Tos-Signature=4a2c3d47e3ac627a142d6e43d812c96d432868a9a7f772b8e5932a2527081111&X-Tos-SignedHeaders=host",
+      "file_name": "seedream_1795581186_1.jpg",
+      "download_success": true,
+      "download_error": null,
+      "index": 1
+    }
+  ]
+}

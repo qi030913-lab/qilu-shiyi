@@ -22,7 +22,8 @@
   function renderIntro() {
     document.getElementById('introTags').textContent = D.ABOUT_INTRO.tags.join(' · ');
     document.getElementById('introText').textContent = D.ABOUT_INTRO.para;
-    document.getElementById('introBrush').innerHTML = `<p class="brush">${D.ABOUT_INTRO.brush}</p>`;
+    document.getElementById('introBrush').innerHTML =
+      `<p class="brush">${D.ABOUT_INTRO.brush.replace(' · ', '<br>')}</p>`;
   }
 
   /* 平台定位四圆 */
@@ -57,7 +58,8 @@
       </div>`).join('');
   }
 
-  /* 技术方案四层 */
+  /* 技术方案四层（js-tech-keep：手机版7 原型保留的 6 格，移动段仅展示这些） */
+  const TECH_MOBILE_KEEP = ['云计算与存储', '多模态内容识别', '知识图谱', '用户共建', '数据安全', '开放API'];
   function renderTech() {
     document.getElementById('techLayers').innerHTML = D.ABOUT_TECH.map((layer) => `
       <div class="tech-layer">
@@ -66,12 +68,15 @@
           <small>${layer.sub}</small>
         </div>
         <div class="tech-layer__cells" style="grid-template-columns:repeat(${layer.cells.length},1fr)">
-          ${layer.cells.map((c) => `
-            <div class="tech-cell">
+          ${layer.cells.map((c) => {
+            const keepIdx = TECH_MOBILE_KEEP.indexOf(c.name);
+            return `
+            <div class="tech-cell${keepIdx > -1 ? ` js-tech-keep js-tech-keep--${keepIdx + 1}` : ''}">
               ${icon(c.icon)}
               <b>${c.name}</b>
               ${c.sub ? `<small>${c.sub}</small>` : ''}
-            </div>`).join('')}
+            </div>`;
+          }).join('')}
         </div>
       </div>`).join('');
   }
@@ -99,9 +104,10 @@
       ${i > 0 ? arrow : ''}
       <div class="road-year">
         <div class="road-year__head">
-          <span class="road-glyph road-glyph--${y.tone}">${y.glyph}</span>
+          <span class="road-glyph road-glyph--${y.tone}${y.glyph.length > 1 ? ' road-glyph--wide' : ''}">
+            <small>${y.no}</small><b>${y.glyph}</b>
+          </span>
           <div>
-            <p class="road-year__no">${y.no}</p>
             <p class="road-year__title">${y.title}</p>
             <p class="road-year__date">${y.date}</p>
           </div>

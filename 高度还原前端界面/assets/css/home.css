@@ -194,7 +194,7 @@
   border-radius: 50%;
   background: rgba(255, 254, 251, 0.85);
   border: 1px solid rgba(31, 85, 122, 0.2);
-  display: grid;
+  display: none;
   place-items: center;
   color: var(--primary-700);
   box-shadow: var(--shadow-xs);
@@ -289,12 +289,13 @@
 
 .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; }
 .stat-item { text-align: center; }
+/* 桌面原型（齐鲁拾遗3.jpg）：平台数据为纯数字卡，图标仅移动版保留 */
 .stat-item__icon {
   width: 36px;
   height: 36px;
   margin: 0 auto 7px;
   border-radius: var(--radius-base);
-  display: grid;
+  display: none;
   place-items: center;
   color: var(--primary-600);
   background: var(--primary-50);
@@ -329,6 +330,8 @@
   text-overflow: ellipsis;
 }
 .news-item__date { font-size: 11.5px; color: var(--ink-400); flex: none; }
+/* 桌面显示全年份，移动显示 MM-DD（对照桌面3号 / 手机版1 原型） */
+.news-item__date--short { display: none; }
 .rail-more {
   display: block;
   margin-top: 8px;
@@ -412,8 +415,8 @@
 .entry-card:hover .entry-card__cover img { transform: scale(1.07); }
 .entry-card__cover .tag {
   position: absolute;
-  left: 8px;
-  top: 8px;
+  right: 8px;
+  bottom: 8px;
 }
 .entry-card__title {
   margin-top: 9px;
@@ -448,6 +451,10 @@
   gap: 14px;
 }
 
+/* 移动专属块默认隐藏，≤860px 反转 */
+.entry-mobile { display: none; }
+.rail-link--mobile { display: none; }
+
 /* ============ 响应式 ============ */
 @media (max-width: 1360px) {
   .home-grid { grid-template-columns: 236px minmax(0, 1fr) 272px; }
@@ -461,6 +468,7 @@
 }
 @media (max-width: 860px) {
   .container { width: 100%; padding-inline: 14px; }
+  main { overflow-x: clip; }
 
   .category-strip {
     margin-top: -22px;
@@ -477,34 +485,120 @@
   .cat-card__name { font-size: 13.5px; white-space: nowrap; }
   .cat-card__desc { font-size: 10.5px; white-space: normal; line-height: 1.5; min-height: 31px; }
 
-  .home-grid { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
-  .filter-panel { display: none; }
-  .map-card { min-height: 340px; }
-  .map-card__decor { font-size: 18px; right: 14px; bottom: 62px; }
-  .map-legend { display: none; }
-  .map-explore { display: inline-flex; }
-  .map-toggle { bottom: 16px; right: 14px; }
-  .map-toggle button { padding: 7px 14px; }
-
-  .right-rail { flex-direction: column; }
-  .stat-grid { grid-template-columns: repeat(3, 1fr); gap: 16px 6px; }
-  .ai-banner { min-height: 128px; }
-  .ai-banner__robot { width: 88px; height: 88px; }
-
-  .entry-section { padding: 16px 14px 20px; }
-  .entry-section__head { gap: 10px; overflow-x: auto; }
-  .entry-section__head .section-head__more { display: none; }
-  .entry-tabs { flex: none; }
-  .entry-tabs button { font-size: 14px; padding: 6px 12px; }
-  .entry-grid {
-    display: flex;
-    gap: 12px;
-    overflow-x: auto;
-    padding-bottom: 8px;
-    scroll-snap-type: x mandatory;
+  /* 手机版1 原型：筛选面板隐藏，地图卡 + 数据/动态右栏双列，AI 横幅通栏 */
+  .home-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 16px;
+    align-items: stretch;
   }
-  .entry-grid::-webkit-scrollbar { display: none; }
-  .entry-card { flex: 0 0 168px; scroll-snap-align: start; }
+  .filter-panel { display: none; }
+  /* 地图跨两行（数据/动态），与右栏等高；右栏解构为网格项，AI 横幅落第三行通栏 */
+  .map-card { min-height: 260px; grid-row: span 2; }
+  .map-card__compass { display: grid; width: 34px; height: 34px; right: 10px; top: 10px; }
+  .map-card__compass svg { width: 17px; height: 17px; }
+  .map-card__decor {
+    font-size: 16px;
+    left: 12px;
+    right: auto;
+    top: 12px;
+    bottom: auto;
+    text-align: left;
+    line-height: 1.5;
+  }
+  .map-legend { display: none; }
+  .map-explore { display: inline-flex; padding: 7px 13px; font-size: 12.5px; left: 10px; bottom: 10px; }
+  .map-toggle { display: none; }
 
-  .site-footer { margin-top: 36px; }
+  .right-rail { display: contents; }
+  .right-rail .rail-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px 9px;
+  }
+  .rail-title { margin-bottom: 8px; gap: 6px; min-width: 0; }
+  .rail-title h3 { font-size: 13.5px; white-space: nowrap; flex: none; }
+  .rail-sub--desktop { display: none; }
+  .rail-link--mobile {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    font-size: 10.5px;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .rail-link--mobile svg { width: 11px; height: 11px; }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 4px; }
+  .stat-item__icon {
+    display: grid;
+    width: 26px;
+    height: 26px;
+    margin-bottom: 4px;
+  }
+  .stat-item__icon svg { width: 14px; height: 14px; }
+  .stat-item__value { font-size: 14.5px; }
+  .stat-item__label { font-size: 10px; }
+  .news-list { gap: 0; min-width: 0; }
+  .news-item { gap: 5px; padding: 5px 0; min-width: 0; }
+  .news-item__dot { width: 6px; height: 6px; }
+  .news-item__text { font-size: 11px; min-width: 0; }
+  .news-item__date--full { display: none; }
+  .news-item__date--short { display: inline; font-size: 10px; }
+  .rail-card .rail-more { margin-top: 6px; font-size: 11px; }
+
+  .ai-banner { grid-column: 1 / -1; min-height: 118px; padding: 16px 14px; }
+  .ai-banner__robot { width: 84px; height: 84px; }
+
+  /* 条目流：桌面序列隐藏，移动五 Tab + 三卡均分铺满 */
+  .entry-desktop { display: none; }
+  .entry-mobile { display: block; }
+  .entry-section { padding: 14px 12px 18px; }
+  .entry-section__head.entry-mobile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding-bottom: 10px;
+  }
+  .entry-section__head.entry-mobile .section-head__more {
+    display: inline-flex;
+    flex: none;
+    min-width: fit-content;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .entry-section__head.entry-mobile .section-head__more svg { width: 11px; height: 11px; }
+  .entry-tabs--mobile {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .entry-tabs--mobile::-webkit-scrollbar { display: none; }
+  .entry-tabs--mobile button { font-size: 13.5px; padding: 5px 10px; white-space: nowrap; }
+  .entry-grid--mobile {
+    display: flex;
+    gap: 10px;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .entry-grid--mobile .entry-card { flex: 1 1 0; min-width: 0; scroll-snap-align: none; }
+  .entry-grid--mobile .entry-card__title {
+    font-size: 12.5px;
+    min-height: 0;
+    -webkit-line-clamp: 1;
+  }
+  .entry-grid--mobile .entry-card__author { font-size: 10.5px; gap: 4px; }
+  .entry-grid--mobile .entry-card__author .avatar { width: 18px; height: 18px; font-size: 10px; }
+  .entry-grid--mobile .entry-card__meta { gap: 8px; font-size: 10.5px; }
+
+  /* 移动原型无页脚，底部由 TabBar 承载 */
+  .site-footer { display: none; }
 }

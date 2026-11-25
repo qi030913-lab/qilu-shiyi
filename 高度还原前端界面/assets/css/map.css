@@ -372,31 +372,42 @@
   .map-dist-tag { padding: 8px 13px; font-size: 11.5px; }
   .map-switch { padding: 8px 13px; font-size: 11.5px; }
 
-  /* 城市名片：左图右文 + 指标整行 */
-  .city-card { grid-template-columns: 132px 1fr; gap: 0; }
+  /* 城市名片：原型（手机版2）左图右文，右侧 desc 下四指标纯数字横排、无图标无框 */
+  .city-card { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 0; }
   .city-card__cover { min-height: 100%; }
   .city-card__name { left: 10px; bottom: 10px; }
   .city-card__name b { font-size: 20px; }
   .city-card__name span { font-size: 10px; }
-  .city-card__body { grid-column: 2; padding: 12px 12px 12px 14px; }
+  .city-card__body {
+    grid-column: 2;
+    min-width: 0;
+    padding: 12px 10px 12px 12px;
+  }
   .city-card__head { display: none; }
   .city-card__desc {
-    font-size: 12px;
+    font-size: 11.5px;
     line-height: 1.7;
     display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
   }
+  /* stats 是 body(flex) 的子项，grid-column 对其无效；在右列内部排四列 */
   .city-stats {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-    padding: 12px 12px 14px;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding: 10px 0 0;
     border-top: 1px solid rgba(31, 85, 122, 0.08);
   }
-  .city-stat { padding: 8px 2px; border-radius: 10px; }
-  .city-stat__ico { width: 26px; height: 26px; border-radius: 8px; margin-bottom: 4px; }
-  .city-stat__ico svg { width: 14px; height: 14px; }
-  .city-stat__value { font-size: 16px; }
-  .city-stat__label { font-size: 10.5px; }
+  .city-stat {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    min-width: 0;
+  }
+  .city-stat__ico { display: none; }
+  .city-stat__value { font-size: 13px; line-height: 1.3; white-space: nowrap; }
+  .city-stat__label { font-size: 9px; margin-top: 2px; white-space: nowrap; }
 
   /* 辖区横滑 */
   .district-strip {
@@ -420,4 +431,11 @@
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .featured-card__foot { flex-wrap: wrap; row-gap: 6px; }
+
+  /* 附近条目序号：原型为圆形奖牌 */
+  .nearby-item__rank { border-radius: 50%; width: 24px; height: 24px; font-size: 13px; }
+
+  /* 移动原型无页脚，底部导航由 TabBar 承载 */
+  .site-footer { display: none; }
+  main { overflow-x: clip; }
 }

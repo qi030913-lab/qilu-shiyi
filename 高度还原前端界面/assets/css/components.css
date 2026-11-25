@@ -70,6 +70,64 @@
 .page-hero--left .page-hero__title { justify-content: flex-start; }
 .page-hero--left .page-hero__inner { max-width: var(--layout-max-width); margin-inline: auto; }
 
+/* ---------- 大 Hero 下方的页面标题区（品牌 Hero 子页用） ---------- */
+.page-head {
+  position: relative;
+  background: rgba(255, 254, 251, 0.94);
+  border-bottom: var(--border-light);
+}
+.page-head__inner {
+  max-width: var(--layout-max-width);
+  margin-inline: auto;
+  padding: 20px 24px 18px;
+}
+.page-head .breadcrumb { margin-bottom: 14px; }
+.page-head__row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+}
+.page-head__title {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-family: var(--font-brush);
+  font-size: 40px;
+  color: var(--ink-900);
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+}
+.page-head__title .page-head__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-base);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(145deg, var(--primary-500), var(--primary-700));
+}
+.page-head__title .page-head__icon svg { width: 25px; height: 25px; }
+.page-head__slogan { margin-top: 8px; font-size: 19px; font-weight: 800; color: var(--ink-800); letter-spacing: 0.04em; }
+.page-head__desc { margin-top: 7px; max-width: 720px; font-size: 13.5px; line-height: 1.85; color: var(--ink-500); }
+.page-head__side { flex: none; text-align: right; }
+.page-head__quote {
+  font-family: var(--font-brush);
+  font-size: 21px;
+  color: var(--primary-700);
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+.page-head__quote small {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--ink-500);
+  letter-spacing: 0;
+}
+.page-head__action { margin-top: 12px; }
+
 /* ---------- 内容面板 ---------- */
 .panel {
   background: rgba(255, 254, 251, 0.95);
@@ -185,4 +243,13 @@
   .page-hero__sub { font-size: 12px; letter-spacing: 0.04em; }
   .panel { padding: 16px; }
   .seg-tabs button { padding: 10px 14px; font-size: 14.5px; }
+  .page-head__inner { padding: 16px 16px 14px; }
+  .page-head__row { flex-direction: column; align-items: stretch; gap: 14px; }
+  .page-head__side { text-align: left; }
+  .page-head__title { font-size: 30px; gap: 10px; }
+  .page-head__title .page-head__icon { width: 38px; height: 38px; }
+  .page-head__title .page-head__icon svg { width: 20px; height: 20px; }
+  .page-head__slogan { font-size: 16px; }
+  .page-head__desc { font-size: 12.5px; }
+  .page-head__quote { font-size: 17px; }
 }
