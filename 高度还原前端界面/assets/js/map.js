@@ -146,37 +146,116 @@
       </article>`).join('');
   }
 
-  /* ---------- ECharts 青绿山水地图 ---------- */
+  /* ---------- ECharts 青绿山水地图（混合方案：GeoJSON 骨架 + 国风视觉层） ---------- */
+
+  // 纯白底点景插画 -> 透明底 dataURL：高阈值抠白，225-245 渐变保边，浅灰主体不被误伤
+  const cutoutCache = new Map();
+  function cutoutWhite(src) {
+    if (cutoutCache.has(src)) return Promise.resolve(cutoutCache.get(src));
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const S = 256;
+        const cv = document.createElement('canvas');
+        cv.width = S; cv.height = S;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, S, S);
+        const imgData = ctx.getImageData(0, 0, S, S);
+        const out = ctx.createImageData(S, S);
+        for (let i = 0; i < imgData.data.length; i += 4) {
+          const r = imgData.data[i], g = imgData.data[i + 1], b = imgData.data[i + 2];
+          out.data[i] = r; out.data[i + 1] = g; out.data[i + 2] = b;
+          const m = Math.min(r, g, b);
+          if (m >= 245) out.data[i + 3] = 0;
+          else if (m >= 225) out.data[i + 3] = Math.round(((245 - m) / 20) * 255);
+          else out.data[i + 3] = 255;
+        }
+        ctx.putImageData(out, 0, 0);
+        const url = 'image://' + cv.toDataURL('image/png');
+        cutoutCache.set(src, url);
+        resolve(url);
+      };
+      img.onerror = () => { cutoutCache.set(src, ''); resolve(''); };
+      img.src = src;
+    });
+  }
+
+  // 内联 SVG 符号：白色空心圆环 / 白色水滴 pin（金边朱砂心，对照手机版2 原型）
+  const svgURL = (svg) => 'image://data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  const RING_SYMBOL = svgURL(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.6" fill="#ffffff" stroke="#2f6f5e" stroke-width="2.4"/></svg>');
+  const PIN_SYMBOL = svgURL(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40"><path d="M16 1.5C8.5 1.5 2.5 7.5 2.5 15c0 9.5 13.5 23.5 13.5 23.5S29.5 24.5 29.5 15C29.5 7.5 23.5 1.5 16 1.5z" fill="#ffffff" stroke="#d9a441" stroke-width="1.8"/><circle cx="16" cy="15" r="5.2" fill="#c8402f"/></svg>');
+
+  // 半透明青绿板：弱化数值色差（原型各市绿色基本均匀），让舞台远山云海背景透出来
+  function regionFill(v, min, max) {
+    const t = ((v - min) / Math.max(1, max - min)) * 0.5;
+    const r = Math.round(176 - t * 86);
+    const g = Math.round(205 - t * 62);
+    const b = Math.round(182 - t * 48);
+    return `rgba(${r}, ${g}, ${b}, ${0.52 + t * 0.16})`;
+  }
+
+  let landmarkSymbols = []; // 抠白完成后的点景符号表 [{ img, symbol }]
+
   function buildMapOption() {
-    const T = window.qlMapTheme;
     const el = document.getElementById('mapChart');
     const narrow = !!el && el.clientWidth < 460;
     const counts = D.CITY_COUNTS;
     const max = Math.max(...Object.values(counts));
     const min = Math.min(...Object.values(counts));
+
     const regions = Object.keys(counts).map((name) => {
       if (name === currentCity) {
         return {
           name,
           itemStyle: {
-            // 选中城市保留赭金光晕（对照手机版2 原型）
-            areaColor: 'rgba(185, 138, 72, 0.55)',
-            borderColor: '#b98a48',
-            borderWidth: 1.8,
-            shadowColor: 'rgba(185, 138, 72, 0.55)',
-            shadowBlur: 18,
+            // 选中城市：暖金染色 + 茶金发光边界（对照手机版2 原型济南光晕）
+            areaColor: 'rgba(217, 164, 65, 0.42)',
+            borderColor: '#d9a441',
+            borderWidth: 2.2,
+            shadowColor: 'rgba(217, 164, 65, 0.85)',
+            shadowBlur: 22,
           },
-          // 底图标签让位于朱砂 pin 标签，避免重叠
+          // 底图标签让位于白 pin 标签，避免重叠
           label: { show: false },
-          emphasis: { itemStyle: { areaColor: 'rgba(185, 138, 72, 0.7)' } },
+          emphasis: { itemStyle: { areaColor: 'rgba(217, 164, 65, 0.6)' } },
         };
       }
-      return { name, itemStyle: { areaColor: T.regionColor(counts[name], min, max, false) } };
+      return {
+        name,
+        itemStyle: {
+          areaColor: regionFill(counts[name], min, max),
+          borderColor: 'rgba(185, 138, 72, 0.9)',
+          borderWidth: 1.4,
+          shadowColor: 'rgba(185, 138, 72, 0.5)',
+          shadowBlur: 8,
+        },
+      };
     });
 
-    const bubbles = Object.entries(counts)
-      .filter(([name]) => name !== currentCity)
-      .map(([name, v]) => ({ name: short(name), value: [...centroidOf[name], v] }));
+    // 普通城市：等大白色空心圆环（不再按条目数编码大小），上移让出质心市名
+    const rings = Object.keys(counts)
+      .filter((name) => name !== currentCity)
+      .map((name) => ({ name: short(name), value: centroidOf[name] }));
+
+    // 点景插画：质心 + 经纬度偏移，符号待抠白完成后注入
+    const symbolOf = (img) => {
+      const hit = landmarkSymbols.find((x) => x.img === img);
+      return hit ? hit.symbol : 'circle';
+    };
+    const landmarks = D.MAP_LANDMARKS
+      .filter((lm) => centroidOf[lm.city])
+      .map((lm) => {
+        const c = centroidOf[lm.city];
+        return {
+          name: lm.name,
+          city: lm.city,
+          img: lm.img,
+          value: [c[0] + lm.dx, c[1] + lm.dy],
+          symbol: symbolOf(lm.img),
+        };
+      });
 
     return {
       animationDuration: 700,
@@ -189,7 +268,8 @@
         padding: [10, 14],
         formatter: (p) => {
           if (p.seriesType === 'effectScatter') return `<b>${currentCity}</b><br/>当前选中城市`;
-          if (p.seriesType === 'scatter') return `<b>${p.name}市</b><br/>文化条目：<b>${p.data.value[2]}</b> 条`;
+          if (p.seriesType === 'scatter' && p.data && p.data.city) return `<b>${p.data.city}</b><br/>文化地标点景`;
+          if (p.seriesType === 'scatter') return `<b>${p.name}市</b><br/>文化条目：<b>${counts[p.name + '市']}</b> 条`;
           const v = counts[p.name];
           return v ? `<b>${p.name}</b><br/>文化条目：<b>${v}</b> 条` : p.name;
         },
@@ -200,58 +280,69 @@
         zoom: zoomLevel,
         scaleLimit: { min: 0.8, max: 3 },
         layoutCenter: ['50%', '52%'],
-        layoutSize: narrow ? '104%' : '94%',
+        layoutSize: narrow ? '104%' : '96%',
         regions,
         itemStyle: {
-          borderColor: T.borderColor(false),
-          borderWidth: 1.2,
-          shadowColor: 'rgba(47,125,110,0.32)',
-          shadowBlur: 14,
-          shadowOffsetY: 6,
+          borderColor: 'rgba(185,138,72,0.9)',
+          borderWidth: 1.4,
+          shadowColor: 'rgba(185,138,72,0.45)',
+          shadowBlur: 8,
+          shadowOffsetY: 3,
         },
         emphasis: {
-          itemStyle: { areaColor: 'rgba(41,133,105,0.78)' },
+          itemStyle: { areaColor: 'rgba(53,138,122,0.62)' },
           label: { color: '#163d36', fontWeight: 800 },
         },
         label: {
           show: true,
-          color: T.labelColor(false),
-          fontSize: narrow ? 10 : 12,
-          fontWeight: 600,
+          color: '#234b43',
+          fontSize: narrow ? 10 : 12.5,
+          fontWeight: 700,
           formatter: (p) => short(p.name),
-          textShadowColor: 'rgba(255,255,255,0.85)',
-          textShadowBlur: 4,
+          textShadowColor: 'rgba(255,255,255,0.95)',
+          textShadowBlur: 5,
         },
       },
       series: [
         {
-          name: '文化条目分布',
+          // 点景插画层（亭/塔/雕像/灯塔/红阁/石碑/山门）
+          name: '齐鲁点景',
           type: 'scatter',
           coordinateSystem: 'geo',
-          data: bubbles,
-          symbolSize: (val) => 4 + Math.sqrt(val[2]) * 0.42,
-          itemStyle: { color: T.bubbleColor(false), borderColor: 'rgba(255,255,255,0.85)', borderWidth: 1 },
-          emphasis: { scale: 1.25 },
-          z: 5,
+          data: landmarks,
+          symbolSize: narrow ? 27 : 42,
+          z: 4,
         },
         {
+          // 城市空心圆环层
+          name: '城市标记',
+          type: 'scatter',
+          coordinateSystem: 'geo',
+          data: rings,
+          symbol: RING_SYMBOL,
+          symbolSize: narrow ? 11 : 14,
+          symbolOffset: [0, narrow ? -11 : -14],
+          z: 6,
+        },
+        {
+          // 选中城市白色水滴 pin
           name: '选中城市',
           type: 'effectScatter',
           coordinateSystem: 'geo',
           data: [{ name: short(currentCity), value: centroidOf[currentCity] }],
-          symbol: T.pinSymbol,
-          symbolSize: narrow ? 26 : 36,
-          rippleEffect: { brushType: 'stroke', scale: 3, period: 4 },
-          itemStyle: { color: T.pinColor, shadowColor: 'rgba(200,64,47,0.5)', shadowBlur: 8 },
+          symbol: PIN_SYMBOL,
+          symbolSize: narrow ? 28 : 40,
+          rippleEffect: { brushType: 'stroke', scale: 2.8, period: 4 },
+          itemStyle: { shadowColor: 'rgba(200,64,47,0.45)', shadowBlur: 8 },
           label: {
             show: true,
             position: 'bottom',
             formatter: `{b}市`,
             color: '#8c2a21',
-            fontSize: narrow ? 11 : 12.5,
+            fontSize: narrow ? 11 : 13,
             fontWeight: 800,
             textShadowColor: '#fff',
-            textShadowBlur: 4,
+            textShadowBlur: 5,
           },
           z: 9,
         },
@@ -259,12 +350,18 @@
     };
   }
 
-  function initMap() {
+  async function initMap() {
     const el = document.getElementById('mapChart');
     if (!window.echarts || !window.SHANDONG_GEO) return;
     echarts.registerMap('shandong', window.SHANDONG_GEO);
     chart = echarts.init(el, null, { renderer: 'canvas' });
+    // 先出骨架，点景抠白是异步图片处理，完成后二次 setOption 注入
     chart.setOption(buildMapOption());
+
+    const loaded = await Promise.all(D.MAP_LANDMARKS.map((lm) =>
+      cutoutWhite(lm.img).then((symbol) => ({ img: lm.img, symbol }))));
+    landmarkSymbols = loaded.filter((x) => x.symbol);
+    if (!chart.isDisposed()) chart.setOption(buildMapOption());
 
     chart.on('click', (p) => {
       const name = (p.name || '').endsWith('市') ? p.name : `${p.name}市`;

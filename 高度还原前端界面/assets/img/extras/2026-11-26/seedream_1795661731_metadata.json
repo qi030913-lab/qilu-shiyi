@@ -1,0 +1,54 @@
+{
+  "delivery_status": "complete",
+  "downloaded_count": 1,
+  "failed_download_count": 0,
+  "model": "doubao-seedream-5-0-flash",
+  "routing_reason": "显式模型选择",
+  "registry": {
+    "source": "builtin",
+    "revision": 1,
+    "offline": true,
+    "cache_age_ms": null,
+    "warning": "使用内置配置；无法获知尚未同步的远端变化",
+    "refresh_attempted": false,
+    "refresh": {
+      "refresh": false,
+      "reason": "offline",
+      "channel": "seedream",
+      "last_success_at": null,
+      "last_attempt_at": 1794632223531,
+      "next_check_at": null,
+      "next_retry_at": 1794718623531,
+      "interval_days": 7,
+      "revision": 1,
+      "source": "builtin",
+      "registry_file": false
+    },
+    "stale": false
+  },
+  "layer_decomposition": false,
+  "output_format": "jpeg",
+  "prompt": "纯白色背景（#FFFFFF），主体居中完整，边缘清晰干净，无投影无衬底，一座建在礁石上的中式双层红色楼阁，黄瓦飞檐，类似回澜阁，国风青绿山水插画风格，画面不出现任何文字、字母、数字、牌匾题字、水印, 电影质感, 高分辨率, 细节丰富, 专业摄影, 构图精美, 色彩协调, 扁平插画风格, 莫兰迪色系, 简洁线条, 矢量感, 艺术设计",
+  "original_prompt": "纯白色背景（#FFFFFF），主体居中完整，边缘清晰干净，无投影无衬底，一座建在礁石上的中式双层红色楼阁，黄瓦飞檐，类似回澜阁，国风青绿山水插画风格，画面不出现任何文字、字母、数字、牌匾题字、水印",
+  "mode": "text-to-image",
+  "size": "1024x1024",
+  "sequential": false,
+  "count": 1,
+  "stream": false,
+  "watermark": false,
+  "generation_time": 12.076,
+  "image_count": 1,
+  "optimize": true,
+  "detected_style": "插画风",
+  "images": [
+    {
+      "output_format": "jpeg",
+      "size": "1024x1024",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-flash/2c5745cbd5c4242cda9b9966fcd699c0bc6370995137166597120/Image/2129352401/0217956617315990736cb0c996dcf6699b9adc2424c5dbc5475c2.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLT_REDACTED%2F20261126%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261126T025541Z&X-Tos-Expires=86400&X-Tos-Signature=2d2c3cf948e369cb9be0f6c3198f111f180fca8a6450b5c7975125e8aa97c961&X-Tos-SignedHeaders=host",
+      "file_name": "seedream_1795661731_1.jpg",
+      "download_success": true,
+      "download_error": null,
+      "index": 1
+    }
+  ]
+}

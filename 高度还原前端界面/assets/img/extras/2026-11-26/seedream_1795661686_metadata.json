@@ -1,0 +1,54 @@
+{
+  "delivery_status": "complete",
+  "downloaded_count": 1,
+  "failed_download_count": 0,
+  "model": "doubao-seedream-5-0-flash",
+  "routing_reason": "显式模型选择",
+  "registry": {
+    "source": "builtin",
+    "revision": 1,
+    "offline": true,
+    "cache_age_ms": null,
+    "warning": "使用内置配置；无法获知尚未同步的远端变化",
+    "refresh_attempted": false,
+    "refresh": {
+      "refresh": false,
+      "reason": "offline",
+      "channel": "seedream",
+      "last_success_at": null,
+      "last_attempt_at": 1794632223531,
+      "next_check_at": null,
+      "next_retry_at": 1794718623531,
+      "interval_days": 7,
+      "revision": 1,
+      "source": "builtin",
+      "registry_file": false
+    },
+    "stale": false
+  },
+  "layer_decomposition": false,
+  "output_format": "jpeg",
+  "prompt": "纯白色背景（#FFFFFF），主体居中完整，边缘清晰干净，无投影无衬底，一座中式重檐八角凉亭，黄琉璃瓦顶红柱，斗拱飞檐，国风青绿山水插画风格，色彩明丽，画面不出现任何文字、字母、数字、牌匾题字、水印, 电影质感, 高分辨率, 细节丰富, 专业摄影, 构图精美, 色彩协调, 扁平插画风格, 莫兰迪色系, 简洁线条, 矢量感, 艺术设计",
+  "original_prompt": "纯白色背景（#FFFFFF），主体居中完整，边缘清晰干净，无投影无衬底，一座中式重檐八角凉亭，黄琉璃瓦顶红柱，斗拱飞檐，国风青绿山水插画风格，色彩明丽，画面不出现任何文字、字母、数字、牌匾题字、水印",
+  "mode": "text-to-image",
+  "size": "1024x1024",
+  "sequential": false,
+  "count": 1,
+  "stream": false,
+  "watermark": false,
+  "generation_time": 11.612,
+  "image_count": 1,
+  "optimize": true,
+  "detected_style": "插画风",
+  "images": [
+    {
+      "output_format": "jpeg",
+      "size": "1024x1024",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-flash/014b7f9ae6a5f2d319f7c82a015b27a5f0c192008686166597120/Image/2129352401/021795661686800291c0f5a72b510a28c7f913d2f5a6ea9f7b410.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLT_REDACTED%2F20261126%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261126T025456Z&X-Tos-Expires=86400&X-Tos-Signature=d261413cda550d63f17799e031224ee16ea2e3398728b035d39acd1b2c0fab2f&X-Tos-SignedHeaders=host",
+      "file_name": "seedream_1795661686_1.jpg",
+      "download_success": true,
+      "download_error": null,
+      "index": 1
+    }
+  ]
+}

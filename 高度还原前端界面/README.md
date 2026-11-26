@@ -18,7 +18,7 @@ node _tools/server.js          # 默认 http://127.0.0.1:4610
 ```
 高度还原前端界面/
 ├── index.html               # 首页（原型 齐鲁拾遗3.jpg / 手机版1.jpg）
-├── map.html                 # 文化地图（手机版2，桌面适配；ECharts 水墨山东地图）
+├── map.html                 # 文化地图（手机版2，桌面适配；ECharts GeoJSON × 国风混合：茶金边界/空心环/白 pin/抠白点景/远山云海舞台）
 ├── entries.html             # 文化条目列表（手机版3，桌面适配）
 ├── entry.html               # 条目详情（齐鲁拾遗4.jpg / 手机版4.jpg）
 ├── works.html               # 学生成果（齐鲁拾遗1.jpg / 手机版6.jpg；地图/环图/曲线/关系网）

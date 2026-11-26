@@ -1,0 +1,117 @@
+{
+  "generated_at": "2026-11-26T02:54:34.569Z",
+  "batch": "map-assets",
+  "skill": "byted-ark-seedream-skill",
+  "items": [
+    {
+      "index": 0,
+      "file": "map-stage-bg.jpeg",
+      "title": "地图舞台背景（远山云海+黄海帆船）",
+      "model": "flash",
+      "size": "2560x1080",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\map-stage-bg.jpeg",
+      "generation_time": 12
+    },
+    {
+      "index": 1,
+      "file": "landmark-pavilion.jpeg",
+      "title": "点景-重檐古亭（济南）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-pavilion.jpeg",
+      "generation_time": 11.6
+    },
+    {
+      "index": 2,
+      "file": "landmark-pagoda.jpeg",
+      "title": "点景-楼阁式古塔（淄博）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-pagoda.jpeg",
+      "generation_time": 10.4
+    },
+    {
+      "index": 3,
+      "file": "landmark-statue.jpeg",
+      "title": "点景-白色人物雕像（潍坊）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-statue.jpeg",
+      "generation_time": 10.3
+    },
+    {
+      "index": 4,
+      "file": "landmark-lighthouse.jpeg",
+      "title": "点景-灯塔（烟台）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-lighthouse.jpeg",
+      "generation_time": 12.2
+    },
+    {
+      "index": 5,
+      "file": "landmark-red-pavilion.jpeg",
+      "title": "点景-海上红色楼阁（青岛）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-red-pavilion.jpeg",
+      "generation_time": 12.1
+    },
+    {
+      "index": 6,
+      "file": "landmark-monument.jpeg",
+      "title": "点景-石碑纪念柱（泰安）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-monument.jpeg",
+      "generation_time": 10.5
+    },
+    {
+      "index": 7,
+      "file": "landmark-temple.jpeg",
+      "title": "点景-寺庙山门（济宁）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-temple.jpeg",
+      "generation_time": 12.9
+    },
+    {
+      "index": 8,
+      "file": "jinan-jiefangge.jpeg",
+      "title": "济南解放阁",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\jinan-jiefangge.jpeg",
+      "generation_time": 12.9
+    },
+    {
+      "index": 9,
+      "file": "jinan-qianfoshan.jpeg",
+      "title": "济南千佛山",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\jinan-qianfoshan.jpeg",
+      "generation_time": 13.3
+    },
+    {
+      "index": 10,
+      "file": "jinan-lingyansi.jpeg",
+      "title": "长清灵岩寺",
+      "model": "flash",
+      "size": "1600x900",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\jinan-lingyansi.jpeg",
+      "generation_time": 14.1
+    }
+  ]
+}

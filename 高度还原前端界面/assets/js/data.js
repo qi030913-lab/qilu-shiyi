@@ -123,6 +123,17 @@
     { city: '临沂市', name: '沂蒙山村' },
   ];
 
+  /* 文化地图点景插画（对照手机版2 原型：纯白底图由 map.js 运行时抠白；dx/dy 为质心经纬度偏移） */
+  const MAP_LANDMARKS = [
+    { city: '济南市', img: 'assets/img/extras/landmark-pavilion.jpeg', dx: -0.28, dy: 0.3 },
+    { city: '淄博市', img: 'assets/img/extras/landmark-pagoda.jpeg', dx: -0.24, dy: 0.26 },
+    { city: '潍坊市', img: 'assets/img/extras/landmark-statue.jpeg', dx: 0.36, dy: 0.28 },
+    { city: '烟台市', img: 'assets/img/extras/landmark-lighthouse.jpeg', dx: 0.42, dy: 0.04 },
+    { city: '青岛市', img: 'assets/img/extras/landmark-red-pavilion.jpeg', dx: 0.44, dy: -0.32 },
+    { city: '泰安市', img: 'assets/img/extras/landmark-monument.jpeg', dx: -0.3, dy: -0.12 },
+    { city: '济宁市', img: 'assets/img/extras/landmark-temple.jpeg', dx: -0.36, dy: -0.2 },
+  ];
+
   /* ================ 条目详情（济南趵突泉庙会，对照原型 齐鲁拾遗4.jpg） ================ */
   const ENTRY_DETAIL = {
     title: '济南趵突泉庙会',
@@ -199,11 +210,19 @@
     legend: 'assets/img/categories/cat-legend.jpeg',
     memory: 'assets/img/categories/cat-memory.jpeg',
     innovation: 'assets/img/categories/cat-innovation.jpeg',
+    // 地图页实景素材（extras 泉水四景 + 济南地标批次，对照手机版2 原型）
+    baotu: 'assets/img/extras/spring-baotu.jpeg',
+    daming: 'assets/img/extras/spring-daming.jpeg',
+    heihu: 'assets/img/extras/spring-heihu.jpeg',
+    wulong: 'assets/img/extras/spring-wulong.jpeg',
+    jiefangge: 'assets/img/extras/jinan-jiefangge.jpeg',
+    qianfoshan: 'assets/img/extras/jinan-qianfoshan.jpeg',
+    lingyansi: 'assets/img/extras/jinan-lingyansi.jpeg',
   };
 
   /* 16 地市档案：标语 / 简介 / 四项指标（济南数字对照原型 2,348 / 168 / 326 / 892） */
   const CITY_PROFILES = [
-    { name: '济南市', slogan: '泉城济南 · 泉涌千年', cover: IMG.fair,
+    { name: '济南市', slogan: '泉城济南 · 泉涌千年', cover: IMG.baotu,
       desc: '济南，因泉而名，素有“泉城”之称。这里山泉相济，人文荟萃，既有趵突泉、千佛山、大明湖等自然人文胜景，也孕育了丰富的非物质文化遗产和深厚的齐鲁文化底蕴。',
       stats: { entries: 2348, heritage: 168, villages: 326, students: 892 } },
     { name: '青岛市', slogan: '红瓦绿树 · 碧海蓝天', cover: IMG.qingdao,
@@ -255,12 +274,12 @@
 
   /* 济南辖区（原型 6 区横滑卡） */
   const JINAN_DISTRICTS = [
-    { name: '历下区', count: 482, img: IMG.fair },
-    { name: '市中区', count: 320, img: IMG.street },
-    { name: '槐荫区', count: 226, img: IMG.memory },
-    { name: '天桥区', count: 198, img: IMG.innovation },
-    { name: '历城区', count: 412, img: IMG.festival },
-    { name: '长清区', count: 176, img: IMG.yimeng },
+    { name: '历下区', count: 482, img: IMG.baotu },
+    { name: '市中区', count: 320, img: IMG.jiefangge },
+    { name: '槐荫区', count: 226, img: IMG.wulong },
+    { name: '天桥区', count: 198, img: IMG.daming },
+    { name: '历城区', count: 412, img: IMG.qianfoshan },
+    { name: '长清区', count: 176, img: IMG.lingyansi },
   ];
 
   /* 精选内容大卡 */
@@ -271,14 +290,14 @@
     org: '泉城文化研究社',
     views: '12.8k',
     likes: 286,
-    img: IMG.fair,
+    img: IMG.baotu,
   };
 
   /* 附近的文化条目榜 */
   const MAP_NEARBY = [
-    { rank: 1, title: '黑虎泉打水习俗', cat: '民俗文化', views: '9.6k', img: IMG.street },
-    { rank: 2, title: '大明湖的历史记忆', cat: '历史建筑', views: '8.2k', img: IMG.memory },
-    { rank: 3, title: '千佛山文化景观', cat: '自然景观', views: '6.8k', img: IMG.taishan },
+    { rank: 1, title: '黑虎泉打水习俗', cat: '民俗文化', views: '9.6k', img: IMG.heihu },
+    { rank: 2, title: '大明湖的历史记忆', cat: '历史建筑', views: '8.2k', img: IMG.daming },
+    { rank: 3, title: '千佛山文化景观', cat: '自然景观', views: '6.8k', img: IMG.qianfoshan },
   ];
 
   /* ================ 文化条目列表（对照原型 手机版3.jpg，共 10 条） ================ */
@@ -832,7 +851,7 @@
 
   window.QL_DATA = {
     CATEGORIES, PLATFORM_STATS, NEWS, ENTRIES, ENTRY_TABS, MOBILE_ENTRY_TABS, MOBILE_ENTRIES,
-    CITY_COUNTS, CITY_LANDMARKS, avatarTone, ENTRY_DETAIL,
+    CITY_COUNTS, CITY_LANDMARKS, MAP_LANDMARKS, avatarTone, ENTRY_DETAIL,
     CITY_PROFILES, JINAN_DISTRICTS, MAP_FEATURED, MAP_NEARBY,
     ENTRY_LIST, ENTRY_LIST_TABS, ENTRY_LIST_TOTAL,
     WORKS_STATS, WORKS, WORKS_TABS, GROWTH_MONTHS, GROWTH_SERIES,
