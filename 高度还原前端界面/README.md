@@ -50,6 +50,8 @@ node _tools/server.js          # 默认 http://127.0.0.1:4610
     ├── shot-*.mjs           # 各页专项截图（含 element 局部截图与探针）
     ├── gen-*.mjs            # seedream 补图生成脚本（素材批次留痕，首页地图批次=gen-home-map-assets.mjs）
     ├── build-cutouts.mjs    # 点景抠白构建：http 同源页内阈值抠白 -> assets/img/extras/cutouts/*.png
+    ├── measure-landmarks.mjs # 点景体检：界内锚定/距质心/画布边距/标签与同伴碰撞（4 组视口）
+    ├── tune-landmarks.mjs   # 点景选位器：界内硬约束 + 净距打分 + 坐标下降，产出 dx/dy 提案
     ├── file-protocol-smoke.mjs # file:// 直开守卫：点景不回退蓝点、PNG 真实解码、零页面错误
     ├── shot-home-map.mjs    # 首页地图桌面/移动特写与整页截图
     └── shots/               # 截图产物（cmp/ 为与原型同宽的对照图）
@@ -83,6 +85,17 @@ node _tools/build-cutouts.mjs         # 重生成 assets/img/extras/cutouts/*.pn
 - 算法：256px 降采样，`min(r,g,b)≥245` 全透、225–245 渐变保边、其余不透明
 - 运行时只以 `image://assets/img/extras/cutouts/xxx.png` 相对路径加载，
   不做任何像素读取，`file://` 与 http 双协议表现一致；新增点景母版后需重跑本构建
+
+### 点景偏移为什么不能手调（界内锚定）
+
+dx/dy 是相对城市质心的经纬度增量，手工拍数曾让滨州亭漂到德州（dx=-0.95）、
+多个图标漂出本市行政区甚至浮在海上。两道防线：
+
+- 选位：`node _tools/tune-landmarks.mjs` —— 硬约束点景必须落在本市 GeoJSON
+  多边形内，软约束拉开市标签/同伴/画布边缘，并尽量贴近现有偏移保留手工错落感，
+  输出四组（首页与地图页 × 桌面与移动）dx/dy 提案，人工复核截图后写回 data.js
+- 回归：`interact.mjs` / `map-interact.mjs` 内置 driftProbe 点在多边形内断言，
+  桌面/移动各一次，任何点景漂出本市即测试失败；`measure-landmarks.mjs` 出量化体检表
 
 ## 设计约定
 

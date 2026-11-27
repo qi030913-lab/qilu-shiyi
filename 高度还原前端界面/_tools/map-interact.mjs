@@ -3,6 +3,37 @@ import { chromium } from '../../frontend/node_modules/playwright/index.mjs';
 const browser = await chromium.launch();
 const assert = (cond, msg) => { if (!cond) throw new Error('断言失败: ' + msg); console.log('✓', msg); };
 
+// 点景界内锚定探针：返回漂出本市行政区多边形的点景名（防“图标飘逸”回归）
+const driftProbe = (page, tableName) => page.$eval('#mapChart', (el, table) => {
+  const D = window.QL_DATA;
+  const narrow = el.clientWidth < 430;
+  const polys = {};
+  window.SHANDONG_GEO.features.forEach((f) => {
+    const g = f.geometry;
+    polys[f.properties.name] = g.type === 'MultiPolygon' ? g.coordinates.flat() : g.coordinates;
+  });
+  const inRing = (x, y, ring) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  const centroidOf = {};
+  window.SHANDONG_CENTROIDS.forEach((c) => { centroidOf[c.name] = c.centroid || c.center; });
+  return D[table]
+    .filter((lm) => !(narrow ? lm.desk === true : lm.desk === false))
+    .map((lm) => {
+      const c = centroidOf[lm.city];
+      const dx = narrow && lm.dxMobile !== undefined ? lm.dxMobile : lm.dx;
+      const dy = narrow && lm.dyMobile !== undefined ? lm.dyMobile : lm.dy;
+      const lng = c[0] + dx, lat = c[1] + dy;
+      return (polys[lm.city] || []).some((ring) => inRing(lng, lat, ring)) ? null : (lm.name || lm.city);
+    })
+    .filter(Boolean);
+}, tableName);
+
 /* ---------- 桌面 1536：国风视觉层探针 ---------- */
 {
   const ctx = await browser.newContext({ viewport: { width: 1536, height: 1024 } });
@@ -41,6 +72,8 @@ const assert = (cond, msg) => { if (!cond) throw new Error('断言失败: ' + ms
   assert(probe[0].n === 7, `点景插画 7 个（实际 ${probe[0].n}）`);
   assert(probe[0].symbol.startsWith('image://') && probe[0].symbol.includes('cutouts/'),
     '点景为构建期预抠白透明 PNG（image:// cutouts 相对路径，file:// 直开不回退蓝点）');
+  const driftDesk = await driftProbe(page, 'MAP_LANDMARKS');
+  assert(driftDesk.length === 0, `桌面点景全部落在本市界内（漂移：${driftDesk.join('、') || '无'}）`);
   assert(probe[1].n === 15, `空心圆环覆盖其余 15 市（实际 ${probe[1].n}）`);
   assert(probe[1].symbol.includes('image://data:image/svg'), '城市标记为白色空心圆环 SVG');
   assert(probe[2].n === 1 && probe[2].symbol.includes('image://data:image/svg'), '选中城市为白色水滴 pin SVG');
@@ -83,6 +116,8 @@ const assert = (cond, msg) => { if (!cond) throw new Error('断言失败: ' + ms
   assertM(await page.textContent('#ccName') === '济南市', '初始城市名片为济南市');
   assertM(await page.locator('.district-card').count() === 6, '济南辖区渲染 6 张卡');
   assertM(await page.$eval('#countySel', (el) => !el.disabled), '县区下拉可用');
+  const driftMobile = await driftProbe(page, 'MAP_LANDMARKS');
+  assertM(driftMobile.length === 0, `移动点景全部落在本市界内（漂移：${driftMobile.join('、') || '无'}）`);
 
   // 2. 下拉切换青岛
   await page.selectOption('#citySel', '青岛市');
