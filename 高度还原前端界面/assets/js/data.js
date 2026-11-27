@@ -124,34 +124,33 @@
   ];
 
   /* 文化地图点景插画（对照手机版2 原型：透明 PNG 由 build-cutouts.mjs 预抠白，file:// 直开也不回退蓝点；
-   * dx/dy 为质心经纬度偏移；jpeg 母版留在 extras/ 供重新构建） */
+   * 无 dx/dy —— 点景一律对准本市质心正中央，市名由 scatter 标签在图标下方显示；jpeg 母版留在 extras/） */
   const MAP_LANDMARKS = [
-    // 偏移经 tune-landmarks.mjs 选位：硬约束落在本市多边形内 + 避开市名标签与同伴（桌面/移动共用，像素距随视口等比缩放）
-    { city: '济南市', img: 'assets/img/extras/cutouts/landmark-pavilion.png', dx: -0.27, dy: 0.3 },
-    { city: '淄博市', img: 'assets/img/extras/cutouts/landmark-pagoda.png', dx: -0.12, dy: 0.33 },
-    { city: '潍坊市', img: 'assets/img/extras/cutouts/landmark-statue.png', dx: 0.36, dy: 0.27 },
-    { city: '烟台市', img: 'assets/img/extras/cutouts/landmark-lighthouse.png', dx: 0.45, dy: 0.06 },
-    { city: '青岛市', img: 'assets/img/extras/cutouts/landmark-red-pavilion.png', dx: 0.45, dy: -0.33 },
-    { city: '泰安市', img: 'assets/img/extras/cutouts/landmark-monument.png', dx: -0.33, dy: -0.24 },
-    { city: '济宁市', img: 'assets/img/extras/cutouts/landmark-temple.png', dx: -0.36, dy: -0.21 },
+    { city: '济南市', img: 'assets/img/extras/cutouts/landmark-pavilion.png' },
+    { city: '淄博市', img: 'assets/img/extras/cutouts/landmark-pagoda.png' },
+    { city: '潍坊市', img: 'assets/img/extras/cutouts/landmark-statue.png' },
+    { city: '烟台市', img: 'assets/img/extras/cutouts/landmark-lighthouse.png' },
+    { city: '青岛市', img: 'assets/img/extras/cutouts/landmark-red-pavilion.png' },
+    { city: '泰安市', img: 'assets/img/extras/cutouts/landmark-monument.png' },
+    { city: '济宁市', img: 'assets/img/extras/cutouts/landmark-temple.png' },
   ];
 
-  /* 首页地图点景（对照 齐鲁拾遗3.jpg / 手机版1.jpg：更大更密的内嵌插画）
-   * desk=true 仅桌面渲染（天际线/山门），desk=false 仅移动渲染（亭/陶罐/灯塔/石碑/牡丹），缺省两级都渲染 */
+  /* 首页地图点景（对照 齐鲁拾遗3.jpg / 手机版1.jpg：更大更密的内嵌插画，一律居中于本市质心）
+   * desk=true 仅桌面渲染（天际线/山门），desk=false 仅移动渲染（亭/陶罐/灯塔/石碑/牡丹），缺省两级都渲染；
+   * size/sizeMobile 为个别点景的分档尺寸覆盖，无则回退系列值 */
   const HOME_LANDMARKS = [
-    // 偏移经 tune-landmarks.mjs 选位：界内锚定 + 标签/同伴净距；dxMobile/dyMobile 为 390 档独立解
-    { city: '济南市', name: '泉城大殿', img: 'assets/img/extras/cutouts/landmark-hall.png', dx: -0.06, dy: 0.3, dxMobile: -0.09, dyMobile: 0.27 },
-    { city: '烟台市', name: '滨海天际线', img: 'assets/img/extras/cutouts/landmark-skyline.png', dx: 0.42, dy: -0.03, desk: true },
-    { city: '青岛市', name: '海上红阁', img: 'assets/img/extras/cutouts/landmark-red-pavilion.png', dx: 0.45, dy: -0.33 },
-    { city: '泰安市', name: '泰山古寺', img: 'assets/img/extras/cutouts/landmark-temple.png', dx: -0.15, dy: -0.3, desk: true },
-    { city: '济宁市', name: '先贤石像', img: 'assets/img/extras/cutouts/landmark-statue.png', dx: -0.36, dy: -0.21, dyMobile: -0.15 },
-    { city: '临沂市', name: '沂蒙院落', img: 'assets/img/extras/cutouts/landmark-courtyard.png', dx: 0.42, dy: 0.18, dxMobile: 0.54, dyMobile: -0.06, size: 50, sizeMobile: 21 },
-    { city: '日照市', name: '胶东石屋', img: 'assets/img/extras/cutouts/landmark-village.png', dx: 0.36, dy: 0.15, dxMobile: 0.51, dyMobile: 0, size: 50, sizeMobile: 21 },
-    { city: '滨州市', name: '河畔小亭', img: 'assets/img/extras/cutouts/landmark-pavilion.png', dx: -0.57, dy: 0, desk: false },
-    { city: '淄博市', name: '龙山黑陶', img: 'assets/img/extras/cutouts/landmark-pottery.png', dx: 0.06, dy: 0.48, desk: false },
-    { city: '烟台市', name: '烟台灯塔', img: 'assets/img/extras/cutouts/landmark-lighthouse.png', dx: 0.3, dy: -0.45, desk: false },
-    { city: '泰安市', name: '五岳独尊', img: 'assets/img/extras/cutouts/landmark-monument.png', dx: -0.18, dy: -0.27, desk: false },
-    { city: '菏泽市', name: '曹州牡丹', img: 'assets/img/extras/cutouts/landmark-peony.png', dx: 0.6, dy: -0.54, desk: false },
+    { city: '济南市', name: '泉城大殿', img: 'assets/img/extras/cutouts/landmark-hall.png' },
+    { city: '烟台市', name: '滨海天际线', img: 'assets/img/extras/cutouts/landmark-skyline.png', desk: true },
+    { city: '青岛市', name: '海上红阁', img: 'assets/img/extras/cutouts/landmark-red-pavilion.png' },
+    { city: '泰安市', name: '泰山古寺', img: 'assets/img/extras/cutouts/landmark-temple.png', desk: true },
+    { city: '济宁市', name: '先贤石像', img: 'assets/img/extras/cutouts/landmark-statue.png' },
+    { city: '临沂市', name: '沂蒙院落', img: 'assets/img/extras/cutouts/landmark-courtyard.png', size: 50, sizeMobile: 19 },
+    { city: '日照市', name: '胶东石屋', img: 'assets/img/extras/cutouts/landmark-village.png', size: 50, sizeMobile: 19 },
+    { city: '滨州市', name: '河畔小亭', img: 'assets/img/extras/cutouts/landmark-pavilion.png', desk: false },
+    { city: '淄博市', name: '龙山黑陶', img: 'assets/img/extras/cutouts/landmark-pottery.png', desk: false },
+    { city: '烟台市', name: '烟台灯塔', img: 'assets/img/extras/cutouts/landmark-lighthouse.png', desk: false },
+    { city: '泰安市', name: '五岳独尊', img: 'assets/img/extras/cutouts/landmark-monument.png', desk: false },
+    { city: '菏泽市', name: '曹州牡丹', img: 'assets/img/extras/cutouts/landmark-peony.png', desk: false },
   ];
 
   /* ================ 条目详情（济南趵突泉庙会，对照原型 齐鲁拾遗4.jpg） ================ */

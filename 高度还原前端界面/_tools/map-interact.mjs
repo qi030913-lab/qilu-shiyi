@@ -25,14 +25,22 @@ const driftProbe = (page, tableName) => page.$eval('#mapChart', (el, table) => {
   return D[table]
     .filter((lm) => !(narrow ? lm.desk === true : lm.desk === false))
     .map((lm) => {
-      const c = centroidOf[lm.city];
-      const dx = narrow && lm.dxMobile !== undefined ? lm.dxMobile : lm.dx;
-      const dy = narrow && lm.dyMobile !== undefined ? lm.dyMobile : lm.dy;
-      const lng = c[0] + dx, lat = c[1] + dy;
+      const [lng, lat] = centroidOf[lm.city]; // 点景固定居中于质心，无偏移字段
       return (polys[lm.city] || []).some((ring) => inRing(lng, lat, ring)) ? null : (lm.name || lm.city);
     })
     .filter(Boolean);
 }, tableName);
+
+// 点景居中探针：比对系列实际坐标与城市质心，返回未严格对准正中央的点景名
+const centerProbe = (page) => page.$eval('#mapChart', (el) => {
+  const centroidOf = {};
+  window.SHANDONG_CENTROIDS.forEach((c) => { centroidOf[c.name] = c.centroid || c.center; });
+  const data = echarts.getInstanceByDom(el).getOption().series[0].data;
+  return data.map((d) => {
+    const c = centroidOf[d.city];
+    return c && d.value[0] === c[0] && d.value[1] === c[1] ? null : (d.name || d.city);
+  }).filter(Boolean);
+});
 
 /* ---------- 桌面 1536：国风视觉层探针 ---------- */
 {
@@ -69,12 +77,14 @@ const driftProbe = (page, tableName) => page.$eval('#mapChart', (el, table) => {
     }));
   });
   assert(probe.length === 3, `地图含三个 scatter 系列（实际 ${probe.length}）`);
-  assert(probe[0].n === 7, `点景插画 7 个（实际 ${probe[0].n}）`);
+  assert(probe[0].n === 6, `点景插画 6 个（选中城市让位 pin，实际 ${probe[0].n}）`);
   assert(probe[0].symbol.startsWith('image://') && probe[0].symbol.includes('cutouts/'),
     '点景为构建期预抠白透明 PNG（image:// cutouts 相对路径，file:// 直开不回退蓝点）');
   const driftDesk = await driftProbe(page, 'MAP_LANDMARKS');
   assert(driftDesk.length === 0, `桌面点景全部落在本市界内（漂移：${driftDesk.join('、') || '无'}）`);
-  assert(probe[1].n === 15, `空心圆环覆盖其余 15 市（实际 ${probe[1].n}）`);
+  const offCenterDesk = await centerProbe(page);
+  assert(offCenterDesk.length === 0, `桌面点景全部居中于本市质心（偏离：${offCenterDesk.join('、') || '无'}）`);
+  assert(probe[1].n === 9, `空心圆环覆盖 9 个无点景城市（实际 ${probe[1].n}）`);
   assert(probe[1].symbol.includes('image://data:image/svg'), '城市标记为白色空心圆环 SVG');
   assert(probe[2].n === 1 && probe[2].symbol.includes('image://data:image/svg'), '选中城市为白色水滴 pin SVG');
 
@@ -118,6 +128,8 @@ const driftProbe = (page, tableName) => page.$eval('#mapChart', (el, table) => {
   assertM(await page.$eval('#countySel', (el) => !el.disabled), '县区下拉可用');
   const driftMobile = await driftProbe(page, 'MAP_LANDMARKS');
   assertM(driftMobile.length === 0, `移动点景全部落在本市界内（漂移：${driftMobile.join('、') || '无'}）`);
+  const offCenterMobile = await centerProbe(page);
+  assertM(offCenterMobile.length === 0, `移动点景全部居中于本市质心（偏离：${offCenterMobile.join('、') || '无'}）`);
 
   // 2. 下拉切换青岛
   await page.selectOption('#citySel', '青岛市');
@@ -129,10 +141,10 @@ const driftProbe = (page, tableName) => page.$eval('#mapChart', (el, table) => {
   const qingdaoStat = await page.textContent('.city-stat__value');
   assertM(qingdaoStat === '1,876', '青岛指标 1,876 正确');
 
-  // 切换后点景系列仍完整（视觉层不随城市丢失）
+  // 切换后点景/环/pin 系列数量稳定（视觉层不随城市丢失）
   const kept = await page.$eval('#mapChart', (el) =>
     echarts.getInstanceByDom(el).getOption().series.map((s) => s.data.length).join('/'));
-  assertM(kept === '7/15/1', `切换青岛后点景/环/pin 系列保留（${kept}）`);
+  assertM(kept === '6/9/1', `切换青岛后点景/环/pin 系列保留（${kept}）`);
 
   // 3. 切回济南
   await page.selectOption('#citySel', '济南市');

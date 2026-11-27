@@ -29,14 +29,22 @@ const driftProbe = (page, tableName) => page.$eval('#mapChart', (el, table) => {
   return D[table]
     .filter((lm) => !(narrow ? lm.desk === true : lm.desk === false))
     .map((lm) => {
-      const c = centroidOf[lm.city];
-      const dx = narrow && lm.dxMobile !== undefined ? lm.dxMobile : lm.dx;
-      const dy = narrow && lm.dyMobile !== undefined ? lm.dyMobile : lm.dy;
-      const lng = c[0] + dx, lat = c[1] + dy;
+      const [lng, lat] = centroidOf[lm.city]; // 点景固定居中于质心，无偏移字段
       return (polys[lm.city] || []).some((ring) => inRing(lng, lat, ring)) ? null : (lm.name || lm.city);
     })
     .filter(Boolean);
 }, tableName);
+
+// 点景居中探针：比对系列实际坐标与城市质心，返回未严格对准正中央的点景名
+const centerProbe = (page) => page.$eval('#mapChart', (el) => {
+  const centroidOf = {};
+  window.SHANDONG_CENTROIDS.forEach((c) => { centroidOf[c.name] = c.centroid || c.center; });
+  const data = echarts.getInstanceByDom(el).getOption().series[0].data;
+  return data.map((d) => {
+    const c = centroidOf[d.city];
+    return c && d.value[0] === c[0] && d.value[1] === c[1] ? null : (d.name || d.city);
+  }).filter(Boolean);
+});
 
 /* ---------- 桌面 1536：山水地图视觉层 ---------- */
 {
@@ -88,6 +96,8 @@ const driftProbe = (page, tableName) => page.$eval('#mapChart', (el, table) => {
     '点景为构建期预抠白透明 PNG（image:// cutouts 相对路径，file:// 直开不回退蓝点）');
   const driftDesk = await driftProbe(page, 'HOME_LANDMARKS');
   assert(driftDesk.length === 0, `桌面点景全部落在本市界内（漂移：${driftDesk.join('、') || '无'}）`);
+  const offCenterDesk = await centerProbe(page);
+  assert(offCenterDesk.length === 0, `桌面点景全部居中于本市质心（偏离：${offCenterDesk.join('、') || '无'}）`);
   assert(probe.border.includes('185, 138, 72') || probe.border.includes('185,138,72'), '行政边界为茶金色');
   assert(probe.labelColor.toLowerCase() === '#ffffff', '市名为白色');
 
@@ -157,6 +167,8 @@ const driftProbe = (page, tableName) => page.$eval('#mapChart', (el, table) => {
   assert(n === 10, `移动点景 10 个（实际 ${n}）`);
   const driftMobile = await driftProbe(page, 'HOME_LANDMARKS');
   assert(driftMobile.length === 0, `移动点景全部落在本市界内（漂移：${driftMobile.join('、') || '无'}）`);
+  const offCenterMobile = await centerProbe(page);
+  assert(offCenterMobile.length === 0, `移动点景全部居中于本市质心（偏离：${offCenterMobile.join('、') || '无'}）`);
 
   // 探索 pill 点击跳 map.html（DOM 跳转校验，不真导航）
   assert(await page.$eval('.map-explore', (el) => el.tagName) === 'A', '探索 pill 为锚点元素');

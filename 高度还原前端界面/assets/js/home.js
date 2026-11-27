@@ -138,7 +138,28 @@
     const centroidOf = {};
     window.SHANDONG_CENTROIDS.forEach((c) => { centroidOf[c.name] = c.centroid || c.center; });
 
+    // 点景插画：desk=true 仅桌面（天际线/山门），desk=false 仅移动（亭/陶罐/灯塔/石碑/牡丹），缺省两级
+    // 透明 PNG 为构建期预抠白（build-cutouts.mjs），image:// 相对路径直载，file:// 直开也不回退蓝点
+    const landmarks = D.HOME_LANDMARKS
+      .filter((lm) => centroidOf[lm.city] && (narrow ? lm.desk !== true : lm.desk !== false))
+      .map((lm) => {
+        // 一律对准本市质心正中央，市名改由系列标签在图标下方显示
+        const item = {
+          name: lm.name,
+          city: lm.city,
+          img: lm.img,
+          value: centroidOf[lm.city].slice(),
+          symbol: 'image://' + lm.img,
+        };
+        // 个别点景按档位收尺寸（无尺寸则不挂键，回退系列值）
+        const pointSize = narrow ? lm.sizeMobile : lm.size;
+        if (pointSize) item.symbolSize = pointSize;
+        return item;
+      });
+    const landmarkCities = new Set(landmarks.map((lm) => lm.city));
+
     // 区块：地图档半透明青绿（弱化数值色差，让舞台山水背景透出）；卫星档墨蓝
+    // 点景城市的 geo 市名让位给图标下方标签，避免文字压在插画上
     const regions = Object.keys(counts).map((name) => ({
       name,
       itemStyle: {
@@ -146,29 +167,8 @@
           ? T.regionColor(counts[name], min, max, true)
           : T.regionFill(counts[name], min, max),
       },
+      label: landmarkCities.has(name) ? { show: false } : undefined,
     }));
-
-    // 点景插画：desk=true 仅桌面（天际线/山门），desk=false 仅移动（亭/陶罐/灯塔/石碑/牡丹），缺省两级
-    // 透明 PNG 为构建期预抠白（build-cutouts.mjs），image:// 相对路径直载，file:// 直开也不回退蓝点
-    const landmarks = D.HOME_LANDMARKS
-      .filter((lm) => centroidOf[lm.city] && (narrow ? lm.desk !== true : lm.desk !== false))
-      .map((lm) => {
-        const c = centroidOf[lm.city];
-        // 移动档可用 dxMobile/dyMobile 单独定偏移，避免与桌面调参互相牵制
-        const dx = narrow && lm.dxMobile !== undefined ? lm.dxMobile : lm.dx;
-        const dy = narrow && lm.dyMobile !== undefined ? lm.dyMobile : lm.dy;
-        const item = {
-          name: lm.name,
-          city: lm.city,
-          img: lm.img,
-          value: [c[0] + dx, c[1] + dy],
-          symbol: 'image://' + lm.img,
-        };
-        // 个别点景按档位收尺寸，避免压住市名（无尺寸则不挂键，回退系列值）
-        const pointSize = narrow ? lm.sizeMobile : lm.size;
-        if (pointSize) item.symbolSize = pointSize;
-        return item;
-      });
 
     return {
       animationDuration: 700,
@@ -190,9 +190,10 @@
       geo: {
         map: 'shandong',
         roam: false,
-        // 移动卡为窄高型：放大地图并略下沉，顶部留白承载左上诗句（手机版1 原型）
-        layoutCenter: narrow ? ['45%', '48%'] : ['50%', '50%'],
-        layoutSize: narrow ? '120%' : '102%',
+        // 移动卡为窄高型：放大并略下沉，顶部留白承载左上诗句（手机版1 原型）；
+        // 点景居中后 120% 会把菏泽质心推到画布外，收到 108% 并回中保证边缘城市不被裁切
+        layoutCenter: narrow ? ['50%', '52%'] : ['50%', '50%'],
+        layoutSize: narrow ? '108%' : '102%',
         regions,
         itemStyle: satellite ? {
           borderColor: '#d6e5ef',
@@ -226,12 +227,24 @@
       },
       series: [
         {
-          // 点景插画层（殿宇/红阁/石像/院落/石屋/天际线等，构建期预抠白透明 PNG）
+          // 点景插画层（殿宇/红阁/石像/院落/石屋/天际线等，构建期预抠白透明 PNG，居中于质心）
           name: '齐鲁点景',
           type: 'scatter',
           coordinateSystem: 'geo',
           data: landmarks,
-          symbolSize: narrow ? 25 : 60,
+          symbolSize: narrow ? 22 : 60,
+          // 市名挂在图标正下方，接替让位的 geo 标签
+          label: {
+            show: true,
+            position: 'bottom',
+            distance: narrow ? 3 : 5,
+            formatter: (p) => cityShort(p.data.city),
+            color: '#ffffff',
+            fontSize: narrow ? 9.5 : 12.5,
+            fontWeight: 700,
+            textShadowColor: 'rgba(21,58,52,0.65)',
+            textShadowBlur: 4,
+          },
           z: 4,
         },
       ],

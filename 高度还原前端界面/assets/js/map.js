@@ -166,6 +166,9 @@
     const max = Math.max(...Object.values(counts));
     const min = Math.min(...Object.values(counts));
 
+    // 点景城市集合：图标即城市标记，geo 市名让位给图标下方标签，空心环也不再渲染
+    const landmarkCities = new Set(D.MAP_LANDMARKS.map((lm) => lm.city));
+
     const regions = Object.keys(counts).map((name) => {
       if (name === currentCity) {
         return {
@@ -192,27 +195,26 @@
           shadowColor: 'rgba(185, 138, 72, 0.5)',
           shadowBlur: 8,
         },
+        // 点景城市的市名改由点景系列标签显示
+        label: landmarkCities.has(name) ? { show: false } : undefined,
       };
     });
 
-    // 普通城市：等大白色空心圆环（不再按条目数编码大小），上移让出质心市名
+    // 普通城市：等大白色空心圆环（点景城市由插画标记、选中城市由 pin 标记，均不出环）
     const rings = Object.keys(counts)
-      .filter((name) => name !== currentCity)
+      .filter((name) => name !== currentCity && !landmarkCities.has(name))
       .map((name) => ({ name: short(name), value: centroidOf[name] }));
 
-    // 点景插画：质心 + 经纬度偏移，透明 PNG 直载
+    // 点景插画：居中于本市质心；选中城市隐藏点景，让位白 pin
     const landmarks = D.MAP_LANDMARKS
-      .filter((lm) => centroidOf[lm.city])
-      .map((lm) => {
-        const c = centroidOf[lm.city];
-        return {
-          name: lm.name,
-          city: lm.city,
-          img: lm.img,
-          value: [c[0] + lm.dx, c[1] + lm.dy],
-          symbol: 'image://' + lm.img,
-        };
-      });
+      .filter((lm) => centroidOf[lm.city] && lm.city !== currentCity)
+      .map((lm) => ({
+        name: lm.name,
+        city: lm.city,
+        img: lm.img,
+        value: centroidOf[lm.city].slice(),
+        symbol: 'image://' + lm.img,
+      }));
 
     return {
       animationDuration: 700,
@@ -262,12 +264,23 @@
       },
       series: [
         {
-          // 点景插画层（亭/塔/雕像/灯塔/红阁/石碑/山门）
+          // 点景插画层（亭/塔/雕像/灯塔/红阁/石碑/山门，居中质心，下方挂市名）
           name: '齐鲁点景',
           type: 'scatter',
           coordinateSystem: 'geo',
           data: landmarks,
           symbolSize: narrow ? 27 : 42,
+          label: {
+            show: true,
+            position: 'bottom',
+            distance: narrow ? 3 : 5,
+            formatter: (p) => short(p.data.city),
+            color: '#234b43',
+            fontSize: narrow ? 10 : 12.5,
+            fontWeight: 700,
+            textShadowColor: 'rgba(255,255,255,0.95)',
+            textShadowBlur: 5,
+          },
           z: 4,
         },
         {
