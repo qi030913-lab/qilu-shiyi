@@ -123,7 +123,6 @@
   /* ---------- ECharts 青绿山水地图（对照首页原型：茶金边界 + 白色市名 + 点景插画，无 bubble/pin） ---------- */
   let chart = null;
   let satellite = false;
-  let landmarkSymbols = []; // 抠白完成后的点景符号表 [{ img, symbol }]
 
   function cityShort(name) { return name.replace(/市$/, ''); }
 
@@ -150,10 +149,7 @@
     }));
 
     // 点景插画：desk=true 仅桌面（天际线/山门），desk=false 仅移动（亭/陶罐/灯塔/石碑/牡丹），缺省两级
-    const symbolOf = (img) => {
-      const hit = landmarkSymbols.find((x) => x.img === img);
-      return hit ? hit.symbol : 'circle';
-    };
+    // 透明 PNG 为构建期预抠白（build-cutouts.mjs），image:// 相对路径直载，file:// 直开也不回退蓝点
     const landmarks = D.HOME_LANDMARKS
       .filter((lm) => centroidOf[lm.city] && (narrow ? lm.desk !== true : lm.desk !== false))
       .map((lm) => {
@@ -166,7 +162,7 @@
           city: lm.city,
           img: lm.img,
           value: [c[0] + dx, c[1] + dy],
-          symbol: symbolOf(lm.img),
+          symbol: 'image://' + lm.img,
         };
         // 个别点景按档位收尺寸，避免压住市名（无尺寸则不挂键，回退系列值）
         const pointSize = narrow ? lm.sizeMobile : lm.size;
@@ -230,7 +226,7 @@
       },
       series: [
         {
-          // 点景插画层（殿宇/红阁/石像/院落/石屋/天际线等，纯白底运行时抠白）
+          // 点景插画层（殿宇/红阁/石像/院落/石屋/天际线等，构建期预抠白透明 PNG）
           name: '齐鲁点景',
           type: 'scatter',
           coordinateSystem: 'geo',
@@ -242,19 +238,12 @@
     };
   }
 
-  async function initMap() {
+  function initMap() {
     const el = document.getElementById('mapChart');
     if (!el || !window.echarts || !window.SHANDONG_GEO) return;
     echarts.registerMap('shandong', window.SHANDONG_GEO);
     chart = echarts.init(el, null, { renderer: 'canvas' });
-    // 先出骨架，点景抠白是异步图片处理，完成后二次 setOption 注入
     chart.setOption(buildMapOption());
-
-    const imgs = [...new Set(D.HOME_LANDMARKS.map((lm) => lm.img))];
-    const loaded = await Promise.all(imgs.map((img) =>
-      window.qlCutoutWhite(img).then((symbol) => ({ img, symbol }))));
-    landmarkSymbols = loaded.filter((x) => x.symbol);
-    if (!chart.isDisposed()) chart.setOption(buildMapOption());
 
     // rAF 合并 + 零尺寸守卫：fullPage 截图等场景会以瞬态尺寸连发 resize，
     // 直传 chart.resize() 会在 geo 布局中读到空包围盒（ECharts null[0] 崩溃）

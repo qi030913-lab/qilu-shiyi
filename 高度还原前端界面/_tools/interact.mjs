@@ -53,7 +53,8 @@ const shot = (p) => fileURLToPath(new URL('./shots/' + p, import.meta.url));
   assert(probe.series.length === 1, `地图仅一个系列（实际 ${probe.series.length}）`);
   assert(probe.series[0].type === 'scatter' && probe.series[0].n === 7,
     `桌面点景 7 个（实际 ${probe.series[0] && probe.series[0].n}）`);
-  assert(probe.series[0].symbol.startsWith('image://data:image/png;base64'), '点景已抠白为透明 PNG dataURL');
+  assert(probe.series[0].symbol.startsWith('image://') && probe.series[0].symbol.includes('cutouts/'),
+    '点景为构建期预抠白透明 PNG（image:// cutouts 相对路径，file:// 直开不回退蓝点）');
   assert(probe.border.includes('185, 138, 72') || probe.border.includes('185,138,72'), '行政边界为茶金色');
   assert(probe.labelColor.toLowerCase() === '#ffffff', '市名为白色');
 

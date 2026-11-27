@@ -9,7 +9,7 @@ const SKILL_DIR = 'C:/Users/admin/.claude/skills/byted-ark-seedream-skill';
 const OUT_DIR = 'C:/Users/admin/Desktop/project/11.11 齐鲁拾遗/齐鲁拾遗(1)/齐鲁拾遗/高度还原前端界面/assets/img/extras';
 
 const NO_TEXT = '画面不出现任何文字、字母、数字、牌匾题字、水印';
-// 点景统一纯白底，运行时 canvas 阈值抠白转透明（common.js qlCutoutWhite）
+// 点景统一纯白底，由 build-cutouts.mjs 构建期阈值抠白输出 cutouts/*.png（运行时不再读像素）
 const WHITE_BG = '纯白色背景（#FFFFFF），主体居中完整，边缘清晰干净，无投影无衬底，';
 
 const SPECS = [

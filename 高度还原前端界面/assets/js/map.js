@@ -147,7 +147,7 @@
   }
 
   /* ---------- ECharts 青绿山水地图（混合方案：GeoJSON 骨架 + 国风视觉层） ---------- */
-  // 点景抠白复用 common.js 的 window.qlCutoutWhite（全局缓存，首页/地图页共享）
+  // 点景为构建期预抠白的透明 PNG（build-cutouts.mjs），image:// 相对路径直载，file:// 直开也不回退蓝点
 
   // 内联 SVG 符号：白色空心圆环 / 白色水滴 pin（金边朱砂心，对照手机版2 原型）
   const svgURL = (svg) => 'image://data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -158,8 +158,6 @@
 
   // 半透明青绿板复用 qlMapTheme.regionFill（弱化数值色差，让舞台远山云海背景透出来）
   const regionFill = (...args) => window.qlMapTheme.regionFill(...args);
-
-  let landmarkSymbols = []; // 抠白完成后的点景符号表 [{ img, symbol }]
 
   function buildMapOption() {
     const el = document.getElementById('mapChart');
@@ -202,11 +200,7 @@
       .filter((name) => name !== currentCity)
       .map((name) => ({ name: short(name), value: centroidOf[name] }));
 
-    // 点景插画：质心 + 经纬度偏移，符号待抠白完成后注入
-    const symbolOf = (img) => {
-      const hit = landmarkSymbols.find((x) => x.img === img);
-      return hit ? hit.symbol : 'circle';
-    };
+    // 点景插画：质心 + 经纬度偏移，透明 PNG 直载
     const landmarks = D.MAP_LANDMARKS
       .filter((lm) => centroidOf[lm.city])
       .map((lm) => {
@@ -216,7 +210,7 @@
           city: lm.city,
           img: lm.img,
           value: [c[0] + lm.dx, c[1] + lm.dy],
-          symbol: symbolOf(lm.img),
+          symbol: 'image://' + lm.img,
         };
       });
 
@@ -313,18 +307,12 @@
     };
   }
 
-  async function initMap() {
+  function initMap() {
     const el = document.getElementById('mapChart');
     if (!window.echarts || !window.SHANDONG_GEO) return;
     echarts.registerMap('shandong', window.SHANDONG_GEO);
     chart = echarts.init(el, null, { renderer: 'canvas' });
-    // 先出骨架，点景抠白是异步图片处理，完成后二次 setOption 注入
     chart.setOption(buildMapOption());
-
-    const loaded = await Promise.all(D.MAP_LANDMARKS.map((lm) =>
-      window.qlCutoutWhite(lm.img).then((symbol) => ({ img: lm.img, symbol }))));
-    landmarkSymbols = loaded.filter((x) => x.symbol);
-    if (!chart.isDisposed()) chart.setOption(buildMapOption());
 
     chart.on('click', (p) => {
       const name = (p.name || '').endsWith('市') ? p.name : `${p.name}市`;

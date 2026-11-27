@@ -39,7 +39,8 @@ const assert = (cond, msg) => { if (!cond) throw new Error('断言失败: ' + ms
   });
   assert(probe.length === 3, `地图含三个 scatter 系列（实际 ${probe.length}）`);
   assert(probe[0].n === 7, `点景插画 7 个（实际 ${probe[0].n}）`);
-  assert(probe[0].symbol.startsWith('image://data:image/png;base64'), '点景已抠白为透明 PNG dataURL');
+  assert(probe[0].symbol.startsWith('image://') && probe[0].symbol.includes('cutouts/'),
+    '点景为构建期预抠白透明 PNG（image:// cutouts 相对路径，file:// 直开不回退蓝点）');
   assert(probe[1].n === 15, `空心圆环覆盖其余 15 市（实际 ${probe[1].n}）`);
   assert(probe[1].symbol.includes('image://data:image/svg'), '城市标记为白色空心圆环 SVG');
   assert(probe[2].n === 1 && probe[2].symbol.includes('image://data:image/svg'), '选中城市为白色水滴 pin SVG');

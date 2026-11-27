@@ -17,8 +17,8 @@ node _tools/server.js          # 默认 http://127.0.0.1:4610
 
 ```
 高度还原前端界面/
-├── index.html               # 首页（原型 齐鲁拾遗3.jpg / 手机版1.jpg；地图同款山水混合：茶金边界/白市名/抠白点景/斜诗黄海）
-├── map.html                 # 文化地图（手机版2，桌面适配；ECharts GeoJSON × 国风混合：茶金边界/空心环/白 pin/抠白点景/远山云海舞台）
+├── index.html               # 首页（原型 齐鲁拾遗3.jpg / 手机版1.jpg；地图同款山水混合：茶金边界/白市名/预抠白点景/斜诗黄海）
+├── map.html                 # 文化地图（手机版2，桌面适配；ECharts GeoJSON × 国风混合：茶金边界/空心环/白 pin/预抠白点景/远山云海舞台）
 ├── entries.html             # 文化条目列表（手机版3，桌面适配）
 ├── entry.html               # 条目详情（齐鲁拾遗4.jpg / 手机版4.jpg）
 ├── works.html               # 学生成果（齐鲁拾遗1.jpg / 手机版6.jpg；地图/环图/曲线/关系网）
@@ -49,6 +49,8 @@ node _tools/server.js          # 默认 http://127.0.0.1:4610
     ├── cmp-shoot.mjs        # 8 页 × 桌面 1536/移动 390 对照原型截图 -> shots/cmp/
     ├── shot-*.mjs           # 各页专项截图（含 element 局部截图与探针）
     ├── gen-*.mjs            # seedream 补图生成脚本（素材批次留痕，首页地图批次=gen-home-map-assets.mjs）
+    ├── build-cutouts.mjs    # 点景抠白构建：http 同源页内阈值抠白 -> assets/img/extras/cutouts/*.png
+    ├── file-protocol-smoke.mjs # file:// 直开守卫：点景不回退蓝点、PNG 真实解码、零页面错误
     ├── shot-home-map.mjs    # 首页地图桌面/移动特写与整页截图
     └── shots/               # 截图产物（cmp/ 为与原型同宽的对照图）
 ```
@@ -63,8 +65,24 @@ for t in interact map-interact entries-interact entry-interact \
          works-interact teacher-interact ai-interact about-interact; do
   node _tools/$t.mjs         # 8 套页面级断言冒烟
 done
+node _tools/file-protocol-smoke.mjs  # file:// 协议专项（无需起服务器，专守蓝点回退）
 node _tools/cmp-shoot.mjs    # 重拍 shots/cmp/ 下 16 张对照截图
 ```
+
+### 点景抠白管线（为什么运行时不读像素）
+
+`file://` 直开时本地图片对 canvas 属于跨源，`getImageData` 必抛 SecurityError，
+点景曾因此全部回退成 ECharts 默认蓝色圆点。故抠白放在构建期：
+
+```bash
+node _tools/server.js                 # 先起 4610（构建需 http 同源，canvas 不被污染）
+node _tools/build-cutouts.mjs         # 重生成 assets/img/extras/cutouts/*.png（13 张）
+```
+
+- 输入：`assets/img/extras/landmark-*.jpeg` 纯白底母版（seedream 生成，保留不删）
+- 算法：256px 降采样，`min(r,g,b)≥245` 全透、225–245 渐变保边、其余不透明
+- 运行时只以 `image://assets/img/extras/cutouts/xxx.png` 相对路径加载，
+  不做任何像素读取，`file://` 与 http 双协议表现一致；新增点景母版后需重跑本构建
 
 ## 设计约定
 
