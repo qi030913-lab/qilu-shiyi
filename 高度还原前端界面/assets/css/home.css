@@ -158,31 +158,59 @@
 .filter-chips .chip { padding: 5px 12px; font-size: 12.5px; }
 .filter-panel .btn { margin: 18px 16px 0; width: calc(100% - 32px); }
 
-/* ---- 中：水墨地图 ---- */
+/* ---- 中：青绿山水地图（远山云海舞台 + 茶金边界 + 白色市名 + 点景插画） ---- */
 .map-card {
   position: relative;
   min-height: 648px;
   overflow: hidden;
+  /* 兜底色：图片未就绪时仍是淡青纸面 */
+  background: #eaf2f6 url('../img/extras/map-stage-bg.jpeg') center/cover no-repeat;
+}
+/* 薄雾白层：压低背景对比，保证半透明区块与白色市名可读 */
+.map-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   background:
-    linear-gradient(180deg, rgba(237, 247, 244, 0.55), rgba(238, 244, 248, 0.85)),
-    url('../img/hero/hero-bg-tall.jpeg') center/cover;
+    linear-gradient(90deg, rgba(244, 249, 250, 0.55), rgba(244, 249, 250, 0.25) 52%, rgba(234, 242, 246, 0.1)),
+    radial-gradient(120% 100% at 50% 45%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
 }
 .map-card__chart {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
+/* 斜体毛笔诗：桌面落右下方海面（原型 齐鲁拾遗3.jpg），移动版移左上（手机版1.jpg） */
 .map-card__decor {
   position: absolute;
-  right: 26px;
-  bottom: 74px;
   z-index: var(--z-map-decor);
   font-family: var(--font-brush);
-  font-size: 25px;
   line-height: 1.55;
-  color: rgba(31, 85, 122, 0.62);
+  color: rgba(31, 85, 122, 0.78);
   letter-spacing: 0.14em;
   pointer-events: none;
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+}
+.map-card__decor--desk {
+  right: 30px;
+  bottom: 92px;
+  font-size: 26px;
   text-align: right;
+  transform: rotate(-8deg);
+}
+.map-card__decor--mobile { display: none; }
+/* 黄海竖排毛笔字：仅移动版显示，落右侧海面（手机版1 原型） */
+.map-card__sea {
+  display: none;
+  position: absolute;
+  z-index: var(--z-map-decor);
+  writing-mode: vertical-rl;
+  font-family: var(--font-brush);
+  color: rgba(31, 85, 122, 0.82);
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+  pointer-events: none;
 }
 .map-card__compass {
   position: absolute;
@@ -212,12 +240,15 @@
     linear-gradient(180deg, rgba(16, 42, 61, 0.55), rgba(22, 56, 80, 0.62)),
     url('../img/hero/hero-bg.jpeg') center/cover;
 }
+.map-card.is-satellite::after { opacity: 0.35; }
 .map-explore {
   position: absolute;
   left: 16px;
   bottom: 16px;
   z-index: 6;
   display: none;
+  align-items: center;
+  gap: 6px;
   padding: 9px 18px;
   font-size: 13.5px;
   box-shadow: var(--shadow-base);
@@ -245,30 +276,6 @@
   color: #fff;
   background: linear-gradient(140deg, var(--primary-500), var(--primary-700));
 }
-.map-legend {
-  position: absolute;
-  left: 18px;
-  bottom: 18px;
-  z-index: 6;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 254, 251, 0.9);
-  border: 1px solid rgba(31, 85, 122, 0.16);
-  font-size: 12px;
-  color: var(--ink-600);
-  box-shadow: var(--shadow-xs);
-}
-.map-legend i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--primary-500);
-  display: inline-block;
-}
-.map-legend i.is-hot { background: var(--cinnabar-500); box-shadow: 0 0 0 4px rgba(200, 64, 47, 0.18); }
 
 /* ---- 右：数据 / 动态 / AI ---- */
 .right-rail { display: flex; flex-direction: column; gap: 16px; }
@@ -496,18 +503,39 @@
   .filter-panel { display: none; }
   /* 地图跨两行（数据/动态），与右栏等高；右栏解构为网格项，AI 横幅落第三行通栏 */
   .map-card { min-height: 260px; grid-row: span 2; }
-  .map-card__compass { display: grid; width: 34px; height: 34px; right: 10px; top: 10px; }
-  .map-card__compass svg { width: 17px; height: 17px; }
-  .map-card__decor {
-    font-size: 16px;
-    left: 12px;
-    right: auto;
-    top: 12px;
-    bottom: auto;
-    text-align: left;
-    line-height: 1.5;
+  /* 手机版1 原型：深蓝立体罗盘 + 白色 N */
+  .map-card__compass {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    right: 10px;
+    top: 10px;
+    background: linear-gradient(150deg, #2f6f96, #1f557a 70%, #163d5a);
+    border: 1.5px solid rgba(255, 255, 255, 0.75);
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(31, 85, 122, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.45);
   }
-  .map-legend { display: none; }
+  .map-card__compass b { color: #fff; }
+  .map-card__compass svg { width: 17px; height: 17px; }
+  /* 桌面斜诗隐藏，移动版两句诗移左上横排（手机版1 原型） */
+  .map-card__decor--desk { display: none; }
+  .map-card__decor--mobile {
+    display: block;
+    left: 10px;
+    top: 9px;
+    font-size: 15px;
+    line-height: 1.5;
+    letter-spacing: 0.08em;
+    text-align: left;
+  }
+  /* 黄海竖排字落右侧海面，避开威海与红阁 */
+  .map-card__sea {
+    display: block;
+    right: 2%;
+    top: 52%;
+    font-size: 17px;
+    letter-spacing: 0.22em;
+  }
   .map-explore { display: inline-flex; padding: 7px 13px; font-size: 12.5px; left: 10px; bottom: 10px; }
   .map-toggle { display: none; }
 

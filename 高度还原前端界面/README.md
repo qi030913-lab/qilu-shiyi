@@ -17,7 +17,7 @@ node _tools/server.js          # 默认 http://127.0.0.1:4610
 
 ```
 高度还原前端界面/
-├── index.html               # 首页（原型 齐鲁拾遗3.jpg / 手机版1.jpg）
+├── index.html               # 首页（原型 齐鲁拾遗3.jpg / 手机版1.jpg；地图同款山水混合：茶金边界/白市名/抠白点景/斜诗黄海）
 ├── map.html                 # 文化地图（手机版2，桌面适配；ECharts GeoJSON × 国风混合：茶金边界/空心环/白 pin/抠白点景/远山云海舞台）
 ├── entries.html             # 文化条目列表（手机版3，桌面适配）
 ├── entry.html               # 条目详情（齐鲁拾遗4.jpg / 手机版4.jpg）
@@ -44,11 +44,12 @@ node _tools/server.js          # 默认 http://127.0.0.1:4610
     ├── server.js            # 零依赖静态服务器（端口 4610）
     ├── sanity.mjs           # 8 页可访问性 + Hero 骨架探针
     ├── patrol.mjs           # 8 页 × 5 视口（1536/1280/860/768/390）零横向溢出、零 console error 巡检
-    ├── interact.mjs         # 首页探针式冒烟
+    ├── interact.mjs         # 首页 35 项断言冒烟（地图视觉探针/卫星切换/移动布局/五视口溢出）
     ├── *-interact.mjs       # 其余 7 页断言式冒烟（结构/素材/移动重排/多视口溢出）
     ├── cmp-shoot.mjs        # 8 页 × 桌面 1536/移动 390 对照原型截图 -> shots/cmp/
     ├── shot-*.mjs           # 各页专项截图（含 element 局部截图与探针）
-    ├── gen-*.mjs            # seedream 补图生成脚本（素材批次留痕）
+    ├── gen-*.mjs            # seedream 补图生成脚本（素材批次留痕，首页地图批次=gen-home-map-assets.mjs）
+    ├── shot-home-map.mjs    # 首页地图桌面/移动特写与整页截图
     └── shots/               # 截图产物（cmp/ 为与原型同宽的对照图）
 ```
 

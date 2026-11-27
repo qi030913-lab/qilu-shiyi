@@ -1,0 +1,67 @@
+{
+  "generated_at": "2026-11-26T12:48:43.740Z",
+  "batch": "home-map-assets",
+  "skill": "byted-ark-seedream-skill",
+  "items": [
+    {
+      "index": 0,
+      "file": "landmark-hall.jpeg",
+      "title": "点景-重檐大殿（济南）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-hall.jpeg",
+      "generation_time": 10.1
+    },
+    {
+      "index": 1,
+      "file": "landmark-courtyard.jpeg",
+      "title": "点景-四合院门楼（临沂）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-courtyard.jpeg",
+      "generation_time": 11
+    },
+    {
+      "index": 2,
+      "file": "landmark-village.jpeg",
+      "title": "点景-胶东石屋村落（日照）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-village.jpeg",
+      "generation_time": 11.1
+    },
+    {
+      "index": 3,
+      "file": "landmark-skyline.jpeg",
+      "title": "点景-滨海天际线（烟台）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-skyline.jpeg",
+      "generation_time": 11
+    },
+    {
+      "index": 4,
+      "file": "landmark-peony.jpeg",
+      "title": "点景-粉色牡丹（菏泽）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-peony.jpeg",
+      "generation_time": 11.1
+    },
+    {
+      "index": 5,
+      "file": "landmark-pottery.jpeg",
+      "title": "点景-龙山黑陶陶罐（淄博）",
+      "model": "flash",
+      "size": "1024x1024",
+      "status": "ok",
+      "local_path": "C:\\Users\\admin\\Desktop\\project\\11.11 齐鲁拾遗\\齐鲁拾遗(1)\\齐鲁拾遗\\高度还原前端界面\\assets\\img\\extras\\landmark-pottery.jpeg",
+      "generation_time": 9.9
+    }
+  ]
+}

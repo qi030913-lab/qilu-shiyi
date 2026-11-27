@@ -1,48 +1,141 @@
-// 交互冒烟测试：地图图层切换 / chips / Tab / 多视口
+// 首页交互冒烟：node _tools/interact.mjs
+// 桌面 1536 国风地图视觉探针 + 移动 390 布局探针 + 图层/chip/tab/toast 交互
 import { chromium } from '../../frontend/node_modules/playwright/index.mjs';
 import { fileURLToPath } from 'node:url';
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-const page = await ctx.newPage();
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-await page.goto('http://127.0.0.1:4610/', { waitUntil: 'networkidle' });
+const assert = (cond, msg) => { if (!cond) throw new Error('断言失败: ' + msg); console.log('✓', msg); };
+const shot = (p) => fileURLToPath(new URL('./shots/' + p, import.meta.url));
 
-// 1. 卫星图层切换
-await page.click('.map-toggle button[data-layer="satellite"]');
-await page.waitForTimeout(600);
-const satActive = await page.getAttribute('.map-toggle button[data-layer="satellite"]', 'class');
-await page.screenshot({ path: fileURLToPath(new URL('./shots/desktop-satellite.png', import.meta.url)) });
+/* ---------- 桌面 1536：山水地图视觉层 ---------- */
+{
+  const ctx = await browser.newContext({ viewport: { width: 1536, height: 1024 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('http://127.0.0.1:4610/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500); // 等点景抠白二次 setOption
 
-// 2. 筛选 chip 单选
-await page.click('.filter-chips .chip:nth-child(2)');
-const chipActive = await page.textContent('.filter-chips .chip.is-active');
+  // 舞台远山云海背景
+  const cardBg = await page.$eval('.map-card', (el) => getComputedStyle(el).backgroundImage);
+  assert(cardBg.includes('map-stage-bg'), '地图卡背景为远山云海山水图');
 
-// 3. 条目 Tab 切换
-await page.click('#entryTabs button:nth-child(3)');
-const tabActive = await page.textContent('#entryTabs button.is-active');
+  // 诗/黄海/罗盘的桌面显隐
+  const deskPoem = await page.$eval('.map-card__decor--desk', (el) => getComputedStyle(el).display);
+  assert(deskPoem !== 'none', '桌面斜体毛笔诗显示');
+  const mobPoem = await page.$eval('.map-card__decor--mobile', (el) => getComputedStyle(el).display);
+  assert(mobPoem === 'none', '移动版诗句桌面隐藏');
+  const seaCS = await page.$eval('.map-card__sea', (el) => getComputedStyle(el).display);
+  assert(seaCS === 'none', '黄海竖排字桌面隐藏');
+  const compassCS = await page.$eval('.map-card__compass', (el) => getComputedStyle(el).display);
+  assert(compassCS === 'none', '罗盘桌面隐藏（原型桌面无罗盘）');
 
-// 4. 待建入口 toast
-await page.click('.cat-card[data-cat="food"]');
-await page.waitForTimeout(400);
-const toast = await page.textContent('.ql-toast');
+  // 旧图例已移除，探索按钮为 map.html 真链接
+  assert(await page.locator('.map-legend').count() === 0, '旧气泡图例 DOM 已移除');
+  const explore = await page.$('.map-explore');
+  assert((await explore.getAttribute('href')) === 'map.html', '探索齐鲁地图为 map.html 真链接');
+  assert(await explore.getAttribute('data-pending').catch(() => null) === null, '探索按钮不再走 pending toast');
 
-// 5. 1280 视口
-await page.setViewportSize({ width: 1280, height: 900 });
-await page.waitForTimeout(500);
-await page.screenshot({ path: fileURLToPath(new URL('./shots/desktop-1280.png', import.meta.url)), fullPage: true });
+  // ECharts 探针：仅一个 scatter 点景系列，无 bubble/effectScatter
+  const probe = await page.$eval('#mapChart', (el) => {
+    const o = echarts.getInstanceByDom(el).getOption();
+    return {
+      series: o.series.map((s) => ({
+        type: s.type,
+        n: s.data.length,
+        symbol: String(s.symbol || (s.data[0] && s.data[0].symbol) || '').slice(0, 48),
+      })),
+      border: o.geo[0].itemStyle.borderColor,
+      labelColor: o.geo[0].label.color,
+    };
+  });
+  assert(probe.series.length === 1, `地图仅一个系列（实际 ${probe.series.length}）`);
+  assert(probe.series[0].type === 'scatter' && probe.series[0].n === 7,
+    `桌面点景 7 个（实际 ${probe.series[0] && probe.series[0].n}）`);
+  assert(probe.series[0].symbol.startsWith('image://data:image/png;base64'), '点景已抠白为透明 PNG dataURL');
+  assert(probe.border.includes('185, 138, 72') || probe.border.includes('185,138,72'), '行政边界为茶金色');
+  assert(probe.labelColor.toLowerCase() === '#ffffff', '市名为白色');
 
-// 6. 平板 768
-await page.setViewportSize({ width: 768, height: 1024 });
-await page.waitForTimeout(500);
-await page.screenshot({ path: fileURLToPath(new URL('./shots/tablet-768.png', import.meta.url)), fullPage: true });
+  // 卫星图层切换：卡片暗色态 + 边界变浅蓝
+  await page.click('.map-toggle button[data-layer="satellite"]');
+  await page.waitForTimeout(600);
+  assert(await page.$eval('.map-card', (el) => el.classList.contains('is-satellite')), '卫星档卡片挂 is-satellite');
+  const satBorder = await page.$eval('#mapChart', (el) =>
+    echarts.getInstanceByDom(el).getOption().geo[0].itemStyle.borderColor);
+  assert(satBorder.toLowerCase() === '#d6e5ef', '卫星档边界变浅蓝');
+  await page.screenshot({ path: shot('desktop-satellite.png') });
+  // 切回地图档
+  await page.click('.map-toggle button[data-layer="map"]');
+  await page.waitForTimeout(400);
 
-console.log(JSON.stringify({
-  errors,
-  satActive,
-  chipActive,
-  tabActive,
-  toast,
-}, null, 2));
+  // 筛选 chip 单选（页面有两组 chips，作用域收窄到「按供稿」组，避免与另一组 active 串联）
+  const supplyGroup = page.locator('.filter-chips', { has: page.locator('.chip', { hasText: '书院' }) });
+  await supplyGroup.locator('.chip', { hasText: '书院' }).click();
+  assert(await supplyGroup.locator('.chip.is-active').textContent() === '书院', 'chip 单选切换正常');
+
+  // 条目 Tab 切换
+  await page.click('#entryTabs button:nth-child(3)');
+  assert((await page.textContent('#entryTabs button.is-active')).length > 0, '条目 Tab 切换正常');
+
+  // 待建入口 toast
+  await page.click('.cat-card[data-cat="food"]');
+  await page.waitForTimeout(400);
+  assert((await page.textContent('.ql-toast')).length > 0, '待建入口弹 toast');
+
+  await page.screenshot({ path: shot('desktop-1280.png'), fullPage: true });
+  assert(errors.length === 0, '桌面：全程无 console error: ' + JSON.stringify(errors));
+  await ctx.close();
+}
+
+/* ---------- 移动 390：手机版1 原型布局 ---------- */
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto('http://127.0.0.1:4610/', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+
+  // 诗句双档切换
+  assert(await page.$eval('.map-card__decor--desk', (el) => getComputedStyle(el).display) === 'none', '移动：桌面斜诗隐藏');
+  assert(await page.$eval('.map-card__decor--mobile', (el) => getComputedStyle(el).display) !== 'none', '移动：左上两句诗显示');
+
+  // 深蓝立体罗盘
+  const compassBg = await page.$eval('.map-card__compass', (el) => getComputedStyle(el).backgroundImage);
+  assert(compassBg.includes('gradient'), '移动罗盘为深蓝立体样式');
+
+  // 黄海竖排
+  const sea = await page.$('.map-card__sea');
+  assert(await sea.textContent() === '黄海', '黄海文案存在');
+  assert((await sea.evaluate((el) => getComputedStyle(el).writingMode)) === 'vertical-rl', '黄海为竖排');
+
+  // 探索 pill 显示且为真链接；图层切换器移动隐藏
+  const exploreCS = await page.$eval('.map-explore', (el) => getComputedStyle(el).display);
+  assert(exploreCS !== 'none', '移动探索齐鲁地图 pill 显示');
+  assert(await page.$eval('.map-explore', (el) => el.getAttribute('href')) === 'map.html', '移动探索 pill 链接 map.html');
+  assert(await page.$eval('.map-toggle', (el) => getComputedStyle(el).display) === 'none', '移动图层切换器隐藏');
+
+  // 移动点景 10 个（12 组去掉 2 个 desk-only）
+  const n = await page.$eval('#mapChart', (el) =>
+    echarts.getInstanceByDom(el).getOption().series[0].data.length);
+  assert(n === 10, `移动点景 10 个（实际 ${n}）`);
+
+  // 探索 pill 点击跳 map.html（DOM 跳转校验，不真导航）
+  assert(await page.$eval('.map-explore', (el) => el.tagName) === 'A', '探索 pill 为锚点元素');
+
+  // 五视口横向溢出（与 patrol 同口径）
+  for (const w of [1536, 1280, 860, 768, 390]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.waitForTimeout(350);
+    const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert(sw <= w, `视口 ${w}px 无横向溢出 (scrollWidth=${sw})`);
+  }
+
+  assert(errors.length === 0, '移动：全程无 console error: ' + JSON.stringify(errors));
+  await ctx.close();
+}
+
 await browser.close();
+console.log('\n全部通过');

@@ -100,22 +100,20 @@
         </button>
       </aside>
 
-      <!-- 中：水墨山东地图 -->
+      <!-- 中：水墨山东地图（对照 齐鲁拾遗3.jpg / 手机版1.jpg：远山云海舞台 + 金边绿区块 + 点景插画） -->
       <div class="map-card card" aria-label="山东省文化资源分布地图">
         <div class="map-card__chart" id="mapChart"></div>
         <div class="map-card__compass" data-icon="compass"><b>N</b></div>
-        <p class="map-card__decor">一图阅齐鲁<br>拾遗见山河</p>
-        <div class="map-legend">
-          <i></i>文化条目分布
-          <i class="is-hot" style="margin-left:8px"></i>重点地标
-        </div>
+        <p class="map-card__decor map-card__decor--desk">一图阅齐鲁<br>拾遗见山河</p>
+        <p class="map-card__decor map-card__decor--mobile">一图览齐鲁<br>拾遗见山河</p>
+        <p class="map-card__sea" aria-hidden="true">黄海</p>
         <div class="map-toggle" role="group" aria-label="地图图层切换">
           <button class="is-active" type="button" data-layer="map">地图</button>
           <button type="button" data-layer="satellite">卫星</button>
         </div>
-        <button class="btn btn--primary map-explore" type="button" data-pending="文化地图">
+        <a class="btn btn--primary map-explore" href="map.html">
           <span data-icon="map-pin"></span>探索齐鲁地图
-        </button>
+        </a>
       </div>
 
       <!-- 右：数据 / 动态 / AI -->

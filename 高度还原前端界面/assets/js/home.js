@@ -120,44 +120,62 @@
     if (btn) btn.addEventListener('click', () => window.qlToast('条目检索将在文化条目页接入完整结果'));
   }
 
-  /* ---------- ECharts 水墨山东地图 ---------- */
+  /* ---------- ECharts 青绿山水地图（对照首页原型：茶金边界 + 白色市名 + 点景插画，无 bubble/pin） ---------- */
   let chart = null;
   let satellite = false;
+  let landmarkSymbols = []; // 抠白完成后的点景符号表 [{ img, symbol }]
 
   function cityShort(name) { return name.replace(/市$/, ''); }
 
   function buildMapOption() {
     const T = window.qlMapTheme;
     const el = document.getElementById('mapChart');
-    // 移动双列下地图卡很窄：居中布局、收紧字号、隐藏地标文字避免与 pin 重叠
+    // 移动双列下地图卡很窄：居中布局、收紧字号，点景改走移动专属的高密度一套
     const narrow = !!el && el.clientWidth < 420;
     const counts = D.CITY_COUNTS;
     const max = Math.max(...Object.values(counts));
     const min = Math.min(...Object.values(counts));
-    // 青绿山水配色：浅苔绿 → 深青玉，数量越多越浓
-    const regions = Object.keys(counts).map((name) => ({
-      name,
-      itemStyle: { areaColor: T.regionColor(counts[name], min, max, satellite) },
-    }));
 
     const centroidOf = {};
     window.SHANDONG_CENTROIDS.forEach((c) => { centroidOf[c.name] = c.centroid || c.center; });
 
-    const bubbles = Object.entries(counts).map(([name, v]) => ({
-      name: cityShort(name),
-      value: [...centroidOf[name], v],
+    // 区块：地图档半透明青绿（弱化数值色差，让舞台山水背景透出）；卫星档墨蓝
+    const regions = Object.keys(counts).map((name) => ({
+      name,
+      itemStyle: {
+        areaColor: satellite
+          ? T.regionColor(counts[name], min, max, true)
+          : T.regionFill(counts[name], min, max),
+      },
     }));
 
-    const landmarks = D.CITY_LANDMARKS
-      .filter((lm) => centroidOf[lm.city])
-      .map((lm) => ({
-        name: lm.name,
-        city: cityShort(lm.city),
-        value: centroidOf[lm.city],
-      }));
+    // 点景插画：desk=true 仅桌面（天际线/山门），desk=false 仅移动（亭/陶罐/灯塔/石碑/牡丹），缺省两级
+    const symbolOf = (img) => {
+      const hit = landmarkSymbols.find((x) => x.img === img);
+      return hit ? hit.symbol : 'circle';
+    };
+    const landmarks = D.HOME_LANDMARKS
+      .filter((lm) => centroidOf[lm.city] && (narrow ? lm.desk !== true : lm.desk !== false))
+      .map((lm) => {
+        const c = centroidOf[lm.city];
+        // 移动档可用 dxMobile/dyMobile 单独定偏移，避免与桌面调参互相牵制
+        const dx = narrow && lm.dxMobile !== undefined ? lm.dxMobile : lm.dx;
+        const dy = narrow && lm.dyMobile !== undefined ? lm.dyMobile : lm.dy;
+        const item = {
+          name: lm.name,
+          city: lm.city,
+          img: lm.img,
+          value: [c[0] + dx, c[1] + dy],
+          symbol: symbolOf(lm.img),
+        };
+        // 个别点景按档位收尺寸，避免压住市名（无尺寸则不挂键，回退系列值）
+        const pointSize = narrow ? lm.sizeMobile : lm.size;
+        if (pointSize) item.symbolSize = pointSize;
+        return item;
+      });
 
     return {
-      animationDuration: 900,
+      animationDuration: 700,
       tooltip: {
         trigger: 'item',
         backgroundColor: 'rgba(253,251,245,0.96)',
@@ -166,11 +184,8 @@
         textStyle: { color: '#2c3e48', fontSize: 13 },
         padding: [10, 14],
         formatter: (p) => {
-          if (p.seriesType === 'effectScatter') {
-            return `<b>${p.data.name}</b><br/>地标城市：${p.data.city}`;
-          }
-          if (p.seriesType === 'scatter') {
-            return `<b>${p.name}市</b><br/>文化条目：<b>${p.data.value[2]}</b> 条`;
+          if (p.seriesType === 'scatter' && p.data && p.data.city) {
+            return `<b>${p.data.name}</b><br/>所在城市：${p.data.city}`;
           }
           const v = counts[p.name];
           return v ? `<b>${p.name}</b><br/>文化条目：<b>${v}</b> 条` : p.name;
@@ -179,79 +194,77 @@
       geo: {
         map: 'shandong',
         roam: false,
-        layoutCenter: narrow ? ['50%', '50%'] : ['50%', '52%'],
-        layoutSize: narrow ? '102%' : '96%',
+        // 移动卡为窄高型：放大地图并略下沉，顶部留白承载左上诗句（手机版1 原型）
+        layoutCenter: narrow ? ['45%', '48%'] : ['50%', '50%'],
+        layoutSize: narrow ? '120%' : '102%',
         regions,
-        itemStyle: {
-          borderColor: T.borderColor(satellite),
+        itemStyle: satellite ? {
+          borderColor: '#d6e5ef',
           borderWidth: 1.2,
-          shadowColor: satellite ? 'rgba(16,42,61,0.4)' : 'rgba(47,125,110,0.32)',
+          shadowColor: 'rgba(16,42,61,0.4)',
           shadowBlur: 14,
           shadowOffsetY: 6,
+        } : {
+          // 茶金发光行政边界（对照原型金边省界）
+          borderColor: 'rgba(185,138,72,0.9)',
+          borderWidth: 1.4,
+          shadowColor: 'rgba(185,138,72,0.45)',
+          shadowBlur: 8,
+          shadowOffsetY: 3,
         },
         emphasis: {
-          itemStyle: { areaColor: satellite ? 'rgba(47,109,150,0.55)' : 'rgba(41,133,105,0.78)' },
+          itemStyle: { areaColor: satellite ? 'rgba(47,109,150,0.55)' : 'rgba(53,138,122,0.62)' },
           label: { color: satellite ? '#102a3d' : '#163d36', fontWeight: 800 },
         },
         select: { disabled: true },
         label: {
           show: true,
-          color: T.labelColor(satellite),
-          fontSize: narrow ? 9.5 : 12,
-          fontWeight: 600,
+          // 原型市名为白色字，深绿描影保证在绿区块上可读
+          color: '#ffffff',
+          fontSize: narrow ? 9.5 : 12.5,
+          fontWeight: 700,
           formatter: (p) => cityShort(p.name),
-          textShadowColor: 'rgba(255,255,255,0.85)',
+          textShadowColor: 'rgba(21,58,52,0.65)',
           textShadowBlur: 4,
         },
       },
       series: [
         {
-          name: '文化条目分布',
+          // 点景插画层（殿宇/红阁/石像/院落/石屋/天际线等，纯白底运行时抠白）
+          name: '齐鲁点景',
           type: 'scatter',
           coordinateSystem: 'geo',
-          data: bubbles,
-          symbolSize: (val) => 4 + Math.sqrt(val[2]) * 0.42,
-          itemStyle: {
-            color: T.bubbleColor(satellite),
-            borderColor: 'rgba(255,255,255,0.85)',
-            borderWidth: 1,
-          },
-          emphasis: { scale: 1.25 },
-          z: 5,
-        },
-        {
-          name: '重点地标',
-          type: 'effectScatter',
-          coordinateSystem: 'geo',
           data: landmarks,
-          symbol: T.pinSymbol,
-          symbolSize: narrow ? 15 : 22,
-          rippleEffect: { brushType: 'stroke', scale: 2.6, period: 4 },
-          itemStyle: { color: T.pinColor, shadowColor: 'rgba(200,64,47,0.5)', shadowBlur: 8 },
-          label: {
-            show: !narrow,
-            position: 'right',
-            formatter: '{b}',
-            color: '#8c2a21',
-            fontSize: 11.5,
-            fontWeight: 700,
-            textShadowColor: '#fff',
-            textShadowBlur: 4,
-          },
-          z: 8,
+          symbolSize: narrow ? 25 : 60,
+          z: 4,
         },
       ],
     };
   }
 
-  function initMap() {
+  async function initMap() {
     const el = document.getElementById('mapChart');
     if (!el || !window.echarts || !window.SHANDONG_GEO) return;
     echarts.registerMap('shandong', window.SHANDONG_GEO);
     chart = echarts.init(el, null, { renderer: 'canvas' });
+    // 先出骨架，点景抠白是异步图片处理，完成后二次 setOption 注入
     chart.setOption(buildMapOption());
 
-    const ro = new ResizeObserver(() => chart.resize());
+    const imgs = [...new Set(D.HOME_LANDMARKS.map((lm) => lm.img))];
+    const loaded = await Promise.all(imgs.map((img) =>
+      window.qlCutoutWhite(img).then((symbol) => ({ img, symbol }))));
+    landmarkSymbols = loaded.filter((x) => x.symbol);
+    if (!chart.isDisposed()) chart.setOption(buildMapOption());
+
+    // rAF 合并 + 零尺寸守卫：fullPage 截图等场景会以瞬态尺寸连发 resize，
+    // 直传 chart.resize() 会在 geo 布局中读到空包围盒（ECharts null[0] 崩溃）
+    let roRaf = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(roRaf);
+      roRaf = requestAnimationFrame(() => {
+        if (!chart.isDisposed() && el.clientWidth > 0 && el.clientHeight > 0) chart.resize();
+      });
+    });
     ro.observe(el);
 
     document.querySelectorAll('.map-toggle button').forEach((btn) => {

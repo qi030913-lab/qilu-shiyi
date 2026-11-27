@@ -130,6 +130,47 @@
     pinSymbol: 'pin',
     pinColor: '#c8402f',
     bubbleColor(satellite) { return satellite ? 'rgba(125,211,252,0.65)' : 'rgba(47,109,150,0.5)'; },
+    /* 山水风半透明青绿板：弱化数值色差（原型各市绿色基本均匀），让舞台远山云海背景透出来 */
+    regionFill(v, min, max) {
+      const t = ((v - min) / Math.max(1, max - min)) * 0.5;
+      const r = Math.round(176 - t * 86);
+      const g = Math.round(205 - t * 62);
+      const b = Math.round(182 - t * 48);
+      return `rgba(${r}, ${g}, ${b}, ${0.52 + t * 0.16})`;
+    },
+  };
+
+  /* ============ 纯白底点景插画 -> 透明底 dataURL（首页/地图页共用，全局缓存） ============
+   * 高阈值抠白：min(r,g,b)≥245 全透、225-245 渐变保边，浅灰主体不被误伤；256px 降采样 */
+  const cutoutCache = new Map();
+  window.qlCutoutWhite = function cutoutWhite(src) {
+    if (cutoutCache.has(src)) return Promise.resolve(cutoutCache.get(src));
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const S = 256;
+        const cv = document.createElement('canvas');
+        cv.width = S; cv.height = S;
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(img, 0, 0, S, S);
+        const imgData = ctx.getImageData(0, 0, S, S);
+        const out = ctx.createImageData(S, S);
+        for (let i = 0; i < imgData.data.length; i += 4) {
+          const r = imgData.data[i], g = imgData.data[i + 1], b = imgData.data[i + 2];
+          out.data[i] = r; out.data[i + 1] = g; out.data[i + 2] = b;
+          const m = Math.min(r, g, b);
+          if (m >= 245) out.data[i + 3] = 0;
+          else if (m >= 225) out.data[i + 3] = Math.round(((245 - m) / 20) * 255);
+          else out.data[i + 3] = 255;
+        }
+        ctx.putImageData(out, 0, 0);
+        const url = 'image://' + cv.toDataURL('image/png');
+        cutoutCache.set(src, url);
+        resolve(url);
+      };
+      img.onerror = () => { cutoutCache.set(src, ''); resolve(''); };
+      img.src = src;
+    });
   };
 
   /* ============ 站点骨架（顶栏 / TabBar / 页脚）统一注入 ============ */

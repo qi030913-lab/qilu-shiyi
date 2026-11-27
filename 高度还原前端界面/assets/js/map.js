@@ -147,38 +147,7 @@
   }
 
   /* ---------- ECharts 青绿山水地图（混合方案：GeoJSON 骨架 + 国风视觉层） ---------- */
-
-  // 纯白底点景插画 -> 透明底 dataURL：高阈值抠白，225-245 渐变保边，浅灰主体不被误伤
-  const cutoutCache = new Map();
-  function cutoutWhite(src) {
-    if (cutoutCache.has(src)) return Promise.resolve(cutoutCache.get(src));
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        const S = 256;
-        const cv = document.createElement('canvas');
-        cv.width = S; cv.height = S;
-        const ctx = cv.getContext('2d');
-        ctx.drawImage(img, 0, 0, S, S);
-        const imgData = ctx.getImageData(0, 0, S, S);
-        const out = ctx.createImageData(S, S);
-        for (let i = 0; i < imgData.data.length; i += 4) {
-          const r = imgData.data[i], g = imgData.data[i + 1], b = imgData.data[i + 2];
-          out.data[i] = r; out.data[i + 1] = g; out.data[i + 2] = b;
-          const m = Math.min(r, g, b);
-          if (m >= 245) out.data[i + 3] = 0;
-          else if (m >= 225) out.data[i + 3] = Math.round(((245 - m) / 20) * 255);
-          else out.data[i + 3] = 255;
-        }
-        ctx.putImageData(out, 0, 0);
-        const url = 'image://' + cv.toDataURL('image/png');
-        cutoutCache.set(src, url);
-        resolve(url);
-      };
-      img.onerror = () => { cutoutCache.set(src, ''); resolve(''); };
-      img.src = src;
-    });
-  }
+  // 点景抠白复用 common.js 的 window.qlCutoutWhite（全局缓存，首页/地图页共享）
 
   // 内联 SVG 符号：白色空心圆环 / 白色水滴 pin（金边朱砂心，对照手机版2 原型）
   const svgURL = (svg) => 'image://data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -187,14 +156,8 @@
   const PIN_SYMBOL = svgURL(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40"><path d="M16 1.5C8.5 1.5 2.5 7.5 2.5 15c0 9.5 13.5 23.5 13.5 23.5S29.5 24.5 29.5 15C29.5 7.5 23.5 1.5 16 1.5z" fill="#ffffff" stroke="#d9a441" stroke-width="1.8"/><circle cx="16" cy="15" r="5.2" fill="#c8402f"/></svg>');
 
-  // 半透明青绿板：弱化数值色差（原型各市绿色基本均匀），让舞台远山云海背景透出来
-  function regionFill(v, min, max) {
-    const t = ((v - min) / Math.max(1, max - min)) * 0.5;
-    const r = Math.round(176 - t * 86);
-    const g = Math.round(205 - t * 62);
-    const b = Math.round(182 - t * 48);
-    return `rgba(${r}, ${g}, ${b}, ${0.52 + t * 0.16})`;
-  }
+  // 半透明青绿板复用 qlMapTheme.regionFill（弱化数值色差，让舞台远山云海背景透出来）
+  const regionFill = (...args) => window.qlMapTheme.regionFill(...args);
 
   let landmarkSymbols = []; // 抠白完成后的点景符号表 [{ img, symbol }]
 
@@ -359,7 +322,7 @@
     chart.setOption(buildMapOption());
 
     const loaded = await Promise.all(D.MAP_LANDMARKS.map((lm) =>
-      cutoutWhite(lm.img).then((symbol) => ({ img: lm.img, symbol }))));
+      window.qlCutoutWhite(lm.img).then((symbol) => ({ img: lm.img, symbol }))));
     landmarkSymbols = loaded.filter((x) => x.symbol);
     if (!chart.isDisposed()) chart.setOption(buildMapOption());
 
@@ -368,7 +331,14 @@
       if (profileOf[name]) selectCity(name);
     });
 
-    new ResizeObserver(() => chart.resize()).observe(el);
+    // rAF 合并 + 零尺寸守卫，防 fullPage 截图瞬态 resize 触发 ECharts geo 空包围盒崩溃
+    let roRaf = 0;
+    new ResizeObserver(() => {
+      cancelAnimationFrame(roRaf);
+      roRaf = requestAnimationFrame(() => {
+        if (!chart.isDisposed() && el.clientWidth > 0 && el.clientHeight > 0) chart.resize();
+      });
+    }).observe(el);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
