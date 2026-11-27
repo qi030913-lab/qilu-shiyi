@@ -47,6 +47,74 @@ const centerProbe = (page) => page.$eval('#mapChart', (el) => {
 const silentProbe = (page) => page.$eval('#mapChart', (el) =>
   echarts.getInstanceByDom(el).getOption().series.map((s) => !!s.silent));
 
+// 标签避让探针：按实际渲染的 label.position 算每个点景市名标签框，检测出画布、
+// 压他人点景图标、压 geo 市名/pin（含 pin 标签）、标签互压，返回碰撞描述数组
+const labelProbe = (page) => page.$eval('#mapChart', (el) => {
+  const chart = echarts.getInstanceByDom(el);
+  const opt = chart.getOption();
+  const s0 = opt.series[0];
+  const fs = s0.label.fontSize;
+  const dist = s0.label.distance || 5;
+  const seriesPos = s0.label.position || 'bottom';
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = `700 ${fs}px sans-serif`;
+  const W = el.clientWidth, H = el.clientHeight;
+  const items = s0.data.map((d) => {
+    const [cx, cy] = chart.convertToPixel({ geoIndex: 0 }, d.value);
+    const size = d.symbolSize || s0.symbolSize;
+    const text = d.city.replace(/市$/, '');
+    return { city: d.city, text, cx, cy, half: size / 2, w: measure.measureText(text).width,
+      h: fs * 1.2, pos: (d.label && d.label.position) || seriesPos };
+  });
+  const labelBox = (it) => {
+    const d = dist + 4; // 4px 安全隙
+    if (it.pos === 'top') return { x: it.cx - it.w / 2, y: it.cy - it.half - d - it.h, w: it.w, h: it.h };
+    if (it.pos === 'right') return { x: it.cx + it.half + d, y: it.cy - it.h / 2, w: it.w, h: it.h };
+    if (it.pos === 'left') return { x: it.cx - it.half - d - it.w, y: it.cy - it.h / 2, w: it.w, h: it.h };
+    return { x: it.cx - it.w / 2, y: it.cy + it.half + d, w: it.w, h: it.h };
+  };
+  const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const icons = items.map((it) => ({ x: it.cx - it.half, y: it.cy - it.half, w: it.half * 2, h: it.half * 2 }));
+  const labels = items.map(labelBox);
+  const landmarkSet = new Set(items.map((i) => i.city));
+  const fixed = [];
+  const geoFs = opt.geo[0].label.fontSize;
+  measure.font = `700 ${geoFs}px sans-serif`;
+  window.SHANDONG_CENTROIDS.forEach((c) => {
+    if (landmarkSet.has(c.name)) return;
+    const [cx, cy] = chart.convertToPixel({ geoIndex: 0 }, c.centroid || c.center);
+    const text = c.name.replace(/市$/, '');
+    const w = measure.measureText(text).width;
+    fixed.push({ who: 'geo:' + text, x: cx - w / 2, y: cy - geoFs * 0.6, w, h: geoFs * 1.2 });
+  });
+  opt.series.forEach((s) => {
+    if (s.type !== 'effectScatter') return;
+    const size = s.symbolSize, lfs = s.label.fontSize, pd = s.label.distance || 5;
+    measure.font = `800 ${lfs}px sans-serif`;
+    s.data.forEach((d) => {
+      const [cx, cy] = chart.convertToPixel({ geoIndex: 0 }, d.value);
+      fixed.push({ who: 'pin', x: cx - size / 2, y: cy - size / 2, w: size, h: size });
+      const w = measure.measureText(d.name + '市');
+      fixed.push({ who: 'pin标签', x: cx - w / 2, y: cy + size / 2 + pd, w, h: lfs * 1.2 });
+    });
+  });
+  const hits = [];
+  items.forEach((it, idx) => {
+    const b = labels[idx];
+    if (b.x < 2 || b.y < 2 || b.x + b.w > W - 2 || b.y + b.h > H - 2) hits.push(`${it.text}标签出画布`);
+    icons.forEach((ib, k) => { if (k !== idx && overlap(b, ib)) hits.push(`${it.text}标签压${items[k].text}图标`); });
+    fixed.forEach((f) => { if (overlap(b, f)) hits.push(`${it.text}标签压${f.who}`); });
+    labels.forEach((lb, k) => { if (k > idx && overlap(b, lb)) hits.push(`${it.text}标签压${items[k].text}标签`); });
+  });
+  return hits;
+});
+
+// 取点景系列中某城市数据项的标签方向（结构断言用）
+const labelPosOf = (page, city) => page.$eval('#mapChart', (el, name) => {
+  const d = echarts.getInstanceByDom(el).getOption().series[0].data.find((x) => x.city === name);
+  return d && d.label ? d.label.position : 'bottom(缺省)';
+}, city);
+
 // 悬停互斥探针（泰安/济宁双选事故回归守卫）：真实鼠标沿泰安-济宁质心连线落停 7 点，
 // 全程不得触发任何系列事件（silent 穿透），每个落停位置至多命中一个 geo 区域。
 // 必须用 Playwright 真实鼠标：zrender 不收合成 DOM MouseEvent
@@ -145,6 +213,9 @@ const cityPx = (page, city) => page.$eval('#mapChart', (el, name) => {
   const seriesHitsDesk = await hoverExclusive(page);
   assert(seriesHitsDesk.length === 0,
     `桌面泰安-济宁边界无系列越界命中（误触：${seriesHitsDesk.map((h) => h.kind + ':' + h.name).join('、') || '无'}）`);
+  const labelHitsDesk = await labelProbe(page);
+  assert(labelHitsDesk.length === 0, `桌面点景标签零碰撞（实际：${labelHitsDesk.join('、') || '无'}）`);
+  assert(await labelPosOf(page, '泰安市') === 'right', '桌面泰安标签右移，与济宁文字分区');
 
   // silent 穿透：点击泰安石碑插画所在像素（点景热区内部），应由 geo 区域接管选中泰安市
   const taPx = await cityPx(page, '泰安市');
@@ -210,6 +281,9 @@ const cityPx = (page, city) => page.$eval('#mapChart', (el, name) => {
   const seriesHitsMobile = await hoverExclusive(page);
   assertM(seriesHitsMobile.length === 0,
     `移动泰安-济宁边界无系列越界命中（误触：${seriesHitsMobile.map((h) => h.kind + ':' + h.name).join('、') || '无'}）`);
+  const labelHitsMobile = await labelProbe(page);
+  assertM(labelHitsMobile.length === 0, `移动点景标签零碰撞（实际：${labelHitsMobile.join('、') || '无'}）`);
+  assertM(await labelPosOf(page, '泰安市') === 'left', '移动泰安标签左移，与济宁文字分区');
   // 移动穿透点击：点泰安石碑像素 → geo 接管选城，随后复位济南
   const taPxM = await cityPx(page, '泰安市');
   await page.mouse.click(taPxM[0], taPxM[1]);

@@ -100,6 +100,20 @@ node _tools/build-cutouts.mjs         # 重生成 assets/img/extras/cutouts/*.pn
   严格等于质心（变异测试可抓），driftProbe 校验点在本市多边形内；
   `measure-landmarks.mjs` 出界内/边距/碰撞量化体检表
 
+### 点景标签避让模型（labelPos 分档方向，图标不动字让开）
+
+图标严格居中质心后，相邻市市名同挂图标下方会出现归属混淆——实测泰安 bottom
+标签压入济宁图标 3~9px，桌面远看“泰安/济宁”像同属一片区域。data.js 的
+LANDMARKS 表用可选 `labelPos: { desk, mobile }` 覆盖单个点景的标签方向
+（缺省 bottom），取值经四方向（top/bottom/left/right）碰撞回溯求解：
+障碍含他人图标矩形、geo 市名标签、pin 及其文字、画布边缘。现行分配——
+泰安四组布局均为桌面 `right`/移动 `left`（南北向都撞，水平是唯一零碰撞
+方向）；首页桌面济南 `top`；首页移动滨州/烟台 `top`；济宁四组均 bottom。
+首页移动 10 点景挤在 212px 宽画布，仅存“济南标签压泰安图标边缘”1 处
+密度极限残余，在 interact.mjs 以白名单显式锁定。回归：两套件 labelProbe
+按真实渲染的 position 算标签框做碰撞检测（变异测试可抓，摘掉 labelPos
+即报“泰安标签压济宁图标”）+ labelPosOf 结构断言方向。
+
 ### 点景交互模型（装饰系列全 silent，悬停只认 geo）
 
 ECharts 对 `image://` 符号按**包含透明留白的整个矩形**做命中检测，而点景热区

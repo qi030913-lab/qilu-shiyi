@@ -154,6 +154,9 @@
         // 个别点景按档位收尺寸（无尺寸则不挂键，回退系列值）
         const pointSize = narrow ? lm.sizeMobile : lm.size;
         if (pointSize) item.symbolSize = pointSize;
+        // 标签方向分档覆盖（邻市过近时错位避让，如泰安桌面 right/移动 left；缺省回退系列 bottom）
+        const labelPos = narrow ? lm.labelPos && lm.labelPos.mobile : lm.labelPos && lm.labelPos.desk;
+        if (labelPos) item.label = { position: labelPos };
         return item;
       });
     const landmarkCities = new Set(landmarks.map((lm) => lm.city));

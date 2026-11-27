@@ -208,13 +208,19 @@
     // 点景插画：居中于本市质心；选中城市隐藏点景，让位白 pin
     const landmarks = D.MAP_LANDMARKS
       .filter((lm) => centroidOf[lm.city] && lm.city !== currentCity)
-      .map((lm) => ({
-        name: lm.name,
-        city: lm.city,
-        img: lm.img,
-        value: centroidOf[lm.city].slice(),
-        symbol: 'image://' + lm.img,
-      }));
+      .map((lm) => {
+        const item = {
+          name: lm.name,
+          city: lm.city,
+          img: lm.img,
+          value: centroidOf[lm.city].slice(),
+          symbol: 'image://' + lm.img,
+        };
+        // 标签方向分档覆盖（泰安桌面 right/移动 left，避让济宁与济南；缺省回退系列 bottom）
+        const labelPos = narrow ? lm.labelPos && lm.labelPos.mobile : lm.labelPos && lm.labelPos.desk;
+        if (labelPos) item.label = { position: labelPos };
+        return item;
+      });
 
     return {
       animationDuration: 700,
