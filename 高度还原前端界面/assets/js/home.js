@@ -179,10 +179,8 @@
         borderWidth: 1,
         textStyle: { color: '#2c3e48', fontSize: 13 },
         padding: [10, 14],
+        // 点景系列 silent 不触发事件，tooltip 只可能来自 geo 区域
         formatter: (p) => {
-          if (p.seriesType === 'scatter' && p.data && p.data.city) {
-            return `<b>${p.data.name}</b><br/>所在城市：${p.data.city}`;
-          }
           const v = counts[p.name];
           return v ? `<b>${p.name}</b><br/>文化条目：<b>${v}</b> 条` : p.name;
         },
@@ -232,6 +230,10 @@
           type: 'scatter',
           coordinateSystem: 'geo',
           data: landmarks,
+          // 纯装饰：image 符号按含透明留白的整矩形命中，热区会越入市界造成“一次悬停两市高亮”
+          // （实测泰安碑热区伸进济宁、淄博热区跨滨州/济南/潍坊）。silent 后事件穿透给 geo 区域，
+          // 地图上每个像素只归属其地理所在市；标签仍正常渲染，不受 silent 影响
+          silent: true,
           symbolSize: narrow ? 22 : 60,
           // 市名挂在图标正下方，接替让位的 geo 标签
           label: {

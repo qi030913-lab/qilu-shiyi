@@ -46,6 +46,52 @@ const centerProbe = (page) => page.$eval('#mapChart', (el) => {
   }).filter(Boolean);
 });
 
+// 装饰系列静音结构探针：所有 scatter/effectScatter 必须 silent，
+// 防 image 符号矩形热区（含透明留白）越入市界造成“一次悬停两市高亮”
+const silentProbe = (page) => page.$eval('#mapChart', (el) =>
+  echarts.getInstanceByDom(el).getOption().series.map((s) => !!s.silent));
+
+// 悬停互斥探针（泰安/济宁双选事故回归守卫）：真实鼠标沿泰安-济宁质心连线落停 7 点，
+// 全程不得触发任何系列事件（silent 穿透），每个落停位置至多命中一个 geo 区域。
+// 必须用 Playwright 真实鼠标：zrender 不收合成 DOM MouseEvent
+async function hoverExclusive(page) {
+  await page.$eval('#mapChart', (el) => {
+    const chart = echarts.getInstanceByDom(el);
+    chart.off('mouseover');
+    window.__hoverLog = [];
+    chart.on('mouseover', (p) => window.__hoverLog.push({
+      kind: p.seriesType ? 'series:' + p.seriesType : 'geo',
+      name: p.name || (p.data && p.data.city) || '',
+    }));
+  });
+  const pts = await page.$eval('#mapChart', (el) => {
+    const chart = echarts.getInstanceByDom(el);
+    const centroidOf = {};
+    window.SHANDONG_CENTROIDS.forEach((c) => { centroidOf[c.name] = c.centroid || c.center; });
+    const rect = el.getBoundingClientRect();
+    const ta = chart.convertToPixel({ geoIndex: 0 }, centroidOf['泰安市']);
+    const jn = chart.convertToPixel({ geoIndex: 0 }, centroidOf['济宁市']);
+    const out = [];
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6;
+      out.push([rect.left + ta[0] + (jn[0] - ta[0]) * t,
+                rect.top + ta[1] + (jn[1] - ta[1]) * t]);
+    }
+    return out;
+  });
+  const seriesHits = [];
+  for (const [x, y] of pts) {
+    await page.evaluate(() => { window.__hoverLog.length = 0; });
+    await page.mouse.move(x, y); // 直跳落停，不产生跨边界途中事件
+    await page.waitForTimeout(80);
+    const log = await page.evaluate(() => window.__hoverLog);
+    seriesHits.push(...log.filter((h) => h.kind.startsWith('series:')));
+    const geoNames = [...new Set(log.filter((h) => h.kind === 'geo').map((h) => h.name))];
+    if (geoNames.length > 1) throw new Error('同一落停位置命中多个 geo 区域: ' + geoNames.join('、'));
+  }
+  return seriesHits;
+}
+
 /* ---------- 桌面 1536：山水地图视觉层 ---------- */
 {
   const ctx = await browser.newContext({ viewport: { width: 1536, height: 1024 } });
@@ -98,6 +144,11 @@ const centerProbe = (page) => page.$eval('#mapChart', (el) => {
   assert(driftDesk.length === 0, `桌面点景全部落在本市界内（漂移：${driftDesk.join('、') || '无'}）`);
   const offCenterDesk = await centerProbe(page);
   assert(offCenterDesk.length === 0, `桌面点景全部居中于本市质心（偏离：${offCenterDesk.join('、') || '无'}）`);
+  const silentDesk = await silentProbe(page);
+  assert(silentDesk.length === 1 && silentDesk.every(Boolean), '点景系列 silent，指针事件穿透给 geo 区域');
+  const seriesHitsDesk = await hoverExclusive(page);
+  assert(seriesHitsDesk.length === 0,
+    `桌面泰安-济宁边界无系列越界命中（误触：${seriesHitsDesk.map((h) => h.kind + ':' + h.name).join('、') || '无'}）`);
   assert(probe.border.includes('185, 138, 72') || probe.border.includes('185,138,72'), '行政边界为茶金色');
   assert(probe.labelColor.toLowerCase() === '#ffffff', '市名为白色');
 
@@ -169,6 +220,11 @@ const centerProbe = (page) => page.$eval('#mapChart', (el) => {
   assert(driftMobile.length === 0, `移动点景全部落在本市界内（漂移：${driftMobile.join('、') || '无'}）`);
   const offCenterMobile = await centerProbe(page);
   assert(offCenterMobile.length === 0, `移动点景全部居中于本市质心（偏离：${offCenterMobile.join('、') || '无'}）`);
+  const silentMobile = await silentProbe(page);
+  assert(silentMobile.every(Boolean), '移动：点景系列 silent，悬停只归 geo 区域');
+  const seriesHitsMobile = await hoverExclusive(page);
+  assert(seriesHitsMobile.length === 0,
+    `移动泰安-济宁边界无系列越界命中（误触：${seriesHitsMobile.map((h) => h.kind + ':' + h.name).join('、') || '无'}）`);
 
   // 探索 pill 点击跳 map.html（DOM 跳转校验，不真导航）
   assert(await page.$eval('.map-explore', (el) => el.tagName) === 'A', '探索 pill 为锚点元素');

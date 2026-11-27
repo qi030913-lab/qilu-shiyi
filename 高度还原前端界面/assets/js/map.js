@@ -225,10 +225,8 @@
         borderWidth: 1,
         textStyle: { color: '#2c3e48', fontSize: 13 },
         padding: [10, 14],
+        // 三个装饰系列均 silent，tooltip 只可能来自 geo 区域（p.name 为带“市”全名）
         formatter: (p) => {
-          if (p.seriesType === 'effectScatter') return `<b>${currentCity}</b><br/>当前选中城市`;
-          if (p.seriesType === 'scatter' && p.data && p.data.city) return `<b>${p.data.city}</b><br/>文化地标点景`;
-          if (p.seriesType === 'scatter') return `<b>${p.name}市</b><br/>文化条目：<b>${counts[p.name + '市']}</b> 条`;
           const v = counts[p.name];
           return v ? `<b>${p.name}</b><br/>文化条目：<b>${v}</b> 条` : p.name;
         },
@@ -269,6 +267,10 @@
           type: 'scatter',
           coordinateSystem: 'geo',
           data: landmarks,
+          // 纯装饰：image 符号按含透明留白的整矩形命中，热区越界会造成“一次悬停两市高亮”
+          // （实测泰安碑伸进济宁、济宁像伸进枣庄、淄博跨三市）。silent 后指针事件穿透给 geo，
+          // 悬停/点击只认像素地理所属市；标签渲染不受影响
+          silent: true,
           symbolSize: narrow ? 27 : 42,
           label: {
             show: true,
@@ -284,22 +286,25 @@
           z: 4,
         },
         {
-          // 城市空心圆环层
+          // 城市空心圆环层（标记为装饰：矩形热区在移动端有角像素越入邻市，
+          // silent 后点击穿透给下方 geo，所选即像素地理所属市，避免标记与区域高亮打架）
           name: '城市标记',
           type: 'scatter',
           coordinateSystem: 'geo',
           data: rings,
+          silent: true,
           symbol: RING_SYMBOL,
           symbolSize: narrow ? 11 : 14,
           symbolOffset: [0, narrow ? -11 : -14],
           z: 6,
         },
         {
-          // 选中城市白色水滴 pin
+          // 选中城市白色水滴 pin（同为装饰：矩形热区左上角曾越入德州，silent 后穿透给 geo）
           name: '选中城市',
           type: 'effectScatter',
           coordinateSystem: 'geo',
           data: [{ name: short(currentCity), value: centroidOf[currentCity] }],
+          silent: true,
           symbol: PIN_SYMBOL,
           symbolSize: narrow ? 28 : 40,
           rippleEffect: { brushType: 'stroke', scale: 2.8, period: 4 },
@@ -327,9 +332,9 @@
     chart = echarts.init(el, null, { renderer: 'canvas' });
     chart.setOption(buildMapOption());
 
+    // 装饰系列全 silent，点击只可能来自 geo 区域，name 为带“市”全名
     chart.on('click', (p) => {
-      const name = (p.name || '').endsWith('市') ? p.name : `${p.name}市`;
-      if (profileOf[name]) selectCity(name);
+      if (p.componentType === 'geo' && profileOf[p.name]) selectCity(p.name);
     });
 
     // rAF 合并 + 零尺寸守卫，防 fullPage 截图瞬态 resize 触发 ECharts geo 空包围盒崩溃

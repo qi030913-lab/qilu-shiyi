@@ -42,6 +42,62 @@ const centerProbe = (page) => page.$eval('#mapChart', (el) => {
   }).filter(Boolean);
 });
 
+// 装饰系列静音结构探针：点景/空心环/选中 pin 三个系列必须全 silent，
+// 防 image 符号矩形热区（含透明留白）越入市界造成“一次悬停两市高亮”
+const silentProbe = (page) => page.$eval('#mapChart', (el) =>
+  echarts.getInstanceByDom(el).getOption().series.map((s) => !!s.silent));
+
+// 悬停互斥探针（泰安/济宁双选事故回归守卫）：真实鼠标沿泰安-济宁质心连线落停 7 点，
+// 全程不得触发任何系列事件（silent 穿透），每个落停位置至多命中一个 geo 区域。
+// 必须用 Playwright 真实鼠标：zrender 不收合成 DOM MouseEvent
+async function hoverExclusive(page) {
+  await page.$eval('#mapChart', (el) => {
+    const chart = echarts.getInstanceByDom(el);
+    chart.off('mouseover');
+    window.__hoverLog = [];
+    chart.on('mouseover', (p) => window.__hoverLog.push({
+      kind: p.seriesType ? 'series:' + p.seriesType : 'geo',
+      name: p.name || (p.data && p.data.city) || '',
+    }));
+  });
+  const pts = await page.$eval('#mapChart', (el) => {
+    const chart = echarts.getInstanceByDom(el);
+    const centroidOf = {};
+    window.SHANDONG_CENTROIDS.forEach((c) => { centroidOf[c.name] = c.centroid || c.center; });
+    const rect = el.getBoundingClientRect();
+    const ta = chart.convertToPixel({ geoIndex: 0 }, centroidOf['泰安市']);
+    const jn = chart.convertToPixel({ geoIndex: 0 }, centroidOf['济宁市']);
+    const out = [];
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6;
+      out.push([rect.left + ta[0] + (jn[0] - ta[0]) * t,
+                rect.top + ta[1] + (jn[1] - ta[1]) * t]);
+    }
+    return out;
+  });
+  const seriesHits = [];
+  for (const [x, y] of pts) {
+    await page.evaluate(() => { window.__hoverLog.length = 0; });
+    await page.mouse.move(x, y); // 直跳落停，不产生跨边界途中事件
+    await page.waitForTimeout(80);
+    const log = await page.evaluate(() => window.__hoverLog);
+    seriesHits.push(...log.filter((h) => h.kind.startsWith('series:')));
+    const geoNames = [...new Set(log.filter((h) => h.kind === 'geo').map((h) => h.name))];
+    if (geoNames.length > 1) throw new Error('同一落停位置命中多个 geo 区域: ' + geoNames.join('、'));
+  }
+  return seriesHits;
+}
+
+// 取某城市质心在视口中的像素坐标（用于真实鼠标点击）
+const cityPx = (page, city) => page.$eval('#mapChart', (el, name) => {
+  const chart = echarts.getInstanceByDom(el);
+  const c = window.SHANDONG_CENTROIDS.find((x) => x.name === name);
+  const ll = c.centroid || c.center;
+  const px = chart.convertToPixel({ geoIndex: 0 }, ll);
+  const rect = el.getBoundingClientRect();
+  return [rect.left + px[0], rect.top + px[1]];
+}, city);
+
 /* ---------- 桌面 1536：国风视觉层探针 ---------- */
 {
   const ctx = await browser.newContext({ viewport: { width: 1536, height: 1024 } });
@@ -84,6 +140,25 @@ const centerProbe = (page) => page.$eval('#mapChart', (el) => {
   assert(driftDesk.length === 0, `桌面点景全部落在本市界内（漂移：${driftDesk.join('、') || '无'}）`);
   const offCenterDesk = await centerProbe(page);
   assert(offCenterDesk.length === 0, `桌面点景全部居中于本市质心（偏离：${offCenterDesk.join('、') || '无'}）`);
+  const silentDesk = await silentProbe(page);
+  assert(silentDesk.length === 3 && silentDesk.every(Boolean), '点景/空心环/pin 三系列全 silent，交互只归 geo 区域');
+  const seriesHitsDesk = await hoverExclusive(page);
+  assert(seriesHitsDesk.length === 0,
+    `桌面泰安-济宁边界无系列越界命中（误触：${seriesHitsDesk.map((h) => h.kind + ':' + h.name).join('、') || '无'}）`);
+
+  // silent 穿透：点击泰安石碑插画所在像素（点景热区内部），应由 geo 区域接管选中泰安市
+  const taPx = await cityPx(page, '泰安市');
+  await page.mouse.click(taPx[0], taPx[1]);
+  await page.waitForTimeout(500);
+  assert(await page.textContent('#ccName') === '泰安市', '点击点景插画像素穿透 geo 选中泰安市');
+  // 再点济宁质心（石像热区内）验证相邻市切换
+  const jnPx = await cityPx(page, '济宁市');
+  await page.mouse.click(jnPx[0], jnPx[1]);
+  await page.waitForTimeout(500);
+  assert(await page.textContent('#ccName') === '济宁市', '穿透点击济宁市质心选中济宁市');
+  // 复位济南，避免影响后续断言
+  await page.selectOption('#citySel', '济南市');
+  await page.waitForTimeout(400);
   assert(probe[1].n === 9, `空心圆环覆盖 9 个无点景城市（实际 ${probe[1].n}）`);
   assert(probe[1].symbol.includes('image://data:image/svg'), '城市标记为白色空心圆环 SVG');
   assert(probe[2].n === 1 && probe[2].symbol.includes('image://data:image/svg'), '选中城市为白色水滴 pin SVG');
@@ -130,6 +205,18 @@ const centerProbe = (page) => page.$eval('#mapChart', (el) => {
   assertM(driftMobile.length === 0, `移动点景全部落在本市界内（漂移：${driftMobile.join('、') || '无'}）`);
   const offCenterMobile = await centerProbe(page);
   assertM(offCenterMobile.length === 0, `移动点景全部居中于本市质心（偏离：${offCenterMobile.join('、') || '无'}）`);
+  const silentMobile = await silentProbe(page);
+  assertM(silentMobile.length === 3 && silentMobile.every(Boolean), '移动：点景/环/pin 三系列全 silent');
+  const seriesHitsMobile = await hoverExclusive(page);
+  assertM(seriesHitsMobile.length === 0,
+    `移动泰安-济宁边界无系列越界命中（误触：${seriesHitsMobile.map((h) => h.kind + ':' + h.name).join('、') || '无'}）`);
+  // 移动穿透点击：点泰安石碑像素 → geo 接管选城，随后复位济南
+  const taPxM = await cityPx(page, '泰安市');
+  await page.mouse.click(taPxM[0], taPxM[1]);
+  await page.waitForTimeout(450);
+  assertM(await page.textContent('#ccName') === '泰安市', '移动：点景像素穿透 geo 选中泰安市');
+  await page.selectOption('#citySel', '济南市');
+  await page.waitForTimeout(400);
 
   // 2. 下拉切换青岛
   await page.selectOption('#citySel', '青岛市');
