@@ -130,13 +130,13 @@
     pinSymbol: 'pin',
     pinColor: '#c8402f',
     bubbleColor(satellite) { return satellite ? 'rgba(125,211,252,0.65)' : 'rgba(47,109,150,0.5)'; },
-    /* 山水风半透明青绿板：弱化数值色差（原型各市绿色基本均匀），让舞台远山云海背景透出来 */
+    /* 山水风深青绿板：对照原型像素采样（区块亮度 L47–60%），弱化数值色差、保留舞台远山云海透出 */
     regionFill(v, min, max) {
-      const t = ((v - min) / Math.max(1, max - min)) * 0.5;
-      const r = Math.round(176 - t * 86);
-      const g = Math.round(205 - t * 62);
-      const b = Math.round(182 - t * 48);
-      return `rgba(${r}, ${g}, ${b}, ${0.52 + t * 0.16})`;
+      const t = ((v - min) / Math.max(1, max - min)) * 0.55;
+      const r = Math.round(112 - t * 58);
+      const g = Math.round(160 - t * 52);
+      const b = Math.round(138 - t * 40);
+      return `rgba(${r}, ${g}, ${b}, ${0.86 + t * 0.1})`;
     },
   };
 

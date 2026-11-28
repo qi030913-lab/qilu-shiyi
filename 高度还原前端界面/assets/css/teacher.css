@@ -142,8 +142,8 @@
 /* 第六张功能卡仅移动端出现（置于基类之后确保同特异性胜出） */
 .func-card.func-card--mobile { display: none; }
 
-/* ---------- 双栏 ---------- */
-.teacher-cols { display: grid; grid-template-columns: 1.72fr 1.12fr; gap: 18px; align-items: start; }
+/* ---------- 双栏（右列加宽：审核队列照原型排满提交学生/提交时间独立列） ---------- */
+.teacher-cols { display: grid; grid-template-columns: 1.55fr 1.25fr; gap: 18px; align-items: start; }
 .teacher-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .teacher-col--right .panel__head { flex-wrap: wrap; row-gap: 8px; }
 .teacher-col--right .panel__more { white-space: nowrap; }
@@ -234,13 +234,13 @@
   white-space: nowrap;
 }
 
-/* 审核队列（紧凑五列：勾选 / 缩略图 / 条目文本 / 状态 / 操作） */
+/* 审核队列（桌面照原型七列：勾选 / 缩略图 / 条目信息 / 提交学生 / 提交时间 / 状态 / 操作） */
 .review-table { display: flex; flex-direction: column; }
 .review-row {
   display: grid;
-  grid-template-columns: 20px 44px minmax(0, 1fr) auto auto;
+  grid-template-columns: 18px 40px minmax(0, 1fr) 82px 88px auto auto;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 10px 2px;
   border-bottom: 1px solid rgba(28, 43, 51, 0.07);
   font-size: 12.5px;
@@ -248,7 +248,7 @@
 .review-row--head { font-size: 12px; font-weight: 700; color: var(--ink-500); padding-block: 6px; }
 .review-row:last-child { border-bottom: 0; }
 .review-row input { width: 15px; height: 15px; accent-color: var(--primary-600); }
-.review-thumb { width: 44px; height: 44px; border-radius: var(--radius-sm); object-fit: cover; }
+.review-thumb { width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover; }
 .review-entry { min-width: 0; }
 .review-entry b {
   display: block;
@@ -267,7 +267,29 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.review-entry__meta { color: var(--ink-500); }
+/* 宽屏桌面：学生/时间独立成列，条目卡内合并 meta 行隐藏 */
+.review-entry__meta { display: none; }
+.review-col { min-width: 0; }
+.review-col b {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-800);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.review-col small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10.5px;
+  color: var(--ink-400);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.review-col--time b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.review-col--time small { font-variant-numeric: tabular-nums; }
 .review-row__chevron { display: none; color: var(--ink-400); }
 .review-row__chevron svg { width: 16px; height: 16px; }
 .status-pill {
@@ -466,6 +488,13 @@
   .topic-grid, .pick-grid { grid-template-columns: repeat(2, 1fr); }
   .board-grid { grid-template-columns: repeat(4, 1fr); }
   .board-cell--wide { grid-column: span 2; }
+  /* 窄桌面：审核表提交学生/时间独立列收并回条目 meta 行，避免列挤压 */
+  .review-col { display: none; }
+  .review-entry__meta { display: block; }
+  .review-row { grid-template-columns: 18px 40px minmax(0, 1fr) auto auto; }
+  .review-row--head span:nth-child(4),
+  .review-row--head span:nth-child(5) { display: none; }
+  .review-actions .btn { padding: 0 9px; }
 }
 
 /* ---------- 响应式：手机（对照 手机版5.jpg 独立重排） ---------- */
@@ -560,6 +589,8 @@
   }
 
   /* ===== 外壳展平：cols 升格为 flex 项，order 复刻原型顺序 ===== */
+  /* 原型手机5 页边距约 8-12px，半宽卡需要让宽，覆盖 .container 的 24px */
+  .teacher-wrap { width: calc(100% - 24px); }
   .teacher-shell { display: block; min-width: 0; }
   .teacher-side { display: none; }
   .teacher-cols, .teacher-col { display: contents; }
@@ -593,21 +624,23 @@
   .panel__head { margin-bottom: 10px; gap: 7px; min-width: 0; }
 
   /* ===== 功能入口：去卡片化，彩图标 + 短文案横滑 ===== */
+  /* 手机版5：6 卡同屏一行，总宽 364 ≤ 容器 366；不再负边距出血（max-width 会裁掉第 6 卡） */
   .func-grid {
     display: flex;
     overflow-x: auto;
-    gap: 16px;
-    margin: 0 -16px;
-    padding: 4px 16px 10px;
+    gap: 8px;
+    margin: 0;
+    padding: 4px 0 10px;
     min-width: 0;
     max-width: 100%;
   }
   .func-grid::-webkit-scrollbar { display: none; }
   .func-card {
-    flex: 0 0 84px;
+    flex: 0 0 54px;
+    min-width: 0;
     flex-direction: column;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     padding: 0;
     background: transparent;
     border: 0;
@@ -615,26 +648,28 @@
   }
   .func-card:hover { transform: none; box-shadow: none; }
   .func-card.func-card--mobile { display: flex; }
-  .func-card__ico { width: 54px; height: 54px; border-radius: 15px; }
-  .func-card__ico svg { width: 26px; height: 26px; }
+  .func-card__ico { width: 40px; height: 40px; border-radius: 12px; }
+  .func-card__ico svg { width: 20px; height: 20px; }
   .func-card__txt { width: 100%; text-align: center; }
   .func-card__txt b {
-    font-size: 12.5px;
+    font-size: 11px;
     line-height: 1.28;
     white-space: normal;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-    min-height: 32px;
+    min-height: 28px;
   }
   .func-card__txt > small { display: none; }
   .func-card__txt .func-card__mdesc {
     display: block;
     margin-top: 2px;
-    font-size: 10px;
+    font-size: 7.5px;
     line-height: 1.3;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .func-card__badge { top: -5px; right: 4px; }
 
@@ -708,10 +743,11 @@
     max-width: 100%;
   }
   .topic-grid::-webkit-scrollbar { display: none; }
-  .topic-card { flex: 0 0 34%; }
-  .topic-card__body { padding: 8px 9px 10px; }
-  .topic-card__title { font-size: 12.5px; }
-  .topic-card__desc { height: 32px; font-size: 10.5px; }
+  /* 手机版5：3 卡同屏，第 4 卡横滑可见 */
+  .topic-card { flex: 0 0 31%; }
+  .topic-card__body { padding: 7px 8px 9px; }
+  .topic-card__title { font-size: 11.5px; }
+  .topic-card__desc { height: 30px; font-size: 10px; }
   .topic-card__foot { gap: 5px; }
   .stage-chip { flex: none; white-space: nowrap; }
   .topic-card__count { white-space: nowrap; font-size: 10.5px; }
@@ -724,30 +760,57 @@
   .panel--review .panel__more svg { width: 14px; height: 14px; }
   .seg-tabs--sm { overflow-x: auto; }
   .seg-tabs--sm::-webkit-scrollbar { display: none; }
-  .seg-tabs--sm button { padding: 5px 9px; font-size: 11.5px; white-space: nowrap; }
+  /* 半宽面板内过滤 tab 均分同屏（原型手机5 三 tab 一行）；全宽 topic/board 条不受影响 */
+  .panel--review .seg-tabs--sm button,
+  .panel--claim .seg-tabs--sm button,
+  .panel--pick .seg-tabs--sm button {
+    flex: 1 1 0;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 5px;
+    font-size: 9.5px;
+    white-space: nowrap;
+  }
+  .panel--review .seg-tabs--sm .tab-count,
+  .panel--claim .seg-tabs--sm .tab-count,
+  .panel--pick .seg-tabs--sm .tab-count { margin-left: 2px; padding: 0 4px; font-size: 8px; }
   #reviewTabs button[data-key="all"] { display: none; }
 
-  .review-row--head, .review-row input, .review-actions { display: none; }
+  .review-row--head, .review-row input, .review-actions, .review-col { display: none; }
+  /* 手机版5 原型：审核面板为半宽卡。本机雅黑回退比设计稿字宽约 22%，
+     姓名班级时间无法同排一行，meta 拆 who/when 双行，信息零丢失 */
   .review-row {
     position: relative;
-    grid-template-columns: 40px minmax(0, 1fr);
-    gap: 8px;
-    padding: 9px 14px 9px 0;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 6px;
+    padding: 8px 4px 8px 0;
   }
-  .review-thumb { width: 40px; height: 40px; }
+  .review-thumb { width: 32px; height: 32px; }
   .review-entry { min-width: 0; }
-  .review-entry b { font-size: 11.5px; }
+  .review-entry b { font-size: 10px; }
   .review-entry > small:first-of-type { display: none; }
-  .review-entry__meta {
-    font-size: 9px;
+  /* 双类选择器提特异性，压过基线 .review-entry small (0,1,1) 的 11px */
+  .review-entry small.review-entry__meta {
+    display: block;
+    font-size: 8.5px;
+    line-height: 1.4;
     margin-top: 2px;
+    padding-right: 0;
+  }
+  .review-entry__meta span {
+    display: block;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    padding-right: 48px;
   }
-  .review-row__status-cell { position: absolute; right: 16px; bottom: 7px; }
-  .status-pill { padding: 2px 7px; font-size: 10px; }
+  /* who 行右侧预留状态 pill 位，避免文字钻到 pill 下 */
+  .review-entry__who { font-size: 8px; padding-right: 40px; }
+  /* 时间行吃满整行；状态 pill 上移锚到 who 行右侧，不再压时间 */
+  .review-entry__when { font-variant-numeric: tabular-nums; padding-right: 0; }
+  .review-row__status-cell { position: absolute; right: 4px; top: 17px; bottom: auto; }
+  .status-pill { padding: 1px 5px; font-size: 8.5px; }
   .review-row__chevron {
     display: inline-flex;
     position: absolute;
@@ -755,20 +818,20 @@
     top: 50%;
     transform: translateY(-50%);
   }
-  .review-row__chevron svg { width: 13px; height: 13px; }
+  .review-row__chevron svg { width: 12px; height: 12px; }
 
-  /* 认领行：人数上限脱流右下，标题/meta 单行省略，杜绝逐字竖排 */
-  .claim-list { gap: 8px; margin-top: 10px; }
-  .claim-row { position: relative; gap: 8px; padding: 8px 16px 8px 8px; }
-  .claim-row img { width: 40px; height: 40px; }
+  /* 认领行：与审核行同尺度，人数上限脱流右下，标题/meta 单行省略 */
+  .claim-list { gap: 6px; margin-top: 10px; }
+  .claim-row { position: relative; gap: 6px; padding: 7px 12px 7px 4px; }
+  .claim-row img { width: 32px; height: 32px; }
   .claim-row__txt { min-width: 0; flex: 1; }
-  .claim-row__txt b { font-size: 11.5px; }
+  .claim-row__txt b { font-size: 10.5px; }
   .claim-row__txt small {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     margin-top: 3px;
-    font-size: 9.5px;
+    font-size: 8.5px;
     color: var(--ink-400);
     white-space: nowrap;
   }
@@ -793,21 +856,26 @@
   }
 
   /* ===== 精选条目 + AI 横幅 双列 ===== */
+  /* 不用 max-width:100%——它会把负边距出血裁回父宽；撑到面板全宽不超视口即可 */
   .pick-grid {
     display: flex;
     overflow-x: auto;
-    gap: 8px;
+    gap: 4px;
     margin: 0 -10px;
     padding: 2px 10px 4px;
     min-width: 0;
-    max-width: 100%;
   }
   .pick-grid::-webkit-scrollbar { display: none; }
-  .pick-grid .pick-card { flex: 0 0 74%; }
-  .pick-card__body { padding: 7px 8px 9px; }
-  .pick-card__title { font-size: 11.5px; }
+  /* 手机版5：半宽面板内 3 张迷你卡严格三等分同屏，第 4 卡横滑可见 */
+  .pick-grid .pick-card { flex: 0 0 calc((100% - 8px) / 3); min-width: 0; }
+  .pick-card__body { padding: 5px 1px 7px; }
+  /* 原型手机5：迷你卡标题两行换行，8.5px 保每行 5 字、9 字标题两行收完 */
+  .pick-card__title { font-size: 8.5px; line-height: 1.35; -webkit-line-clamp: 2; white-space: normal; }
   .pick-card__meta, .pick-tag { display: none; }
-  .pick-card__foot { gap: 7px; font-size: 10px; margin-top: 6px; }
+  /* 迷你卡宽度仅容浏览量一项，点赞项隐藏避免半心裁切 */
+  .pick-card__foot { gap: 4px; font-size: 8.5px; margin-top: 5px; }
+  .pick-card__foot .meta-item:nth-child(2) { display: none; }
+  .pick-card__foot svg { width: 10px; height: 10px; }
 
   .teacher-ai {
     display: flex;

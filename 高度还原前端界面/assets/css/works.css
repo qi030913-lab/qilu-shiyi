@@ -236,22 +236,22 @@
 @media (max-width: 860px) {
   .works-wrap { padding-top: 14px; }
 
-  /* 六指标：横向卡 3×2，图标在左、数字文字在右 */
+  /* 六指标：横向卡 3×2，图标在左、数字文字在右（对照手机版6：窄图标给文本让宽，sub 整齐两行不逐字） */
   .works-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-  .stat-card { flex-direction: row; align-items: center; gap: 8px; padding: 10px 9px; }
-  .stat-card__ico { width: 36px; height: 36px; border-radius: 10px; }
-  .stat-card__ico svg { width: 19px; height: 19px; }
-  .stat-card__num { font-size: 16px; }
-  .stat-card__label { margin-top: 1px; font-size: 11px; }
-  .stat-card__sub { font-size: 9px; line-height: 1.35; white-space: normal; }
+  .stat-card { flex-direction: row; align-items: center; gap: 6px; padding: 9px 7px; }
+  .stat-card__ico { width: 30px; height: 30px; border-radius: 9px; }
+  .stat-card__ico svg { width: 16px; height: 16px; }
+  .stat-card__num { font-size: 15px; }
+  .stat-card__label { margin-top: 1px; font-size: 10.5px; }
+  .stat-card__sub { font-size: 8.5px; line-height: 1.35; white-space: normal; }
 
   /* 发布横幅紧凑化，按钮全文案不折行 */
-  .publish-banner { gap: 10px; padding: 12px 12px; margin-bottom: 14px; border-radius: var(--radius-base); }
-  .publish-banner__bot { width: 44px; height: 44px; }
-  .publish-banner__text b { font-size: 13.5px; white-space: normal; line-height: 1.4; }
-  .publish-banner__text small { font-size: 10.5px; }
-  .publish-banner__btn { height: 38px; padding: 0 13px; font-size: 12.5px; }
-  .publish-banner__btn svg { width: 14px; height: 14px; }
+  .publish-banner { gap: 8px; padding: 11px 10px; margin-bottom: 14px; border-radius: var(--radius-base); }
+  .publish-banner__bot { width: 40px; height: 40px; }
+  .publish-banner__text b { font-size: 12.5px; white-space: normal; line-height: 1.35; }
+  .publish-banner__text small { font-size: 10px; }
+  .publish-banner__btn { height: 36px; padding: 0 11px; font-size: 12px; }
+  .publish-banner__btn svg { width: 13px; height: 13px; }
 
   /* 主网格：作品展整行；地图+成长、课程+关系网两两双列（display:contents 穿透列容器） */
   .works-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -306,16 +306,29 @@
     scroll-snap-type: x mandatory;
   }
   .work-grid::-webkit-scrollbar { display: none; }
-  .work-card { flex: 0 0 62%; scroll-snap-align: start; }
-  .work-card__body { padding: 9px 10px 10px; }
-  .work-card__title { min-height: 0; font-size: 13.5px; }
+  /* 对照手机版6：同屏 3 张完整作品卡（含 gap 每卡约 31% 容宽），保留横滑余量 */
+  .work-card { flex: 0 0 31%; scroll-snap-align: start; }
+  .work-card__body { padding: 8px 8px 9px; }
+  /* 原型移动卡标题单行省略 */
+  .work-card__title {
+    min-height: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* 手机版6 原型：徽章位于封面左上角 */
+  .work-badge { left: 7px; right: auto; top: 7px; padding: 3px 8px; font-size: 10px; }
   .work-card__desc,
   .work-card__course { display: none; }
-  .work-card__author { margin-top: 8px; gap: 6px; }
-  .work-card__author .avatar { width: 26px; height: 26px; }
-  .work-card__author b { font-size: 11.5px; }
-  .work-card__author small { font-size: 10px; }
-  .work-card__stats { margin-top: 7px; padding-top: 7px; gap: 8px; justify-content: flex-start; }
+  .work-card__author { margin-top: 7px; gap: 5px; }
+  .work-card__author .avatar { width: 22px; height: 22px; font-size: 10px; }
+  .work-card__author b { font-size: 10.5px; }
+  .work-card__author small { font-size: 9px; }
+  .work-card__stats { margin-top: 6px; padding-top: 6px; gap: 6px; justify-content: flex-start; font-size: 10px; }
+  .work-card__stats svg { width: 12px; height: 12px; }
   .work-card__stats .meta-item--comment { display: none; }
 
   /* 双列图表面板压缩 */

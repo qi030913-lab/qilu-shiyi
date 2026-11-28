@@ -183,7 +183,7 @@
           },
           // 底图标签让位于白 pin 标签，避免重叠
           label: { show: false },
-          emphasis: { itemStyle: { areaColor: 'rgba(217, 164, 65, 0.6)' } },
+          emphasis: { itemStyle: { areaColor: 'rgba(217, 164, 65, 0.68)' } },
         };
       }
       return {
@@ -253,7 +253,7 @@
           shadowOffsetY: 3,
         },
         emphasis: {
-          itemStyle: { areaColor: 'rgba(53,138,122,0.62)' },
+          itemStyle: { areaColor: 'rgba(38,105,92,0.82)' },
           label: { color: '#163d36', fontWeight: 800 },
         },
         label: {

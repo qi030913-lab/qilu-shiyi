@@ -211,7 +211,7 @@
           shadowOffsetY: 3,
         },
         emphasis: {
-          itemStyle: { areaColor: satellite ? 'rgba(47,109,150,0.55)' : 'rgba(53,138,122,0.62)' },
+          itemStyle: { areaColor: satellite ? 'rgba(47,109,150,0.55)' : 'rgba(38,105,92,0.82)' },
           label: { color: satellite ? '#102a3d' : '#163d36', fontWeight: 800 },
         },
         select: { disabled: true },

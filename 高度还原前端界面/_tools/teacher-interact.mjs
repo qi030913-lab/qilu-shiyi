@@ -29,12 +29,16 @@ const tap = (page, sel) => page.$eval(sel, (el) => el.click());
   assert(await display(page, '.teacher-profile__poem') === 'block', '移动：斜诗可见');
   assert(await display(page, '.teacher-profile__pavilion') === 'block', '移动：山亭小景可见');
 
-  // 6 个彩色功能入口横滑，短文案 mdesc 生效，第 3 卡带 24 角标
+  // 手机版5 原型：6 个彩色功能入口同屏一行（不再横滑），短文案 mdesc 生效，第 3 卡带 24 角标
   assert(await page.locator('.func-card').count() === 6, '移动：6 个功能入口（含班级管理）');
   const allVisible = await page.$$eval('.func-card', (els) => els.every((e) => getComputedStyle(e).display !== 'none'));
   assert(allVisible, '移动：6 张功能卡全部可见');
-  const fg = await page.$eval('.func-grid', (el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
-  assert(fg.sw > fg.cw, `移动：功能入口可横滑（${fg.sw} > ${fg.cw}）`);
+  const fg = await page.$$eval('.func-card', (els) => {
+    const viewport = window.innerWidth;
+    return els.map((el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right) }; })
+      .every((r) => r.left >= 0 && r.right <= viewport + 1);
+  });
+  assert(fg, '移动：6 张功能卡完整落入视口（原型手机5 同屏一行）');
   const mdescVisible = await page.$eval('.func-card__mdesc', (el) => getComputedStyle(el).display) !== 'none';
   const descHidden = await page.$eval('.func-card__txt > small', (el) => getComputedStyle(el).display) === 'none';
   assert(mdescVisible && descHidden, '移动：功能卡使用原型短文案，桌面长文案隐藏');

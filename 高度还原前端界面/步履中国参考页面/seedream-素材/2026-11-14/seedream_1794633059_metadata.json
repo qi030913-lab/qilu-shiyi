@@ -1,0 +1,54 @@
+{
+  "delivery_status": "complete",
+  "downloaded_count": 1,
+  "failed_download_count": 0,
+  "model": "doubao-seedream-5-0-flash",
+  "routing_reason": "显式模型选择",
+  "registry": {
+    "source": "builtin",
+    "revision": 1,
+    "offline": true,
+    "cache_age_ms": null,
+    "warning": "使用内置配置；无法获知尚未同步的远端变化",
+    "refresh_attempted": false,
+    "refresh": {
+      "refresh": false,
+      "reason": "offline",
+      "channel": "seedream",
+      "last_success_at": null,
+      "last_attempt_at": 1794632223531,
+      "next_check_at": null,
+      "next_retry_at": 1794718623531,
+      "interval_days": 7,
+      "revision": 1,
+      "source": "builtin",
+      "registry_file": false
+    },
+    "stale": false
+  },
+  "layer_decomposition": false,
+  "output_format": "jpeg",
+  "prompt": "中国传统寺庙壁画风格的碧霞元君泰山奶奶端坐像，凤冠霞帔，神态慈祥，红金为主的浓艳重彩，周围祥云纹饰，工笔重彩壁画质感, 电影质感, 高分辨率, 细节丰富, 专业摄影, 构图精美, 色彩协调, 国潮插画风格, 中国传统元素, 金色点缀, 工笔画质感, 精致线条",
+  "original_prompt": "中国传统寺庙壁画风格的碧霞元君泰山奶奶端坐像，凤冠霞帔，神态慈祥，红金为主的浓艳重彩，周围祥云纹饰，工笔重彩壁画质感",
+  "mode": "text-to-image",
+  "size": "1600x900",
+  "sequential": false,
+  "count": 1,
+  "stream": false,
+  "watermark": false,
+  "generation_time": 12.966,
+  "image_count": 1,
+  "optimize": true,
+  "detected_style": "国潮风",
+  "images": [
+    {
+      "output_format": "jpeg",
+      "size": "1600x900",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-flash/b128ab5b15981156df01aa683288cfcf1f168b543950336497120/Image/2134397386/021794633059345b861f1fcfc882386aa10fd65118951b5ba821b.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLT_REDACTED%2F20261114%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261114T051109Z&X-Tos-Expires=86400&X-Tos-Signature=ae1c92e5295731b1038a030f82a8f8865e932a02dc173ced13d65d4a029bd179&X-Tos-SignedHeaders=host",
+      "file_name": "seedream_1794633059_1.jpg",
+      "download_success": true,
+      "download_error": null,
+      "index": 1
+    }
+  ]
+}

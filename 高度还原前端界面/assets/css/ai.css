@@ -34,6 +34,8 @@
   transition: transform var(--transition-base), box-shadow var(--transition-base);
 }
 .ai-cap:hover { transform: translateY(-3px); box-shadow: var(--shadow-base); }
+/* 文本容器必须块化+可收缩，否则 inline span 会让标题与描述同排叠压 */
+.ai-cap > span { display: block; min-width: 0; flex: 1; }
 .ai-cap__icon {
   width: 46px;
   height: 46px;
@@ -47,8 +49,8 @@
 .ai-cap__icon--primary { background: linear-gradient(145deg, var(--primary-400), var(--primary-700)); }
 .ai-cap__icon--jade { background: linear-gradient(145deg, var(--jade-400), var(--jade-600)); }
 .ai-cap__icon--muted { background: linear-gradient(145deg, #9aa9b2, #6d7f88); }
-.ai-cap__name { font-size: 15.5px; font-weight: 800; color: var(--ink-900); line-height: 1.35; }
-.ai-cap__desc { margin-top: 4px; font-size: 12.5px; color: var(--ink-500); line-height: 1.55; }
+.ai-cap__name { display: block; font-size: 15.5px; font-weight: 800; color: var(--ink-900); line-height: 1.35; }
+.ai-cap__desc { display: block; margin-top: 4px; font-size: 12.5px; color: var(--ink-500); line-height: 1.55; }
 .ai-cap__soon {
   display: inline-block;
   margin-top: 5px;
@@ -64,7 +66,7 @@
 /* ---------- 三栏外壳 ---------- */
 .ai-shell {
   display: grid;
-  grid-template-columns: 266px minmax(0, 1fr) 312px;
+  grid-template-columns: 292px minmax(0, 1fr) 312px;
   gap: 18px;
   align-items: start;
   margin-top: 20px;
@@ -131,12 +133,12 @@
 .suggest-list .s-arrow svg { width: 14px; height: 14px; }
 .suggest-tip {
   margin-top: 14px;
-  padding: 16px 14px;
+  padding: 15px 14px 17px;
   border-radius: var(--radius-lg);
   color: var(--primary-800);
   font-family: var(--font-brush);
-  font-size: 16px;
-  line-height: 1.9;
+  font-size: 15px;
+  line-height: 1.85;
   letter-spacing: 0.04em;
   background:
     linear-gradient(160deg, rgba(214, 229, 239, 0.85), rgba(237, 247, 244, 0.7)),
@@ -652,6 +654,8 @@ main { position: relative; }
 @media (max-width: 860px) {
   /* 截断横滑负空间泄漏（同 teacher 页方案） */
   main { overflow-x: clip; }
+  /* 移动原型无页脚，与其余六页一致（TabBar 承载底部导航） */
+  .site-footer { display: none; }
   .hero--titled .hero__title { font-size: 28px; gap: 7px; flex-wrap: wrap; }
   .hero--titled .hero__title .seal { width: 24px; height: 24px; font-size: 13px; margin-top: 3px; }
   .hero--titled .hero-title-sep { font-size: 0.42em; }

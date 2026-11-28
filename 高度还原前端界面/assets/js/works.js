@@ -98,7 +98,7 @@
         roam: false,
         label: { show: true, fontSize: 9, color: '#255a50' },
         itemStyle: {
-          areaColor: '#a6d9cc',
+          areaColor: '#79b8a4',
           borderColor: 'rgba(255,254,251,0.9)',
           borderWidth: 1.2,
           shadowColor: 'rgba(37, 90, 80, 0.18)',
@@ -106,7 +106,7 @@
         },
         emphasis: {
           label: { color: '#163850', fontWeight: 800 },
-          itemStyle: { areaColor: '#74c0b0' },
+          itemStyle: { areaColor: '#4e9b85' },
         },
       },
       series: [{

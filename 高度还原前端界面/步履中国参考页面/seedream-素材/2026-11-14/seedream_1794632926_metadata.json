@@ -1,0 +1,54 @@
+{
+  "delivery_status": "complete",
+  "downloaded_count": 1,
+  "failed_download_count": 0,
+  "model": "doubao-seedream-5-0-flash",
+  "routing_reason": "显式模型选择",
+  "registry": {
+    "source": "builtin",
+    "revision": 1,
+    "offline": true,
+    "cache_age_ms": null,
+    "warning": "使用内置配置；无法获知尚未同步的远端变化",
+    "refresh_attempted": false,
+    "refresh": {
+      "refresh": false,
+      "reason": "offline",
+      "channel": "seedream",
+      "last_success_at": null,
+      "last_attempt_at": 1794632223531,
+      "next_check_at": null,
+      "next_retry_at": 1794718623531,
+      "interval_days": 7,
+      "revision": 1,
+      "source": "builtin",
+      "registry_file": false
+    },
+    "stale": false
+  },
+  "layer_decomposition": false,
+  "output_format": "jpeg",
+  "prompt": "中国北方春节庙会场景，街巷上空挂满成排大红灯笼，温暖的红金色调，游人如织的剪影，远处有仿古牌楼，喜庆热烈的节日氛围，写实摄影风格，浅景深, 电影质感, 高分辨率, 细节丰富, 专业摄影, 构图精美, 色彩协调, 专业摄影, 索尼A7R5, f/1.8大光圈, RAW格式, 超写实, 细节锐利",
+  "original_prompt": "中国北方春节庙会场景，街巷上空挂满成排大红灯笼，温暖的红金色调，游人如织的剪影，远处有仿古牌楼，喜庆热烈的节日氛围，写实摄影风格，浅景深",
+  "mode": "text-to-image",
+  "size": "1600x900",
+  "sequential": false,
+  "count": 1,
+  "stream": false,
+  "watermark": false,
+  "generation_time": 12.826,
+  "image_count": 1,
+  "optimize": true,
+  "detected_style": "写实风",
+  "images": [
+    {
+      "output_format": "jpeg",
+      "size": "1600x900",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-flash/4d260f9dab85da95694a95095ece78283b1cbb686629236497120/Image/2134397386/021794632926686bbc1b38287ece59059a49659ad58bad9f062d4.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLT_REDACTED%2F20261114%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261114T050857Z&X-Tos-Expires=86400&X-Tos-Signature=524ef7a56a915ef0097674899f7801d1b66c20ded64320f5aa9cf2647e459421&X-Tos-SignedHeaders=host",
+      "file_name": "seedream_1794632926_1.jpg",
+      "download_success": true,
+      "download_error": null,
+      "index": 1
+    }
+  ]
+}

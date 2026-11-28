@@ -1,0 +1,54 @@
+{
+  "delivery_status": "complete",
+  "downloaded_count": 1,
+  "failed_download_count": 0,
+  "model": "doubao-seedream-5-0-flash",
+  "routing_reason": "显式模型选择",
+  "registry": {
+    "source": "builtin",
+    "revision": 1,
+    "offline": true,
+    "cache_age_ms": null,
+    "warning": "使用内置配置；无法获知尚未同步的远端变化",
+    "refresh_attempted": false,
+    "refresh": {
+      "refresh": false,
+      "reason": "offline",
+      "channel": "seedream",
+      "last_success_at": null,
+      "last_attempt_at": 1794632223531,
+      "next_check_at": null,
+      "next_retry_at": 1794718623531,
+      "interval_days": 7,
+      "revision": 1,
+      "source": "builtin",
+      "registry_file": false
+    },
+    "stale": false
+  },
+  "layer_decomposition": false,
+  "output_format": "jpeg",
+  "prompt": "中国北方春节庙会场景，街巷上空挂满成排大红灯笼，温暖的红金色调，游人如织的剪影，远处有仿古牌楼，牌楼上没有任何文字，喜庆热烈的节日氛围，写实摄影风格，浅景深，画面中不出现任何文字、字符、牌匾题字或招牌, 电影质感, 高分辨率, 细节丰富, 专业摄影, 构图精美, 色彩协调, 专业摄影, 索尼A7R5, f/1.8大光圈, RAW格式, 超写实, 细节锐利",
+  "original_prompt": "中国北方春节庙会场景，街巷上空挂满成排大红灯笼，温暖的红金色调，游人如织的剪影，远处有仿古牌楼，牌楼上没有任何文字，喜庆热烈的节日氛围，写实摄影风格，浅景深，画面中不出现任何文字、字符、牌匾题字或招牌",
+  "mode": "text-to-image",
+  "size": "1600x900",
+  "sequential": false,
+  "count": 1,
+  "stream": false,
+  "watermark": false,
+  "generation_time": 12.005,
+  "image_count": 1,
+  "optimize": true,
+  "detected_style": "写实风",
+  "images": [
+    {
+      "output_format": "jpeg",
+      "size": "1600x900",
+      "url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-flash/d429811927a1d4b50ef0482bd65d790ae7b672998902336497120/Image/2134397386/021794633209899276b7ea097d56db2840fe05b4d1a729118924d.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=AKLT_REDACTED%2F20261114%2Fcn-beijing%2Ftos%2Frequest&X-Tos-Date=20261114T051339Z&X-Tos-Expires=86400&X-Tos-Signature=dc2e59ddb886c1de324d8dba40f793e65e2b654de73e9d18e2123b163a8c1f17&X-Tos-SignedHeaders=host",
+      "file_name": "seedream_1794633210_1.jpg",
+      "download_success": true,
+      "download_error": null,
+      "index": 1
+    }
+  ]
+}

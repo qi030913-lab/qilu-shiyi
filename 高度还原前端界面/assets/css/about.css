@@ -417,6 +417,8 @@
 
 @media (max-width: 860px) {
   main { overflow-x: clip; }
+  /* 移动原型无页脚，与其余六页一致（TabBar 承载底部导航） */
+  .site-footer { display: none; }
   .title-desk { display: none; }
   .title-m { display: inline; }
 
@@ -437,9 +439,12 @@
   .about-wrap .about-roadmap { grid-column: 1 / -1; }
   /* intro 是首个 grid 的 :first-child，1180 段 auto 规则特异性 (0,3,0)，这里需同级且源码在后 */
   .about-wrap .about-grid--3 .about-card--intro { grid-column: 1 / -1; }
-  /* 价值卡占两行高度，引语沉底；共建卡落右列（技术卡之下） */
-  .about-wrap .about-card--value { grid-row: span 2; }
-  .about-wrap .about-card--partner { grid-column: 2; }
+  /* 手机版7 原型：价值/技术/共建均为通栏整行，各自独立成条避免选择器列表解析问题 */
+  /* value 是第二个 .about-grid--3 的 :first-child，1180 段 auto 规则特异性 (0,3,0)，
+     这里必须带 .about-grid--3 提到 (0,4,0) 才能压过（tech/partner 同前缀保持一致） */
+  .about-wrap .about-grid--3 .about-card--value { grid-column: 1 / -1; grid-row: auto; }
+  .about-wrap .about-grid--3 .about-card--tech { grid-column: 1 / -1; grid-row: auto; }
+  .about-wrap .about-grid--3 .about-card--partner { grid-column: 1 / -1; grid-row: auto; }
   .about-roadmap { padding: 16px 12px; }
 
   /* 平台介绍 */
@@ -449,12 +454,12 @@
   .about-ink--campus::before { height: 72px; }
   .about-ink--campus p { font-size: 14px; margin-bottom: 8px; }
 
-  /* 定位四圆保留一行，压缩 */
-  .position-grid { gap: 6px; }
-  .position-item__icon { width: 50px; height: 50px; }
-  .position-item__icon svg { width: 23px; height: 23px; }
-  .position-item b { font-size: 12.5px; }
-  .position-item small { font-size: 10.5px; }
+  /* 定位四圆保留一行（手机版7 原型），压缩图标字号给两行说明让宽，杜绝逐字竖排 */
+  .position-grid { gap: 4px; }
+  .position-item__icon { width: 44px; height: 44px; }
+  .position-item__icon svg { width: 20px; height: 20px; }
+  .position-item b { font-size: 11.5px; }
+  .position-item small { font-size: 9.5px; line-height: 1.45; }
 
   /* 三理念圆缩小、减少重叠 */
   .mode-circle + .mode-circle { margin-left: -8%; }
@@ -462,12 +467,12 @@
   .mode-circle b { font-size: 13px; }
   .mode-circle small { font-size: 10px; }
 
-  /* 平台价值：半宽卡内 2×2，图上文下竖排，四格集中上部、引语沉底（照手机版7 原型） */
-  .value-grid { gap: 18px 8px; margin-top: 18px; }
-  .value-item { flex-direction: column; text-align: center; gap: 7px; }
-  .value-item img { width: 68px; height: 68px; }
+  /* 平台价值：通栏 2×2，图左文右横排（照手机版7 原型），引语沉底 */
+  .value-grid { gap: 14px 12px; margin-top: 16px; }
+  .value-item { flex-direction: row; align-items: center; text-align: left; gap: 10px; }
+  .value-item img { width: 56px; height: 56px; }
   .value-item b { font-size: 12.5px; }
-  .value-item small { font-size: 10px; line-height: 1.45; }
+  .value-item small { font-size: 10.5px; line-height: 1.45; }
   .value-quote { font-size: 14px; padding-top: 14px; }
 
   /* 技术方案：四层去盒，仅保留原型 6 格，3 列×2 行，顺序照手机版7 原型 */
@@ -492,12 +497,17 @@
   .tech-cell small { font-size: 9.5px; }
   .tech-foot { font-size: 13px; }
 
-  /* 共建双方纵向堆叠，叉号不旋转 */
-  .partner-box { grid-template-columns: 1fr; gap: 6px; }
-  .partner-cross { padding: 2px 0; font-size: 18px; }
-  .partner-card { padding: 12px 10px; }
-  .partner-emblem { width: 38px; height: 38px; font-size: 16px; }
-  .partner-card li { font-size: 11px; }
+  /* 共建双方横排 + 叉号（手机版7 原型为左右两卡），通栏后每卡够宽不竖排 */
+  .partner-box { grid-template-columns: 1fr 22px 1fr; gap: 6px; }
+  .partner-cross { padding: 0; font-size: 18px; }
+  .partner-card { padding: 12px 9px; }
+  .partner-emblem { width: 36px; height: 36px; font-size: 15px; }
+  .partner-card__head { gap: 7px; }
+  .partner-card__name b { font-size: 12px; }
+  .partner-card__name small { font-size: 10px; }
+  .partner-card ul { gap: 5px; margin-top: 8px; }
+  .partner-card li { font-size: 10.5px; line-height: 1.45; padding-left: 11px; }
+  .partner-card li::before { top: 6px; }
 
   /* 三年规划：原型移动版横向三列时间线，仅 3 条 check、无统计块 */
   .roadmap-flow {

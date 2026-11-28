@@ -96,12 +96,16 @@ const display = (page, sel) => page.$eval(sel, (el) => getComputedStyle(el).disp
     assert(w >= 340, `移动：${sel} 通栏（宽 ${w}px）`);
   }
 
-  // 价值/技术双列同行，共建落右列
+  // 手机版7 原型：价值/技术/共建均为通栏整行（半宽双列会导致技术格与合作卡文字竖排）
+  for (const sel of ['.about-card--value', '.about-card--tech', '.about-card--partner']) {
+    const w = await page.$eval(sel, (el) => Math.round(el.getBoundingClientRect().width));
+    assert(w >= 340, `移动：${sel} 通栏（宽 ${w}px）`);
+  }
   const valueY = await rowOf('.about-card--value');
   const techY = await rowOf('.about-card--tech');
-  assert(Math.abs(valueY - techY) < 8, `移动：平台价值与技术方案同一行（y=${valueY}/${techY}）`);
-  const partnerX = await page.$eval('.about-card--partner', (el) => Math.round(el.getBoundingClientRect().left));
-  assert(partnerX > 180, `移动：共建模式落右列（x=${partnerX}）`);
+  const partnerY = await rowOf('.about-card--partner');
+  assert(techY > valueY && partnerY > techY,
+    `移动：卡序 价值 → 技术 → 共建（y=${valueY}/${techY}/${partnerY}）`);
 
   // 技术方案：仅原型 6 格、3 列×2 行、云计算居首
   const keep = await page.locator('.tech-cell.js-tech-keep');
@@ -131,9 +135,9 @@ const display = (page, sel) => page.$eval(sel, (el) => getComputedStyle(el).disp
   assert(techRows[1].join('|') === '用户共建|数据安全|开放API',
     '移动：技术格次行顺序 用户共建/数据安全/开放API（' + techRows[1].join('·') + '）');
 
-  // 共建纵排
+  // 共建双方横排 + 叉号（手机版7 原型：左卡 × 右卡 三轨道）
   const partnerGrid = await page.$eval('.partner-box', (el) => getComputedStyle(el).gridTemplateColumns);
-  assert(partnerGrid.split(' ').length === 1, '移动：共建卡纵排');
+  assert(partnerGrid.split(' ').length === 3, `移动：共建卡横排三轨道（实际 ${partnerGrid.split(' ').length}）`);
 
   // 三年规划：横向 3 列时间线、统计块隐藏、每列 3 条 check
   const flowCols = await page.$eval('.roadmap-flow', (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);

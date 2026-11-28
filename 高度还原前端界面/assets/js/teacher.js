@@ -89,17 +89,20 @@
       </article>`).join('');
   }
 
-  /* ---------- 审核队列 ---------- */
+  /* ---------- 审核队列（桌面照原型独立列：条目信息/提交学生/提交时间/状态/操作；移动收并为窄行） ---------- */
   function reviewRowHTML(r) {
+    const [date, hm] = r.time.split(' ');
     return `
       <div class="review-row" data-status="${r.status}">
         <input type="checkbox" aria-label="选择 ${r.title}">
         <img class="review-thumb" src="${r.img}" alt="" loading="lazy">
         <div class="review-entry">
           <b>${r.title}</b>
-          <small>${r.cat}</small>
-          <small class="review-entry__meta">${r.student} ${r.clazz} · ${r.time}</small>
+          <small class="review-entry__cat">${r.cat}</small>
+          <small class="review-entry__meta"><span class="review-entry__who">${r.student} ${r.clazz}</span><span class="review-entry__when">${r.time}</span></small>
         </div>
+        <span class="review-col review-col--student"><b>${r.student}</b><small>${r.clazz}</small></span>
+        <span class="review-col review-col--time"><b>${date}</b><small>${hm}</small></span>
         <span class="review-row__status-cell"><span class="status-pill status-${r.status}">${STATUS_TEXT[r.status]}</span></span>
         <span class="review-actions">
           ${r.status === 'review'
@@ -119,7 +122,7 @@
       </button>`).join('');
     const head = `
       <div class="review-row review-row--head">
-        <span></span><span></span><span>条目信息</span><span>状态</span><span>操作</span>
+        <span></span><span></span><span>条目信息</span><span>提交学生</span><span>提交时间*</span><span>状态</span><span>操作</span>
       </div>`;
     const table = document.getElementById('reviewTable');
     const draw = (key) => {
