@@ -59,23 +59,47 @@
   }
 
   function entryCardHTML(item, mobile) {
-    const author = mobile
-      ? `<span class="avatar avatar--sm" style="background:${D.avatarTone(item.author)}">${item.author.charAt(0)}</span>
-         <span><b>${item.author}</b></span>`
-      : `<span class="avatar avatar--sm" style="background:${D.avatarTone(item.author)}">${item.author.charAt(0)}</span>
-         <span><b>${item.author}</b> · 《${item.course}》</span>`;
+    // 对照 齐鲁拾遗3.jpg / 手机版1.jpg：真人照片头像 + 白底彩描边分类标签
+    const avatar = `<span class="avatar avatar--sm avatar--photo"><img src="${item.avatar}" alt="" loading="lazy"></span>`;
+    const tag = `<span class="tag tag--outline tag--${item.cat}">${item.catName}</span>`;
+    const meta = `
+        <div class="entry-card__meta">
+          <span class="meta-item"><span data-icon="eye"></span>${item.views}</span>
+          <span class="meta-item"><span data-icon="heart"></span>${item.likes}</span>
+        </div>`;
+    if (mobile) {
+      // 移动原型：标签压封面右下角，作者与浏览/点赞并入同一行
+      return `
+      <a class="entry-card" href="entry.html">
+        <div class="entry-card__cover">
+          <img src="${item.img}" alt="${item.title}" loading="lazy">
+          ${tag}
+        </div>
+        <h3 class="entry-card__title">${item.title}</h3>
+        <div class="entry-card__foot">
+          <div class="entry-card__author">
+            ${avatar}
+            <span><b>${item.author}</b></span>
+          </div>
+          ${meta}
+        </div>
+      </a>`;
+    }
+    // 桌面原型：扁横幅封面无角标，标题行右侧挂描边标签，数据行右对齐
     return `
       <a class="entry-card" href="entry.html">
         <div class="entry-card__cover">
           <img src="${item.img}" alt="${item.title}" loading="lazy">
-          <span class="tag tag--${item.cat}">${item.catName}</span>
         </div>
-        <h3 class="entry-card__title">${item.title}</h3>
-        <div class="entry-card__author">${author}</div>
-        <div class="entry-card__meta">
-          <span class="meta-item"><span data-icon="eye"></span>${item.views}</span>
-          <span class="meta-item"><span data-icon="heart"></span>${item.likes}</span>
+        <div class="entry-card__head">
+          <h3 class="entry-card__title">${item.title}</h3>
+          ${tag}
         </div>
+        <div class="entry-card__author">
+          ${avatar}
+          <span><b>${item.author}</b> · 《${item.course}》</span>
+        </div>
+        ${meta}
       </a>`;
   }
 

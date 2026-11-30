@@ -40,36 +40,42 @@
       title: '济南的趵突泉庙会', cat: 'festival', catName: '岁时礼俗',
       img: 'assets/img/entries/entry-jinan-fair.jpeg',
       author: '王同学', course: '齐鲁历史与文化', views: '1.2k', likes: 86,
+      avatar: 'assets/img/extras/student-avatar-1.jpeg',
       loc: '山东 · 济南',
     },
     {
       title: '临沂糁汤的家乡味', cat: 'food', catName: '老家味道',
       img: 'assets/img/entries/entry-linyi-satang.jpeg',
       author: '李同学', course: '人工智能与未来', views: '856', likes: 42,
+      avatar: 'assets/img/extras/student-avatar-2.jpeg',
       loc: '山东 · 临沂',
     },
     {
       title: '青岛老街的百年记忆', cat: 'street', catName: '街头巷尾',
       img: 'assets/img/entries/entry-qingdao-street.jpeg',
       author: '张同学', course: '齐鲁历史与文化', views: '2.1k', likes: 128,
+      avatar: 'assets/img/extras/student-avatar-3.jpeg',
       loc: '山东 · 青岛',
     },
     {
       title: '渔民号子：黄海的回声', cat: 'dialect', catName: '齐鲁乡音',
       img: 'assets/img/entries/entry-fishermen.jpeg',
       author: '陈同学', course: '通识课程', views: '632', likes: 39,
+      avatar: 'assets/img/extras/student-avatar-4.jpeg',
       loc: '山东 · 日照',
     },
     {
       title: '泰山奶奶的传说', cat: 'legend', catName: '信仰传说',
       img: 'assets/img/entries/entry-taishan-goddess.jpeg',
       author: '刘同学', course: '齐鲁历史与文化', views: '1.6k', likes: 97,
+      avatar: 'assets/img/extras/student-avatar-5.jpeg',
       loc: '山东 · 泰安',
     },
     {
       title: '我的故乡：沂蒙山村', cat: 'memory', catName: '故园记忆',
       img: 'assets/img/entries/entry-yimeng-village.jpeg',
       author: '赵同学', course: '社会实践', views: '924', likes: 61,
+      avatar: 'assets/img/extras/student-avatar-6.jpeg',
       loc: '山东 · 临沂',
     },
   ];
@@ -86,16 +92,19 @@
       title: '济南的花灯与庙会', cat: 'festival', catName: '岁时礼俗',
       img: 'assets/img/extras/lantern-lion.jpeg',
       author: '齐鲁民俗研究社', views: '1.2k', likes: 86,
+      avatar: 'assets/img/extras/student-avatar-1.jpeg',
     },
     {
       title: '临沂煎饼的家乡味', cat: 'food', catName: '老家味道',
       img: 'assets/img/entries/entry-linyi-satang.jpeg',
       author: '山村味道', views: '856', likes: 42,
+      avatar: 'assets/img/extras/student-avatar-2.jpeg',
     },
     {
       title: '青岛老街的百年记忆', cat: 'street', catName: '街头巷尾',
       img: 'assets/img/entries/entry-qingdao-street.jpeg',
       author: '海风与城', views: '2.1k', likes: 128,
+      avatar: 'assets/img/extras/student-avatar-3.jpeg',
     },
   ];
 
