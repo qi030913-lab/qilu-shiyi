@@ -174,7 +174,9 @@
   letter-spacing: 0.04em;
 }
 
-/* ============ Hero ============ */
+/* ============ Hero ============
+   自有底图已下沉为 body::before 全局固定水墨层，Hero 只留顶部纸罩压暗保证标题可读，
+   底部完全透明，与全局背景无缝衔接（不再有纯色收尾条）。 */
 .hero {
   position: relative;
   margin-top: calc(-1 * var(--header-height));
@@ -185,16 +187,13 @@
   justify-content: center;
   text-align: center;
   overflow: hidden;
-  background-image: url('../img/hero/hero-bg-tall.jpeg');
-  background-size: cover;
-  background-position: center 32%;
 }
 .hero::before {
   content: '';
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(245, 249, 252, 0.5) 0%, rgba(245, 249, 252, 0.12) 38%, rgba(238, 244, 248, 0.82) 88%, var(--primary-50) 100%);
+    linear-gradient(180deg, rgba(245, 249, 252, 0.45) 0%, rgba(245, 249, 252, 0.08) 42%, rgba(238, 244, 248, 0) 76%);
 }
 .hero__inner { position: relative; z-index: 2; padding: 46px 24px 58px; }
 .hero__title {

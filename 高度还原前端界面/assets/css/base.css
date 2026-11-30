@@ -32,6 +32,36 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* 全局水墨山水底：复用 hero 母版固定铺满视口（对照原型 3 地图区/卡片间隙透出的远山）。
+   固定定位伪元素比 background-attachment:fixed 兼容性好（iOS Safari 后者会退化成随页滚动）；
+   上层渐变纸罩上淡下浓——Hero 区保持山水可见，长内容区洗淡保证文字与卡片可读。 */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg,
+      rgba(244, 248, 251, 0.26) 0%,
+      rgba(241, 246, 250, 0.5) 42%,
+      rgba(238, 244, 248, 0.84) 100%),
+    url('../img/hero/hero-bg-tall.jpeg') center / cover no-repeat;
+}
+
+/* 竖屏 cover 居中只会裁到母版最淡的中央云雾带，移动档改取左侧崖松峰峦带
+   （对照手机版1 原型：标题左侧可见山崖古建，右侧留白托标题），并减轻顶部纸罩 */
+@media (max-width: 860px) {
+  body::before {
+    background:
+      linear-gradient(180deg,
+        rgba(244, 248, 251, 0.16) 0%,
+        rgba(241, 246, 250, 0.42) 42%,
+        rgba(238, 244, 248, 0.82) 100%),
+      url('../img/hero/hero-bg-tall.jpeg') 28% center / cover no-repeat;
+  }
+}
+
 h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd { margin: 0; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 a { color: inherit; text-decoration: none; }
