@@ -34,7 +34,10 @@ body {
 
 /* 全局水墨山水底：复用 hero 母版固定铺满视口（对照原型 3 地图区/卡片间隙透出的远山）。
    固定定位伪元素比 background-attachment:fixed 兼容性好（iOS Safari 后者会退化成随页滚动）；
-   上层渐变纸罩上淡下浓——Hero 区保持山水可见，长内容区洗淡保证文字与卡片可读。 */
+   上层渐变纸罩上淡下浓——Hero 区保持山水可见，长内容区洗淡保证文字与卡片可读。
+   定位：母版古建房子在源图左下（x≈2-19%、y≈55-75%），cover 居中必被裁掉；
+   改为 118vh 定高 + 负 top 偏移上移，让崖上房子收成视口左上角小景（约左 20% 宽，
+   对照原型 3 崖居被左缘裁切的构图），崖壁松枝沿左缘下垂，右侧留白托标题。 */
 body::before {
   content: '';
   position: fixed;
@@ -43,22 +46,22 @@ body::before {
   pointer-events: none;
   background:
     linear-gradient(180deg,
-      rgba(244, 248, 251, 0.26) 0%,
-      rgba(241, 246, 250, 0.5) 42%,
+      rgba(244, 248, 251, 0.3) 0%,
+      rgba(241, 246, 250, 0.52) 42%,
       rgba(238, 244, 248, 0.84) 100%),
-    url('../img/hero/hero-bg-tall.jpeg') center / cover no-repeat;
+    url('../img/hero/hero-bg-tall.jpeg') left top -56vh / auto 118vh no-repeat;
 }
 
-/* 竖屏 cover 居中只会裁到母版最淡的中央云雾带，移动档改取左侧崖松峰峦带
-   （对照手机版1 原型：标题左侧可见山崖古建，右侧留白托标题），并减轻顶部纸罩 */
+/* 竖屏视口更窄，缩放与上移量按 vh 重定：房子压在页眉下方左上角，
+   纸罩加厚到 0.28，避免崖壁纹理压暗标题与副标题（对照手机版1 原型） */
 @media (max-width: 860px) {
   body::before {
     background:
       linear-gradient(180deg,
-        rgba(244, 248, 251, 0.16) 0%,
-        rgba(241, 246, 250, 0.42) 42%,
+        rgba(244, 248, 251, 0.34) 0%,
+        rgba(241, 246, 250, 0.5) 42%,
         rgba(238, 244, 248, 0.82) 100%),
-      url('../img/hero/hero-bg-tall.jpeg') 28% center / cover no-repeat;
+      url('../img/hero/hero-bg-tall.jpeg') left top -46vh / auto 102vh no-repeat;
   }
 }
 
