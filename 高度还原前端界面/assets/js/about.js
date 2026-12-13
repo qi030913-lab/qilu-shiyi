@@ -18,12 +18,10 @@
     window.qlEnhanceIcons();
   });
 
-  /* 平台介绍 */
+  /* 平台介绍（笔触文案已在 about.html 静态输出，这里只填数据驱动的标签与正文） */
   function renderIntro() {
     document.getElementById('introTags').textContent = D.ABOUT_INTRO.tags.join(' · ');
     document.getElementById('introText').textContent = D.ABOUT_INTRO.para;
-    document.getElementById('introBrush').innerHTML =
-      `<p class="brush">${D.ABOUT_INTRO.brush.replace(' · ', '<br>')}</p>`;
   }
 
   /* 平台定位四圆 */
@@ -97,23 +95,27 @@
       </div>`).join('');
   }
 
-  /* 三年发展规划 */
+  /* 三年发展规划（data-num 供手机版7 原型的纯数字圆点；mtitle/mchecks 为移动版短文案） */
   function renderRoadmap() {
     const arrow = `<div class="road-arrow" aria-hidden="true">${icon('arrow-right')}</div>`;
     document.getElementById('roadmapFlow').innerHTML = D.ABOUT_ROADMAP.map((y, i) => `
       ${i > 0 ? arrow : ''}
       <div class="road-year">
         <div class="road-year__head">
-          <span class="road-glyph road-glyph--${y.tone}${y.glyph.length > 1 ? ' road-glyph--wide' : ''}">
+          <span class="road-glyph road-glyph--${y.tone}${y.glyph.length > 1 ? ' road-glyph--wide' : ''}" data-num="${i + 1}">
             <small>${y.no}</small><b>${y.glyph}</b>
           </span>
           <div>
-            <p class="road-year__title">${y.title}</p>
+            <p class="road-year__title road-year__title--d">${y.title}</p>
+            <p class="road-year__title road-year__title--m">${y.mtitle}</p>
             <p class="road-year__date">${y.date}</p>
           </div>
         </div>
-        <ul class="road-year__checks">
+        <ul class="road-year__checks road-year__checks--d">
           ${y.checks.map((c) => `<li>${c}</li>`).join('')}
+        </ul>
+        <ul class="road-year__checks road-year__checks--m">
+          ${y.mchecks.map((c) => `<li>${c}</li>`).join('')}
         </ul>
         <div class="road-year__stats">
           ${y.stats.map(([n, label]) => `

@@ -39,11 +39,11 @@ const display = (page, sel) => page.$eval(sel, (el) => getComputedStyle(el).disp
   assert(await page.locator('.value-item').count() === 4, '桌面：平台价值 4 宫格');
   const valueImgs = await page.$$eval('.value-item img', (els) => els.map((el) => el.getAttribute('src')));
   assert(valueImgs.join('|') === [
-    'assets/img/extras/taishan-stone.jpeg',
+    'assets/img/extras/landmark-red-pavilion.jpeg',
     'assets/img/extras/value-graduation.jpeg',
     'assets/img/entries/entry-yimeng-village.jpeg',
     'assets/img/extras/value-pottery.jpeg',
-  ].join('|'), '桌面：价值四图为摩崖/学士帽/石村/黑陶');
+  ].join('|'), '桌面：价值四图为金亭/学士帽/石村/黑陶');
   assert(await imgLoaded(page, '.value-item img'), '桌面：价值配图加载成功');
 
   // 5. 技术方案四层 5/3/4/4
@@ -62,13 +62,14 @@ const display = (page, sel) => page.$eval(sel, (el) => getComputedStyle(el).disp
   assert(glyphB.join('|') === '库|链|产出', '桌面：圆徽章大字 库/链/产出');
   const glyphSmall = await page.locator('.road-glyph small').allTextContents();
   assert(glyphSmall.join('|') === '第1年|第2年|第3年', '桌面：圆徽章小字 第1/2/3年');
-  assert(await page.locator('.road-year__checks li').count() === 12, '桌面：三年共 12 条勾选任务');
+  assert(await page.locator('.road-year__checks--d li').count() === 12, '桌面：桌面清单三年共 12 条勾选任务');
+  assert(await page.locator('.road-year__checks--m li').count() === 9, '桌面：移动短清单 DOM 共 9 条（仅移动版显示）');
   assert(await page.locator('.road-stat').count() === 9, '桌面：三年共 9 项指标');
   assert(await display(page, '.roadmap-aside') === 'block', '桌面：竖排装饰文案显示');
 
-  // 8. 副标题桌面/移动双文案
-  assert(await display(page, '.about-roadmap .title-desk') !== 'none', '桌面：规划桌面副标题显示');
-  assert(await display(page, '.about-roadmap .title-m') === 'none', '桌面：规划移动副标题隐藏');
+  // 8. 副标题桌面/移动双文案（sub-desk 堆叠 / panel__sub-m 侧置）
+  assert(await display(page, '.about-roadmap .sub-desk') !== 'none', '桌面：规划桌面副标题显示');
+  assert(await display(page, '.about-roadmap .panel__sub-m') === 'none', '桌面：规划移动副标题隐藏');
 
   // 9. 图标注入无遗漏
   assert(await page.locator('[data-icon]:not([data-icon-done])').count() === 0, '桌面：所有 data-icon 完成 SVG 注入');
@@ -90,22 +91,22 @@ const display = (page, sel) => page.$eval(sel, (el) => getComputedStyle(el).disp
   await page.waitForTimeout(800);
   const rowOf = async (sel) => Math.round((await (await page.$(sel)).boundingBox()).y);
 
-  // 全宽卡：介绍 / 定位 / 三理念 / 规划
-  for (const sel of ['.about-card--intro', '.about-card--position', '.about-card--mode', '.about-roadmap']) {
+  // 全宽卡：介绍 / 定位 / 三理念 / 共建 / 规划
+  for (const sel of ['.about-card--intro', '.about-card--position', '.about-card--mode', '.about-card--partner', '.about-roadmap']) {
     const w = await page.$eval(sel, (el) => Math.round(el.getBoundingClientRect().width));
     assert(w >= 340, `移动：${sel} 通栏（宽 ${w}px）`);
   }
 
-  // 手机版7 原型：价值/技术/共建均为通栏整行（半宽双列会导致技术格与合作卡文字竖排）
-  for (const sel of ['.about-card--value', '.about-card--tech', '.about-card--partner']) {
+  // 手机版7 原型：平台价值（左）与技术方案（右）同排半宽两栏
+  for (const sel of ['.about-card--value', '.about-card--tech']) {
     const w = await page.$eval(sel, (el) => Math.round(el.getBoundingClientRect().width));
-    assert(w >= 340, `移动：${sel} 通栏（宽 ${w}px）`);
+    assert(w < 250, `移动：${sel} 半宽（宽 ${w}px）`);
   }
   const valueY = await rowOf('.about-card--value');
   const techY = await rowOf('.about-card--tech');
   const partnerY = await rowOf('.about-card--partner');
-  assert(techY > valueY && partnerY > techY,
-    `移动：卡序 价值 → 技术 → 共建（y=${valueY}/${techY}/${partnerY}）`);
+  assert(Math.abs(valueY - techY) < 2, `移动：价值/技术同排（y=${valueY}/${techY}）`);
+  assert(partnerY > techY, `移动：共建排在价值/技术下一行（y=${partnerY} > ${techY}）`);
 
   // 技术方案：仅原型 6 格、3 列×2 行、云计算居首
   const keep = await page.locator('.tech-cell.js-tech-keep');
@@ -143,21 +144,24 @@ const display = (page, sel) => page.$eval(sel, (el) => getComputedStyle(el).disp
   const flowCols = await page.$eval('.roadmap-flow', (el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert(flowCols === 5, `移动：时间线横向三列（5 轨道，实际 ${flowCols}）`);
   assert(await display(page, '.road-year__stats') === 'none', '移动：规划指标块隐藏（原型移动版无）');
-  // 第 4 条由 CSS :nth-child(4) 隐藏，DOM 仍在，按计算样式数可见项
+  // 桌面清单 --d 整组隐藏（父 ul display:none 不改子 li 的 computed display，故直接对 --m 计数）
+  assert(await display(page, '.road-year__checks--d') === 'none', '移动：桌面长清单整组隐藏');
   const checksPerYear = await page.$$eval('.road-year', (els) =>
-    els.map((el) => [...el.querySelectorAll('.road-year__checks li')]
-      .filter((li) => getComputedStyle(li).display !== 'none').length));
-  assert(checksPerYear.join('/') === '3/3/3', '移动：每年仅 3 条 check（第 4 条隐藏，实际 ' + checksPerYear.join('/') + '）');
+    els.map((el) => el.querySelectorAll('.road-year__checks--m li').length));
+  assert(checksPerYear.join('/') === '3/3/3', '移动：移动短清单每年 3 条 check（实际 ' + checksPerYear.join('/') + '）');
   assert(await display(page, '.roadmap-aside') === 'none', '移动：竖排装饰文案隐藏');
 
-  // 双文案切换
-  assert(await display(page, '.about-roadmap .title-m') !== 'none', '移动：规划移动副标题“让齐鲁文化走向更远的未来”显示');
-  assert(await display(page, '.about-roadmap .title-desk') === 'none', '移动：规划桌面副标题隐藏');
+  // 双文案切换（sub-desk 堆叠 / panel__sub-m 侧置）
+  assert(await display(page, '.about-roadmap .panel__sub-m') !== 'none', '移动：规划移动副标题“让齐鲁文化走向更远的未来”显示');
+  assert(await display(page, '.about-roadmap .sub-desk') === 'none', '移动：规划桌面副标题隐藏');
 
-  // 三横幅与价值图在移动版仍渲染
-  const banners = await page.$$eval('.about-ink', (els) =>
-    els.map((el) => getComputedStyle(el, '::before').backgroundImage));
-  assert(banners.length === 3 && banners.every((b) => b.includes('about-banner')), '移动：三张横幅保留');
+  // 移动版仅介绍/三理念保留水墨横幅，共建校园横幅按手机版7 原型隐藏
+  const bannerStates = await page.$$eval('.about-ink', (els) =>
+    els.map((el) => ({ display: getComputedStyle(el).display, img: getComputedStyle(el, '::before').backgroundImage })));
+  const visibleBanners = bannerStates.filter((b) => b.display !== 'none');
+  assert(visibleBanners.length === 2 && visibleBanners.every((b) => b.img.includes('about-banner')),
+    '移动：介绍/三理念两张横幅保留（实际可见 ' + visibleBanners.length + '）');
+  assert(await display(page, '.about-ink--campus') === 'none', '移动：共建校园横幅隐藏');
   assert(await imgLoaded(page, '.value-item img'), '移动：价值配图加载成功');
 
   const sw = await page.evaluate(() => document.documentElement.scrollWidth);

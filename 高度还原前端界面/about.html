@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/about.css">
 </head>
-<body>
+<body class="page-about">
   <header data-site-header data-active="about"></header>
 
   <!-- 命名大 Hero（common.js 注入） -->
@@ -30,18 +30,23 @@
               <h2>平台介绍</h2>
               <p class="about-card__sub" id="introTags"></p>
             </div>
+            <span class="panel__chev" data-icon="chevron-right" aria-hidden="true"></span>
           </div>
           <p class="about-intro__text" id="introText"></p>
-          <div class="about-ink" id="introBrush"></div>
+          <div class="about-ink" id="introBrush">
+            <p class="brush">拾遗见山河<br>数字续文脉</p>
+          </div>
         </section>
 
         <section class="panel about-card about-card--position">
-          <div class="panel__head">
+          <div class="panel__head panel__head--side">
             <span class="panel__icon panel__icon--target" data-icon="target"></span>
             <div>
               <h2>平台定位</h2>
-              <p class="about-card__sub">山东乡土文化的数字化传承与创新平台</p>
+              <p class="about-card__sub sub-desk">山东乡土文化的数字化传承与创新平台</p>
             </div>
+            <p class="panel__sub-m">山东乡土文化的数字化传承与创新平台</p>
+            <span class="panel__chev" data-icon="chevron-right" aria-hidden="true"></span>
           </div>
           <div class="position-grid" id="positionGrid"></div>
           <div class="about-banner">
@@ -51,16 +56,19 @@
         </section>
 
         <section class="panel about-card about-card--mode">
-          <div class="panel__head">
+          <div class="panel__head panel__head--side">
             <span class="panel__icon panel__icon--jade" data-icon="share"></span>
             <div>
               <h2>人工智能 + 在地化 + 共建式</h2>
-              <p class="about-card__sub">以新技术激活在地文化 · 以共建模式汇聚社会力量</p>
+              <p class="about-card__sub sub-desk">以新技术激活在地文化 · 以共建模式汇聚社会力量</p>
             </div>
+            <p class="panel__sub-m">以新技术激活在地文化 · 以共建模式汇聚社会力量</p>
+            <span class="panel__chev" data-icon="chevron-right" aria-hidden="true"></span>
           </div>
           <div class="mode-circles" id="modeCircles"></div>
-          <p class="mode-foot">技术服务文化 · 青年连接乡土 · 众人共建未来</p>
-          <div class="about-ink about-ink--mode" aria-hidden="true"></div>
+          <div class="about-ink about-ink--mode" aria-hidden="true">
+            <p class="mode-foot">技术服务文化 · 青年连接乡土 · 众人共建未来</p>
+          </div>
         </section>
       </div>
 
@@ -73,6 +81,7 @@
               <h2>平台价值</h2>
               <p class="about-card__sub">让文化被看见，让乡土更有力量</p>
             </div>
+            <span class="panel__chev" data-icon="chevron-right" aria-hidden="true"></span>
           </div>
           <div class="value-grid" id="valueGrid"></div>
           <p class="value-quote">“让传统在当代生活中生长，让乡土文化成为未来的生态。”</p>
@@ -85,18 +94,21 @@
               <h2>技术方案</h2>
               <p class="about-card__sub">构建安全、开放、智能、可持续的技术体系</p>
             </div>
+            <span class="panel__chev" data-icon="chevron-right" aria-hidden="true"></span>
           </div>
           <div class="tech-layers" id="techLayers"></div>
           <p class="tech-foot">用数字技术，筑牢文化传承的底座</p>
         </section>
 
         <section class="panel about-card about-card--partner">
-          <div class="panel__head">
+          <div class="panel__head panel__head--side">
             <span class="panel__icon panel__icon--ochre" data-icon="handshake"></span>
             <div>
               <h2>共建模式</h2>
-              <p class="about-card__sub">校地协同 · 产教融合 · 共建共享</p>
+              <p class="about-card__sub sub-desk">校地协同 · 产教融合 · 共建共享</p>
             </div>
+            <p class="panel__sub-m">校地协同 · 产教融合 · 共建共享</p>
+            <span class="panel__chev" data-icon="chevron-right" aria-hidden="true"></span>
           </div>
           <div class="partner-box" id="partnerBox"></div>
           <div class="about-ink about-ink--campus">
@@ -107,12 +119,14 @@
 
       <!-- 三年发展规划 -->
       <section class="panel about-roadmap">
-        <div class="panel__head about-roadmap__head">
+        <div class="panel__head about-roadmap__head panel__head--side">
           <span class="panel__icon" data-icon="chart"></span>
           <div>
             <h2>三年发展规划</h2>
-            <p class="about-card__sub"><span class="title-desk">分阶段 · 可落地 · 能持续 · 见成效</span><span class="title-m">让齐鲁文化走向更远的未来</span></p>
+            <p class="about-card__sub sub-desk">分阶段 · 可落地 · 能持续 · 见成效</p>
           </div>
+          <p class="panel__sub-m">让齐鲁文化走向更远的未来</p>
+          <span class="panel__chev" data-icon="chevron-right" aria-hidden="true"></span>
         </div>
         <div class="roadmap-flow" id="roadmapFlow"></div>
         <p class="roadmap-aside brush" aria-hidden="true">三年深耕<br>让齐鲁文化走向更远的未来</p>
@@ -121,7 +135,8 @@
   </main>
 
   <footer data-site-footer></footer>
-  <nav data-site-tabbar></nav>
+  <!-- 手机版7 原型 TabBar 高亮“我的” -->
+  <nav data-site-tabbar data-active="me"></nav>
 
   <script src="assets/js/data.js"></script>
   <script src="assets/js/common.js"></script>

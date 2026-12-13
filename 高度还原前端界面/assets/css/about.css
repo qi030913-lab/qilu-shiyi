@@ -2,8 +2,12 @@
  * about.css — 关于我们页（对照原型 齐鲁拾遗5.jpg / 手机版7.jpg）
  * ================================================================ */
 
-/* ---------- 桌面/移动副标题切换（手机版7 原型移动标题文案不同） ---------- */
-.title-m { display: none; }
+/* 手机版7 原型专属元素：桌面原型（齐鲁拾遗5.jpg）无 chevron、无侧置副标题、无移动短文案。
+   双类名提特异性到 (0,2,0)，否则 .road-year__checks 的 display:flex 会同特异性靠源码顺序反超 */
+.panel__chev { display: none; }
+.panel__sub-m { display: none; }
+.road-year__title.road-year__title--m,
+.road-year__checks.road-year__checks--m { display: none; }
 
 /* ---------- 三列网格 ---------- */
 .about-wrap { margin-top: 22px; display: flex; flex-direction: column; gap: 18px; }
@@ -55,8 +59,9 @@
   line-height: 1.7;
   text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
 }
-/* 三理念卡底部纯山水横幅 */
-.about-ink--mode { padding-top: 12px; }
+/* 三理念卡底部纯山水横幅：桌面端 column-reverse 让 mode-foot 视觉排在横幅上方（原型5），
+   移动端媒体查询改回 block + 绝对叠放（手机版7） */
+.about-ink--mode { display: flex; flex-direction: column-reverse; padding-top: 12px; }
 .about-ink--mode::before {
   height: 96px;
   background-image: url('../img/extras/about-banner-2.jpeg');
@@ -148,6 +153,7 @@
 .mode-circle--ochre .mode-circle__icon { background: linear-gradient(145deg, var(--ochre-300), var(--ochre-700)); }
 .mode-circle b { margin-top: 6px; font-size: 15px; color: var(--ink-900); white-space: nowrap; }
 .mode-circle small { font-size: 11px; line-height: 1.6; color: var(--ink-600); margin-top: 3px; }
+/* 桌面端 mode-foot 在山水横幅上方独立成行居中（桌面原型5）；移动端媒体查询里改为叠在横幅右上 */
 .mode-foot {
   margin-top: 14px;
   text-align: center;
@@ -419,72 +425,156 @@
   main { overflow-x: clip; }
   /* 移动原型无页脚，与其余六页一致（TabBar 承载底部导航） */
   .site-footer { display: none; }
-  .title-desk { display: none; }
-  .title-m { display: inline; }
 
-  /* 手机版7 原型：两列网格，grid 容器去盒让六张卡直接参与排布 */
+  /* ---- 手机版7 原型：关于页无搜索框，Hero 右上恢复竖排诗句 ---- */
+  .page-about .search-box { display: none; }
+  .page-about .header-scan { display: none; }
+  .page-about .header-inner { flex-wrap: nowrap; padding-bottom: 10px; }
+  /* 标题降到 38px 收窄字块，给右上角诗句让出横向空间（原型标题约 35px 量级） */
+  .page-about .hero__title { font-size: 38px; gap: 8px; }
+  .page-about .hero__poem {
+    display: block;
+    top: 4px;
+    right: 10px;
+    font-size: 10.5px;
+    line-height: 1.65;
+    letter-spacing: 0.06em;
+  }
+
+  /* ---- 外壳：两列网格，grid 容器去盒让卡片直接参与排布，页边距 12px ---- */
   .about-wrap {
-    margin-top: 16px;
-    gap: 12px;
+    width: calc(100% - 24px);
+    margin-top: 14px;
+    gap: 10px;
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
   .about-grid { display: contents; }
-  .about-card { width: auto; padding: 14px 12px; }
+  .about-card { width: auto; padding: 13px 11px; }
   /* 去盒后 .panel+.panel 的 18px 兄弟 margin 仍生效，会破坏 grid 对齐；间距统一交给 gap */
   .about-wrap .panel + .panel { margin-top: 0; }
-  /* 选择器带 .about-wrap 提特异性，压过上方 1180 段 .about-grid--3 .about-card:first-child 的 auto */
-  .about-wrap .about-card--position,
-  .about-wrap .about-card--mode,
+  /* 带 .about-grid--3 前缀提特异性到 (0,4,0)，压过 1180 段 :first-child 的 auto（同文件头部注释之坑） */
+  .about-wrap .about-grid--3 .about-card--intro,
+  .about-wrap .about-grid--3 .about-card--position,
+  .about-wrap .about-grid--3 .about-card--mode,
+  .about-wrap .about-grid--3 .about-card--partner { grid-column: 1 / -1; }
   .about-wrap .about-roadmap { grid-column: 1 / -1; }
-  /* intro 是首个 grid 的 :first-child，1180 段 auto 规则特异性 (0,3,0)，这里需同级且源码在后 */
-  .about-wrap .about-grid--3 .about-card--intro { grid-column: 1 / -1; }
-  /* 手机版7 原型：价值/技术/共建均为通栏整行，各自独立成条避免选择器列表解析问题 */
-  /* value 是第二个 .about-grid--3 的 :first-child，1180 段 auto 规则特异性 (0,3,0)，
-     这里必须带 .about-grid--3 提到 (0,4,0) 才能压过（tech/partner 同前缀保持一致） */
-  .about-wrap .about-grid--3 .about-card--value { grid-column: 1 / -1; grid-row: auto; }
-  .about-wrap .about-grid--3 .about-card--tech { grid-column: 1 / -1; grid-row: auto; }
-  .about-wrap .about-grid--3 .about-card--partner { grid-column: 1 / -1; grid-row: auto; }
-  .about-roadmap { padding: 16px 12px; }
+  /* 手机版7 原型：平台价值（左）与技术方案（右）同排半宽两栏 */
+  .about-wrap .about-grid--3 .about-card--value { grid-column: 1; grid-row: auto; }
+  .about-wrap .about-grid--3 .about-card--tech { grid-column: 2; grid-row: auto; }
+  .about-roadmap { padding: 14px 11px; }
 
-  /* 平台介绍 */
-  .about-ink::before { height: 96px; }
-  .about-ink p { top: 22px; right: 14px; font-size: 16px; line-height: 1.6; }
-  .about-ink--mode::before,
-  .about-ink--campus::before { height: 72px; }
-  .about-ink--campus p { font-size: 14px; margin-bottom: 8px; }
+  /* ---- 卡头：去渐变方块改线性蓝图标，右侧 chevron ---- */
+  .about-wrap .panel__icon {
+    width: 28px;
+    height: 28px;
+    background: none;
+    color: var(--primary-700);
+  }
+  .about-wrap .panel__icon svg { width: 25px; height: 25px; }
+  .panel__head { gap: 7px; margin-bottom: 10px; }
+  .panel__head h2 { font-size: 16px; line-height: 1.3; }
+  .about-card__sub { margin-top: 2px; font-size: 11px; }
+  .panel__chev {
+    display: inline-grid;
+    place-items: center;
+    margin-left: auto;
+    align-self: center;
+    color: var(--primary-500);
+  }
+  .panel__chev svg { width: 18px; height: 18px; }
+  /* 侧置副标题：桌面堆叠副标题隐藏，移动版右贴 chevron（定位/三理念/共建/规划） */
+  .panel__head--side .sub-desk { display: none; }
+  .panel__sub-m {
+    display: block;
+    margin-left: auto;
+    max-width: 46%;
+    font-size: 10.5px;
+    line-height: 1.45;
+    color: var(--ink-500);
+    text-align: right;
+  }
+  .panel__head--side .panel__chev { margin-left: 5px; }
+  /* 定位/共建/规划副标题单行容得下，禁止换行（对照原型右侧一整行小字） */
+  .about-card--position .panel__sub-m,
+  .about-card--partner .panel__sub-m,
+  .about-roadmap .panel__sub-m { max-width: none; white-space: nowrap; font-size: 9.5px; }
+  /* 三理念标题与副标题都长：标题不换行，副标题限宽两行 */
+  .about-card--mode .panel__head h2 { font-size: 13px; white-space: nowrap; }
+  .about-card--mode .panel__sub-m { max-width: 132px; font-size: 9px; line-height: 1.4; }
 
-  /* 定位四圆保留一行（手机版7 原型），压缩图标字号给两行说明让宽，杜绝逐字竖排 */
-  .position-grid { gap: 4px; }
+  /* ---- 平台介绍：无标签行，横幅淡化为远山水墨，笔触右叠 ---- */
+  #introTags { display: none; }
+  .about-intro__text { margin-top: 4px; font-size: 12.5px; line-height: 1.95; }
+  .about-ink { margin-top: 10px; padding-top: 0; }
+  .about-ink::before { height: 82px; opacity: 0.32; }
+  .about-ink p {
+    top: 16px;
+    right: 12px;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* ---- 平台定位：四圆一行，隐藏桌面“根植齐鲁”横幅 ---- */
+  .about-banner { display: none; }
+  .position-grid { gap: 4px; margin-top: 12px; }
   .position-item__icon { width: 44px; height: 44px; }
   .position-item__icon svg { width: 20px; height: 20px; }
   .position-item b { font-size: 11.5px; }
   .position-item small { font-size: 9.5px; line-height: 1.45; }
 
-  /* 三理念圆缩小、减少重叠 */
+  /* ---- 三理念水彩圆：缩小减重叠，笔触叠在山水横幅右上 ---- */
+  .mode-circles { margin-top: 6px; }
   .mode-circle + .mode-circle { margin-left: -8%; }
-  .mode-circle__icon { width: 32px; height: 32px; }
-  .mode-circle b { font-size: 13px; }
-  .mode-circle small { font-size: 10px; }
+  .mode-circle__icon { width: 30px; height: 30px; }
+  .mode-circle b { font-size: 12.5px; }
+  .mode-circle small { font-size: 9.5px; }
+  .about-ink--mode { display: block; position: relative; margin-top: 12px; padding-top: 0; }
+  .about-ink--mode::before { height: 86px; }
+  .about-ink--mode .mode-foot {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    margin: 0;
+    text-align: right;
+    font-size: 12px;
+    line-height: 1.65;
+    letter-spacing: 0.05em;
+    text-shadow: 0 1px 8px rgba(255, 255, 255, 0.88);
+  }
 
-  /* 平台价值：通栏 2×2，图左文右横排（照手机版7 原型），引语沉底 */
-  .value-grid { gap: 14px 12px; margin-top: 16px; }
-  .value-item { flex-direction: row; align-items: center; text-align: left; gap: 10px; }
-  .value-item img { width: 56px; height: 56px; }
-  .value-item b { font-size: 12.5px; }
-  .value-item small { font-size: 10.5px; line-height: 1.45; }
-  .value-quote { font-size: 14px; padding-top: 14px; }
+  /* ---- 平台价值（左半栏）：4 项单列图左文右，引语沉底淡山水底 ---- */
+  .about-card--value { padding: 12px 9px; }
+  .about-card--value .panel__head h2 { font-size: 14.5px; }
+  .value-grid { grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+  .value-item { gap: 8px; align-items: center; }
+  .value-item img { width: 46px; height: 46px; }
+  .value-item b { font-size: 11.5px; }
+  .value-item small { font-size: 9.5px; line-height: 1.4; }
+  .value-quote {
+    margin-top: 10px;
+    padding: 9px 8px;
+    border-radius: var(--radius-base);
+    background:
+      radial-gradient(180px 56px at 85% 0%, rgba(125, 170, 200, 0.2), transparent 75%),
+      var(--primary-50);
+    font-size: 11px;
+    line-height: 1.7;
+  }
 
-  /* 技术方案：四层去盒，仅保留原型 6 格，3 列×2 行，顺序照手机版7 原型 */
-  .tech-layers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  /* ---- 技术方案（右半栏）：四层去盒，仅留原型 6 格，3 列×2 行 ---- */
+  .about-card--tech { padding: 12px 9px; }
+  .about-card--tech .panel__head h2 { font-size: 14.5px; }
+  .tech-layers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
   .tech-layer,
   .tech-layer__cells { display: contents; }
   .tech-layer__label { display: none; }
   .tech-cell { display: none; }
   .tech-cell.js-tech-keep {
     display: flex;
-    padding: 10px 3px;
-    gap: 4px;
+    padding: 8px 2px;
+    gap: 3px;
+    border-radius: 8px;
   }
   .js-tech-keep--1 { order: 1; }
   .js-tech-keep--2 { order: 2; }
@@ -492,42 +582,65 @@
   .js-tech-keep--4 { order: 4; }
   .js-tech-keep--5 { order: 5; }
   .js-tech-keep--6 { order: 6; }
-  .tech-cell svg { width: 18px; height: 18px; }
-  .tech-cell b { font-size: 11px; }
-  .tech-cell small { font-size: 9.5px; }
-  .tech-foot { font-size: 13px; }
+  .tech-cell svg { width: 17px; height: 17px; }
+  .tech-cell b { font-size: 10px; }
+  .tech-cell small { font-size: 8.5px; }
+  /* 原型移动版技术卡无底部金句 */
+  .tech-foot { display: none; }
 
-  /* 共建双方横排 + 叉号（手机版7 原型为左右两卡），通栏后每卡够宽不竖排 */
-  .partner-box { grid-template-columns: 1fr 22px 1fr; gap: 6px; }
-  .partner-cross { padding: 0; font-size: 18px; }
-  .partner-card { padding: 12px 9px; }
-  .partner-emblem { width: 36px; height: 36px; font-size: 15px; }
+  /* ---- 共建模式：去清单去校园横幅，双学院 logo 横排 + 叉号 ---- */
+  .partner-box { grid-template-columns: 1fr 20px 1fr; gap: 4px; margin-top: 8px; }
+  .partner-cross { padding: 0; font-size: 16px; }
+  .partner-card { padding: 8px 4px; background: none; border: 0; }
+  .partner-emblem { width: 40px; height: 40px; font-size: 16px; }
   .partner-card__head { gap: 7px; }
-  .partner-card__name b { font-size: 12px; }
-  .partner-card__name small { font-size: 10px; }
-  .partner-card ul { gap: 5px; margin-top: 8px; }
-  .partner-card li { font-size: 10.5px; line-height: 1.45; padding-left: 11px; }
-  .partner-card li::before { top: 6px; }
+  .partner-card__name b { font-size: 10.5px; white-space: nowrap; }
+  .partner-card__name small { font-size: 9px; white-space: nowrap; }
+  .partner-card ul { display: none; }
+  .about-ink--campus { display: none; }
 
-  /* 三年规划：原型移动版横向三列时间线，仅 3 条 check、无统计块 */
+  /* ---- 三年规划：纯数字圆点、移动短标题、各 3 条 check、无统计块 ---- */
   .roadmap-flow {
-    grid-template-columns: 1fr 16px 1fr 16px 1fr;
+    grid-template-columns: 1fr 14px 1fr 14px 1fr;
     margin-right: 0;
     gap: 0;
   }
-  .road-arrow { transform: none; padding-top: 26px; }
-  .road-arrow svg { width: 18px; height: 18px; }
+  .road-arrow { transform: none; padding-top: 13px; }
+  .road-arrow svg { width: 15px; height: 15px; }
   .road-year__head { flex-direction: column; gap: 7px; text-align: center; }
-  .road-glyph { width: 50px; height: 50px; }
-  .road-glyph b { font-size: 19px; }
-  .road-glyph--wide b { font-size: 14px; }
-  .road-glyph small { font-size: 9px; }
-  .road-year__title { font-size: 11.5px; line-height: 1.35; }
-  .road-year__date { font-size: 10px; }
-  .road-year__checks { gap: 5px; margin-top: 9px; }
-  .road-year__checks li { font-size: 10px; line-height: 1.45; padding-left: 14px; }
-  .road-year__checks li::before { width: 11px; height: 11px; top: 3px; background-size: 7px; }
-  .road-year__checks li:nth-child(4) { display: none; }
+  .road-glyph { width: 42px; height: 42px; }
+  .road-glyph small,
+  .road-glyph b { display: none; }
+  .road-glyph::before {
+    content: attr(data-num);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .road-year__title.road-year__title--d { display: none; }
+  .road-year__title.road-year__title--m {
+    display: block;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.4;
+  }
+  .road-glyph--primary ~ div .road-year__title--m,
+  .road-glyph--primary ~ div .road-year__date { color: var(--primary-700); }
+  .road-glyph--jade ~ div .road-year__title--m,
+  .road-glyph--jade ~ div .road-year__date { color: var(--jade-700); }
+  .road-glyph--ochre ~ div .road-year__title--m,
+  .road-glyph--ochre ~ div .road-year__date { color: var(--ochre-700); }
+  .road-year__date { font-size: 9.5px; margin-top: 2px; font-weight: 700; }
+  .road-year__checks.road-year__checks--d { display: none; }
+  .road-year__checks.road-year__checks--m {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 9px;
+  }
+  .road-year__checks li { font-size: 9.5px; line-height: 1.45; padding-left: 13px; }
+  .road-year__checks li::before { width: 10px; height: 10px; top: 3px; background-size: 6px; }
   .road-year__stats { display: none; }
   .roadmap-aside { display: none; }
 }
