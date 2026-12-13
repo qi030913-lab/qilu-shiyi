@@ -2,6 +2,6 @@
   "private": true,
   "scripts": {
     "build:dist": "node _tools/build-dist.mjs",
-    "deploy": "node _tools/build-dist.mjs && wrangler pages deploy dist --project-name qilu-shiyi"
+    "deploy": "node _tools/build-dist.mjs && wrangler pages deploy dist --project-name qlsy --branch main"
   }
 }
