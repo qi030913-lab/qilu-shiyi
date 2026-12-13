@@ -14,10 +14,11 @@ const imgLoaded = (page, sel) => page.$eval(sel, (el) => el.complete && el.natur
   await page.goto('http://127.0.0.1:4610/works.html', { waitUntil: 'networkidle' });
   await page.waitForTimeout(900);
 
-  // Hero：命名山水 Hero，旧白色页头已移除
-  assert(await page.locator('.hero--titled').count() === 1, '移动：毛笔“学生成果”命名 Hero 渲染');
-  assert((await page.textContent('.hero__title')).includes('学生成果'), '移动：Hero 标题为学生成果');
-  assert(await page.locator('.page-head').count() === 0, '移动：旧白色页头已移除');
+  // Hero：移动显示毛笔“学生成果”命名 Hero，品牌 Hero 与桌面页头隐藏
+  assert(await page.$eval('.hero--titled', (el) => getComputedStyle(el).display !== 'none'), '移动：毛笔“学生成果”命名 Hero 可见');
+  assert(await page.$eval('.hero--brand', (el) => getComputedStyle(el).display === 'none'), '移动：品牌 Hero 隐藏');
+  assert(await page.$eval('.works-head', (el) => getComputedStyle(el).display === 'none'), '移动：桌面页头隐藏');
+  assert((await page.textContent('.hero--titled .hero__title')).includes('学生成果'), '移动：Hero 标题为学生成果');
 
   // 六指标横卡 3×2
   assert(await page.locator('.stat-card').count() === 6, '移动：6 张指标卡');
@@ -91,7 +92,7 @@ const imgLoaded = (page, sel) => page.$eval(sel, (el) => el.complete && el.natur
   await ctx.close();
 }
 
-/* ---------- 桌面 1536（无桌面原型，沿用全站语言 + 真实缺陷修复） ---------- */
+/* ---------- 桌面 1536（严格对照桌面原型1：品牌 Hero + 页头发布入口） ---------- */
 {
   const ctx = await browser.newContext({ viewport: { width: 1536, height: 1024 } });
   const page = await ctx.newPage();
@@ -101,7 +102,12 @@ const imgLoaded = (page, sel) => page.$eval(sel, (el) => el.complete && el.natur
   await page.goto('http://127.0.0.1:4610/works.html', { waitUntil: 'networkidle' });
   await page.waitForTimeout(900);
 
-  assert(await page.locator('.hero--titled').count() === 1, '桌面：命名 Hero 渲染');
+  // 桌面：品牌 Hero 可见、命名 Hero 隐藏；白色页头承载面包屑/标题/发布钮
+  assert(await page.$eval('.hero--brand', (el) => getComputedStyle(el).display !== 'none'), '桌面：品牌 Hero 可见');
+  assert(await page.$eval('.hero--titled', (el) => getComputedStyle(el).display === 'none'), '桌面：命名 Hero 隐藏');
+  assert(await page.$eval('.works-head', (el) => getComputedStyle(el).display === 'block'), '桌面：works 页头可见');
+  assert(await page.locator('.works-head .breadcrumb').count() === 1, '桌面：页头面包屑渲染');
+  assert(await page.locator('.works-head__btn').count() === 1, '桌面：页头我要发布作品按钮存在');
   assert(await page.$eval('#workTabs', (el) => getComputedStyle(el).display !== 'none'), '桌面：作品分段 Tab 可见');
   assert(await page.locator('#workTabs button').count() === 5, '桌面：5 个作品类型 Tab');
   assert(await page.$eval('#workTabs button.is-active', (el) => el.dataset.key) === 'all', '桌面：默认选中“全部”');
@@ -120,8 +126,8 @@ const imgLoaded = (page, sel) => page.$eval(sel, (el) => el.complete && el.natur
   await page.waitForTimeout(300);
   assert(await page.locator('.work-card').count() === 6, '桌面：切回全部恢复 6 件');
 
-  // 发布横幅桌面同结构显示
-  assert(await page.$eval('.publish-banner', (el) => getComputedStyle(el).display === 'flex'), '桌面：发布横幅同结构显示');
+  // 桌面原型无机器人横幅，发布入口在页头；横幅仅移动显示
+  assert(await page.$eval('.publish-banner', (el) => getComputedStyle(el).display === 'none'), '桌面：机器人发布横幅隐藏');
 
   // ECharts 三图
   const canvases = await page.locator('.works-map canvas, .course-chart canvas, .growth-chart canvas').count();

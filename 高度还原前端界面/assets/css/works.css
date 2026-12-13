@@ -1,7 +1,74 @@
 /* ================================================================
- * works.css — 学生成果页（桌面沿用全站语言；移动严格对照手机版6.jpg）
+ * works.css — 学生成果页（桌面严格对照原型1.jpg；移动严格对照手机版6.jpg）
  * ================================================================ */
 .works-wrap { padding-top: 22px; padding-bottom: 28px; }
+
+/* ---------- Hero 双版本：桌面品牌 Hero / 移动命名 Hero ---------- */
+.hero-mobile { display: none; }
+
+/* ---------- 桌面页头（对照原型1：面包屑 + 校门图标大标题 + 副标描述 + 引言 + 发布钮） ---------- */
+.works-head { display: block; }
+.works-head .breadcrumb { margin-bottom: 12px; }
+.works-head__row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.works-head__title {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-family: var(--font-sans);
+  font-size: 38px;
+  font-weight: 900;
+  color: var(--ink-900);
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.works-head__icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(145deg, var(--primary-400), var(--primary-700));
+  box-shadow: 0 8px 20px rgba(31, 85, 122, 0.28);
+}
+.works-head__icon svg { width: 28px; height: 28px; }
+.works-head__text { flex: 1 1 auto; min-width: 0; }
+.works-head__slogan { font-size: 19px; font-weight: 800; color: var(--ink-800); letter-spacing: 0.04em; white-space: nowrap; }
+.works-head__desc { margin-top: 7px; font-size: 12.8px; line-height: 1.75; color: var(--ink-500); white-space: nowrap; }
+.works-head__side { flex: none; }
+.works-head__quote {
+  font-family: var(--font-brush);
+  font-size: 21px;
+  color: var(--primary-700);
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.works-head__quote small {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-500);
+  letter-spacing: 0;
+  text-align: right;
+}
+.works-head__btn {
+  flex: none;
+  height: 50px;
+  padding: 0 24px;
+  border-radius: var(--radius-base);
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.works-head__btn svg { width: 18px; height: 18px; }
 
 /* ---------- 六指标 ---------- */
 .works-stats {
@@ -18,28 +85,28 @@
   border: var(--border-light);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xs);
-  padding: 16px 14px;
+  padding: 13px 16px;
   min-width: 0;
 }
 .stat-card__ico {
   flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: var(--radius-base);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   color: var(--primary-600);
   background: var(--primary-50);
 }
-.stat-card__ico svg { width: 23px; height: 23px; }
+.stat-card__ico svg { width: 24px; height: 24px; }
 .stat-card__txt { min-width: 0; }
-.stat-card__num { font-size: 24px; font-weight: 800; color: var(--primary-700); line-height: 1.2; white-space: nowrap; }
+.stat-card__num { font-size: 25px; font-weight: 800; color: var(--primary-700); line-height: 1.2; white-space: nowrap; }
 .stat-card__label { margin-top: 2px; font-size: 14px; font-weight: 700; color: var(--ink-800); white-space: nowrap; }
 .stat-card__sub { margin-top: 2px; font-size: 11.5px; color: var(--ink-400); white-space: nowrap; }
 
-/* ---------- 发布横幅（桌面/移动同结构） ---------- */
+/* ---------- 发布横幅（仅移动显示；桌面原型无此横幅，发布入口在页头） ---------- */
 .publish-banner {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 14px;
   background: linear-gradient(120deg, var(--primary-50), rgba(255, 254, 251, 0.95));
@@ -63,20 +130,39 @@
 .publish-banner__btn { flex: none; height: 44px; padding: 0 22px; font-size: 14px; white-space: nowrap; }
 .publish-banner__btn svg { width: 16px; height: 16px; }
 
-/* ---------- 三栏主网格 ---------- */
+/* ---------- 三栏主网格（对照原型1：左作品展约 47%，中/右栏各约 26%） ---------- */
 .works-grid {
   display: grid;
-  grid-template-columns: 1.52fr 1fr 1fr;
-  gap: 18px;
+  grid-template-columns: 1.85fr 1fr 1.05fr;
+  gap: 16px;
   align-items: start;
 }
-.works-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.works-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .works-grid .panel { min-width: 0; margin: 0; }
+.works-grid .panel__head .panel__icon { border-radius: 50%; }
+.works-grid .panel__head h2 { font-size: 19px; }
 .panel__sub { margin: -6px 0 14px; font-size: 12.5px; line-height: 1.7; color: var(--ink-500); }
 
 /* ---------- 优秀作品展 ---------- */
-.works-tabs { margin-bottom: 16px; }
-.works-tabs button { padding: 9px 16px; font-size: 14px; }
+/* 原型1：实心按钮式分段（全部深蓝实心，其余白底描边），覆盖 seg-tabs 下划线默认样式 */
+.works-tabs { display: flex; flex-wrap: wrap; gap: 12px; border-bottom: none; margin-bottom: 16px; }
+.works-tabs button {
+  position: static;
+  padding: 9px 22px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink-600);
+  background: #fff;
+  border: 1px solid rgba(28, 43, 51, 0.14);
+  border-radius: var(--radius-base);
+}
+.works-tabs button::after { display: none; }
+.works-tabs button.is-active {
+  color: #fff;
+  background: linear-gradient(140deg, var(--primary-500), var(--primary-700));
+  border-color: transparent;
+  box-shadow: 0 6px 14px rgba(31, 85, 122, 0.25);
+}
 .work-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .work-card {
   background: var(--paper-50);
@@ -87,14 +173,14 @@
   cursor: pointer;
 }
 .work-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-base); }
-.work-card__cover { position: relative; aspect-ratio: 4 / 3; }
+.work-card__cover { position: relative; aspect-ratio: 1.75 / 1; }
 .work-card__cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .work-badge {
   position: absolute;
   right: 8px;
   top: 8px;
   padding: 4px 11px;
-  border-radius: var(--radius-pill);
+  border-radius: 8px;
   font-size: 11.5px;
   font-weight: 700;
   color: #fff;
@@ -110,7 +196,7 @@
 .work-card__title {
   font-size: 14.5px;
   font-weight: 800;
-  color: var(--ink-900);
+  color: var(--primary-800);
   line-height: 1.45;
   min-height: 2.9em;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -149,13 +235,32 @@
 .work-empty { padding: 34px 0; text-align: center; font-size: 13.5px; color: var(--ink-400); }
 
 /* ---------- 覆盖地图 ---------- */
-.works-map { width: 100%; height: 286px; }
+.works-map-wrap { position: relative; }
+.works-map { width: 100%; height: 350px; }
+.works-map__poem {
+  position: absolute;
+  right: 6px;
+  bottom: 26px;
+  z-index: 2;
+  pointer-events: none;
+  font-family: var(--font-brush);
+  font-size: 19px;
+  line-height: 1.55;
+  letter-spacing: 0.1em;
+  color: var(--primary-700);
+  opacity: 0.72;
+  transform: rotate(-7deg);
+  text-align: center;
+  text-shadow: 0 1px 6px rgba(255, 254, 251, 0.9);
+}
+/* 原型1：两行结构——首行“作品数量（件）”，次行圆点图例 */
+.map-legend-row { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; margin-top: 6px; }
+.map-legend__title { font-size: 11.5px; font-weight: 700; color: var(--ink-600); }
 .map-legend {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  align-items: center;
   gap: 12px;
-  margin-top: 8px;
   font-size: 11.5px;
   color: var(--ink-500);
 }
@@ -169,8 +274,8 @@
 }
 
 /* ---------- 课程来源环图 ---------- */
-.course-box { display: flex; align-items: center; gap: 12px; }
-.course-chart { flex: none; width: 152px; height: 152px; }
+.course-box { display: flex; align-items: center; gap: 14px; }
+.course-chart { flex: none; width: 176px; height: 176px; }
 .course-legend { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .course-legend li { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--ink-700); white-space: nowrap; }
 .course-legend i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
@@ -180,28 +285,29 @@
 /* ---------- 成长曲线 ---------- */
 .growth-chart { width: 100%; height: 268px; }
 
-/* ---------- 续写关系网 ---------- */
-.net-graph { position: relative; height: 272px; }
+/* ---------- 续写关系网（对照原型1：浅蓝晕染 hub + 无边框头像节点） ---------- */
+.net-graph { position: relative; height: 282px; }
 .net-graph__lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.net-graph__lines line { stroke: var(--primary-200); stroke-width: 0.35; stroke-dasharray: 1.2 1; }
+.net-graph__lines line { stroke: rgba(125, 170, 200, 0.55); stroke-width: 0.4; }
 .net-hub {
   position: absolute;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 2;
-  width: 86px;
-  height: 86px;
+  width: 96px;
+  height: 96px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   text-align: center;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 800;
   line-height: 1.5;
-  color: #fff;
-  background: radial-gradient(circle at 32% 28%, var(--primary-400), var(--primary-700));
-  box-shadow: 0 8px 22px rgba(31, 85, 122, 0.35);
+  color: var(--primary-700);
+  background: radial-gradient(circle at 32% 28%, #f5fafd, var(--primary-100) 78%);
+  border: 1.5px solid rgba(47, 109, 150, 0.22);
+  box-shadow: 0 8px 22px rgba(31, 85, 122, 0.14);
 }
 .net-node {
   position: absolute;
@@ -211,30 +317,56 @@
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 7px;
-  background: var(--paper-50);
-  border: var(--border-light);
+  gap: 8px;
+  background: transparent;
+  border: none;
   border-radius: var(--radius-pill);
-  padding: 5px 11px 5px 6px;
-  box-shadow: var(--shadow-xs);
+  padding: 0;
+  box-shadow: none;
   white-space: nowrap;
 }
-.net-node .avatar { width: 30px; height: 30px; font-size: 11.5px; flex: none; }
-.net-node b { display: block; font-size: 12px; color: var(--ink-800); line-height: 1.3; }
-.net-node small { display: block; font-size: 10.5px; color: var(--primary-600); font-weight: 700; }
+.net-node .avatar {
+  width: 42px;
+  height: 42px;
+  font-size: 13px;
+  flex: none;
+  border: 2px solid #fff;
+  box-shadow: var(--shadow-sm);
+}
+.net-node b { display: block; font-size: 12.5px; color: var(--ink-800); line-height: 1.35; }
+.net-node small { display: block; font-size: 10.5px; color: var(--ink-500); font-weight: 600; }
 
 /* ---------- 响应式：平板 ---------- */
 @media (max-width: 1280px) {
-  .works-grid { grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; }
+  .works-grid { grid-template-columns: 1.5fr 1fr 1.02fr; gap: 14px; }
   .stat-card { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .stat-card__ico { width: 40px; height: 40px; }
   .work-grid { grid-template-columns: repeat(2, 1fr); }
   .course-box { flex-direction: column; gap: 10px; }
   .course-legend { width: 100%; grid-template-columns: 1fr 1fr; gap: 7px 12px; }
+  .works-map { height: 300px; }
+  .course-chart { width: 158px; height: 158px; }
+
+  /* 页头三组收紧，允许引言换行避免溢出 */
+  .works-head__row { gap: 18px; }
+  .works-head__title { font-size: 32px; gap: 11px; }
+  .works-head__icon { width: 46px; height: 46px; border-radius: 12px; }
+  .works-head__icon svg { width: 24px; height: 24px; }
+  .works-head__slogan { font-size: 17px; white-space: normal; }
+  .works-head__desc { white-space: normal; }
+  .works-head__quote { font-size: 19px; white-space: normal; }
+  .works-head__btn { height: 46px; padding: 0 18px; font-size: 14.5px; }
 }
 
 /* ---------- 响应式：手机（严格对照手机版6.jpg） ---------- */
 @media (max-width: 860px) {
   .works-wrap { padding-top: 14px; }
+
+  /* Hero 切到毛笔“学生成果”命名版；桌面页头隐藏，发布入口回到机器人横幅 */
+  .hero-desktop { display: none; }
+  .hero-mobile { display: flex; }
+  .works-head { display: none; }
+  .publish-banner { display: flex; }
 
   /* 六指标：横向卡 3×2，图标在左、数字文字在右（对照手机版6：窄图标给文本让宽，sub 整齐两行不逐字） */
   .works-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
@@ -333,7 +465,10 @@
 
   /* 双列图表面板压缩 */
   .works-map { height: 168px; }
-  .map-legend { gap: 6px 8px; margin-top: 6px; }
+  .works-map__poem { right: 2px; bottom: 12px; font-size: 12px; line-height: 1.5; }
+  .map-legend-row { gap: 6px; margin-top: 4px; }
+  .map-legend__title { font-size: 10px; width: 100%; }
+  .map-legend { gap: 6px 8px; }
   .map-legend li { font-size: 9.5px; }
   .growth-chart { height: 168px; }
 
@@ -344,7 +479,7 @@
   .course-legend li { font-size: 10.5px; gap: 5px; }
   .course-legend small { width: 32px; }
 
-  /* 关系网：hub 胶囊置顶，六节点纵向小卡 */
+  /* 关系网：hub 胶囊置顶，六节点纵向小卡（手机版6：深蓝胶囊 hub + 白卡节点） */
   .net-graph { height: auto; display: flex; flex-direction: column; gap: 7px; }
   .net-graph__lines { display: none; }
   .net-hub {
@@ -355,6 +490,10 @@
     border-radius: var(--radius-pill);
     padding: 9px 0;
     font-size: 12.5px;
+    color: #fff;
+    background: radial-gradient(circle at 32% 28%, var(--primary-400), var(--primary-700));
+    border: none;
+    box-shadow: 0 8px 22px rgba(31, 85, 122, 0.35);
   }
   .net-node {
     position: static;
@@ -362,10 +501,13 @@
     white-space: normal;
     padding: 4px 9px 4px 5px;
     gap: 6px;
+    background: var(--paper-50);
+    border: var(--border-light);
+    box-shadow: var(--shadow-xs);
   }
-  .net-node .avatar { width: 26px; height: 26px; font-size: 10px; }
+  .net-node .avatar { width: 26px; height: 26px; font-size: 10px; border-width: 1.5px; }
   .net-node b { font-size: 11px; }
-  .net-node small { font-size: 9.5px; }
+  .net-node small { font-size: 9.5px; color: var(--primary-600); font-weight: 700; }
 
   /* 移动原型无页脚 */
   .site-footer { display: none; }

@@ -22,7 +22,9 @@ for (const [label, w] of [['d1536', 1536], ['t768', 768], ['m390', 390]]) {
     const q = (s) => document.querySelector(s);
     const r = (el) => el ? (() => { const b = el.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height) }; })() : null;
     return {
-      brandHero: !!q('[data-hero]'),
+      brandHero: document.querySelectorAll('.hero--brand').length,
+      titledHero: document.querySelectorAll('.hero--titled').length,
+      worksHead: q('.works-head') ? getComputedStyle(q('.works-head')).display : null,
       stats: document.querySelectorAll('.stat-card').length,
       statSize: r(q('.stat-card')),
       banner: r(q('.publish-banner')),
@@ -40,7 +42,9 @@ for (const [label, w] of [['d1536', 1536], ['t768', 768], ['m390', 390]]) {
   if (w === 390) {
     for (const sel of ['.page-head', '.works-stats', '.publish-banner', '.works-gallery', '.panel--map', '.panel--growth', '.panel--course', '.panel--network']) {
       const el = await page.$(sel);
-      if (el) await el.screenshot({ path: path(`works-m390-${sel.replace(/[.#]/g, '').replace(/[^\w-]/g, '_')}.png`) });
+      /* page-head 在移动段 display:none，跳过不可见元素避免截图超时 */
+      const visible = el ? await el.isVisible().catch(() => false) : false;
+      if (visible) await el.screenshot({ path: path(`works-m390-${sel.replace(/[.#]/g, '').replace(/[^\w-]/g, '_')}.png`) });
     }
   }
   console.log(label, 'scrollWidth=', sw, sw <= w ? 'OK' : 'OVERFLOW', 'errors:', errors.length ? errors : 'none');

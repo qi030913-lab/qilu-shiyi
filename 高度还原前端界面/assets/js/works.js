@@ -115,7 +115,7 @@
         coordinateSystem: 'geo',
         data: points,
         symbolSize: (v) => Math.max(6, Math.sqrt(v[2]) * 1.55),
-        itemStyle: { color: 'rgba(47, 109, 150, 0.85)', borderColor: '#fff', borderWidth: 1 },
+        itemStyle: { color: 'rgba(56, 130, 196, 0.92)', borderColor: '#fff', borderWidth: 1.2 },
         emphasis: { scale: 1.25 },
         z: 3,
       }],
@@ -174,7 +174,7 @@
     const line = (name, data, color) => ({
       name,
       type: 'line',
-      smooth: true,
+      smooth: false,
       symbol: 'circle',
       symbolSize: 7,
       data,
@@ -222,11 +222,11 @@
   /* ---------- 续写关系网（CSS 径向布局 + SVG 连线） ---------- */
   const NODE_POS = [
     { x: 50, y: 9 },    // 济南 · 古城记忆（顶）
-    { x: 84, y: 23 },   // 威海 · 海洋文化
-    { x: 88, y: 53 },   // 青岛 · 城市变迁
-    { x: 75, y: 88 },   // 临沂 · 红色记忆
-    { x: 25, y: 88 },   // 菏泽 · 民俗艺术
-    { x: 12, y: 53 },   // 泰安 · 泰山文化
+    { x: 79, y: 23 },   // 威海 · 海洋文化
+    { x: 81, y: 53 },   // 青岛 · 城市变迁
+    { x: 71, y: 88 },   // 临沂 · 红色记忆
+    { x: 26, y: 88 },   // 菏泽 · 民俗艺术
+    { x: 16, y: 53 },   // 泰安 · 泰山文化
   ];
   function initNetwork() {
     const box = document.getElementById('netGraph');

@@ -14,17 +14,46 @@
 <body>
   <header data-site-header data-active="works"></header>
 
-  <!-- 命名大 Hero：毛笔“学生成果”压山水底图（common.js 注入，对照手机版6 原型） -->
-  <div data-hero="titled" data-title="学生成果" data-seal="拾遗"
+  <!-- 桌面：品牌大 Hero“齐鲁拾遗”（对照桌面原型1）；移动：毛笔命名 Hero“学生成果”（对照手机版6），显隐由 works.css 控制 -->
+  <div data-hero="brand" data-class="hero-desktop"
+       data-sub="人工智能 + 在地化 + 共建式 · 齐鲁乡土活态文化数字中枢"></div>
+  <div data-hero="titled" data-class="hero-mobile" data-title="学生成果" data-seal="拾遗"
        data-slogan="从课堂走向乡土，从学习走向创造"
        data-sub="青春的笔，也能书写家乡的故事"></div>
 
   <main>
+    <!-- 桌面页头：面包屑 + 校门图标大标题 + 副标描述 + 引言 + 发布钮（对照桌面原型1，移动隐藏） -->
+    <section class="page-head works-head" aria-label="学生成果页头">
+      <div class="page-head__inner">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="index.html">首页</a>
+          <span class="sep">></span>
+          <span aria-current="page">学生成果</span>
+        </nav>
+        <div class="works-head__row">
+          <h1 class="works-head__title">
+            <span class="works-head__icon" data-icon="gate"></span>
+            学生成果
+          </h1>
+          <div class="works-head__text">
+            <p class="works-head__slogan">从课堂走向乡土，从学习走向创造</p>
+            <p class="works-head__desc">在这里，学生不只是知识的接收者，更是齐鲁文化的记录者、传播者与续写者。每一个作品，都是青春与土地的对话。</p>
+          </div>
+          <div class="works-head__side">
+            <p class="works-head__quote">“ 青春的笔，也能书写家乡的故事。 ”<small>—— 齐鲁拾遗</small></p>
+          </div>
+          <button class="btn btn--primary works-head__btn" type="button" data-pending="我要发布作品">
+            <span data-icon="send"></span>我要发布作品
+          </button>
+        </div>
+      </div>
+    </section>
+
     <div class="container works-wrap">
       <!-- 六指标 -->
       <section class="works-stats" id="worksStats" aria-label="学生成果数据"></section>
 
-      <!-- 发布横幅：机器人插画 + 文案 + 发布钮（桌面/移动同结构，对照手机版6 原型） -->
+      <!-- 发布横幅：机器人插画 + 文案 + 发布钮（仅移动显示，对照手机版6 原型；桌面原型无此横幅） -->
       <section class="publish-banner">
         <img class="publish-banner__bot" src="assets/img/extras/robot-mascot.jpeg" alt="AI 助手吉祥物" loading="lazy">
         <div class="publish-banner__text">
@@ -59,14 +88,20 @@
               <a class="panel__more" href="map.html">查看更多 <span data-icon="chevron-right"></span></a>
             </div>
             <p class="panel__sub">学生的足迹遍布齐鲁大地，用作品点亮每一座城市。</p>
-            <div class="works-map" id="worksMap"></div>
-            <ul class="map-legend" id="mapLegend">
-              <li><i style="--s:7px"></i>&lt; 10</li>
-              <li><i style="--s:10px"></i>10 - 50</li>
-              <li><i style="--s:14px"></i>50 - 100</li>
-              <li><i style="--s:18px"></i>100 - 200</li>
-              <li><i style="--s:23px"></i>&gt; 200</li>
-            </ul>
+            <div class="works-map-wrap">
+              <div class="works-map" id="worksMap"></div>
+              <p class="works-map__poem" aria-hidden="true">一图见齐鲁<br>青春在记录</p>
+            </div>
+            <div class="map-legend-row">
+              <span class="map-legend__title">作品数量（件）</span>
+              <ul class="map-legend" id="mapLegend">
+                <li><i style="--s:7px"></i>&lt; 10</li>
+                <li><i style="--s:10px"></i>10 - 50</li>
+                <li><i style="--s:14px"></i>50 - 100</li>
+                <li><i style="--s:18px"></i>100 - 200</li>
+                <li><i style="--s:23px"></i>&gt; 200</li>
+              </ul>
+            </div>
           </section>
 
           <section class="panel panel--course">

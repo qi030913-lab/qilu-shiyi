@@ -82,6 +82,8 @@
     shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6Z"/><path d="m9 12 2 2 4-4"/>',
     brain: '<path d="M10 4a2.6 2.6 0 0 0-2.6 2.6A2.8 2.8 0 0 0 6 12a2.6 2.6 0 0 0 1.4 4.4V18a2 2 0 0 0 2.6 1.9"/><path d="M14 4a2.6 2.6 0 0 1 2.6 2.6A2.8 2.8 0 0 1 18 12a2.6 2.6 0 0 1-1.4 4.4V18a2 2 0 0 1-2.6 1.9"/><path d="M12 5v14M9.5 9h2M12.5 13h2"/>',
     build: '<rect x="3" y="4" width="18" height="17" rx="1.5"/><path d="M3 9h18M8 4v5M16 4v5M7 13h.01M11 13h.01M15 13h.01M7 17h.01M11 17h.01M15 17h.01"/>',
+    // 书院门楼（学生成果页头图标：屋顶 + 门柱 + 门内学子）
+    gate: '<path d="M3 9.5 12 4.5l9 5"/><path d="M5 9.5V21M19 9.5V21"/><path d="M2.8 21h18.4"/><path d="M5 12h14"/><circle cx="12" cy="14.4" r="1.6"/><path d="M9.4 20c.4-2.3 1.4-3.5 2.6-3.5s2.2 1.2 2.6 3.5"/>',
   };
 
   window.QL_ICONS = P;
@@ -316,13 +318,12 @@
     if (header) {
       header.outerHTML = `<header class="site-header">${headerHTML(header.dataset.active, header.dataset.user)}</header>`;
     }
-    /* 统一大 Hero：data-hero="brand" | "titled" */
-    const hero = document.querySelector('[data-hero]');
-    if (hero) {
+    /* 统一大 Hero：data-hero="brand" | "titled"；同页可放多个占位，由 CSS 控制显隐（works 页桌面/移动分版） */
+    document.querySelectorAll('[data-hero]').forEach((hero) => {
       const attrs = hero.dataset;
       const html = attrs.hero === 'brand' ? brandHeroHTML(attrs) : titledHeroHTML(attrs);
       hero.outerHTML = html;
-    }
+    });
     const tabbar = document.querySelector('[data-site-tabbar]');
     if (tabbar) {
       tabbar.outerHTML = `<nav class="tabbar" aria-label="移动端导航">${tabbarHTML(tabbar.dataset.active)}</nav>`;
