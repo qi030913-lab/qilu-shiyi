@@ -5,6 +5,14 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
+# 必须在任何 env() 求值前加载 .env；真实环境变量优先（load_dotenv 默认不覆盖）
+try:
+    import dotenv
+
+    dotenv.load_dotenv(BASE_DIR / ".env")
+except ImportError:
+    pass
+
 
 def env(key: str, default: str | None = None) -> str | None:
     return os.environ.get(key, default)

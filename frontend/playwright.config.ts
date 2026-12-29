@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// 阶段 7 E2E：双视口（桌面 1440×900 / 移动 390×844）8 条主链路
+// E2E：双视口（桌面 1440×900 / 移动 390×844）9 条主链路
 // 复用已在运行的 Vite dev server（5173 → Django 8010 代理）；写链路串行执行避免互相污染
 export default defineConfig({
   testDir: './e2e',

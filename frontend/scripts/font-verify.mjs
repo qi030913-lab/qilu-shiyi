@@ -10,7 +10,7 @@
  */
 import { chromium } from '@playwright/test'
 
-const BASE = process.argv[2] || 'http://localhost:8080'
+const BASE = process.argv[2] || 'http://localhost:5173'
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 

@@ -10,7 +10,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "e2e:prod": "playwright test --config=playwright.prod.config.ts",
     "e2e:ui": "playwright test --ui",
     "e2e:report": "playwright show-report",
     "lighthouse": "node scripts/lighthouse-sample.mjs",

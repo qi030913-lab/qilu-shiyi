@@ -1,8 +1,8 @@
 # 阶段 6-1 审核闭环冒烟：经 Vite 代理(5173)打真实 Ninja 后端
 # 覆盖：角色矩阵 → 学生投稿 → 教师审核(通过/驳回/退回/批量) → 精选 → 认领审批 → 作品审核 → 评论审核
 # 本脚本会产生落库数据（新条目/审核单/通知/认领/评论状态变更），跑完外部执行
-#   docker exec qilu-backend python manage.py cleanup_smoke
-#   docker exec qilu-backend python manage.py seed_demo
+#   python manage.py cleanup_smoke（backend 目录，venv 内）
+#   python manage.py seed_demo
 # 先清退冒烟数据、再重建演示工厂，恢复 166 条目基线（docx 真实数据不受影响）。
 import json
 import sys

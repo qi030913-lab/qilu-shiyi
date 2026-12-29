@@ -1,4 +1,4 @@
-"""Celery 应用：生产栈 worker 服务的入口模块（config.celery_app）。
+"""Celery 应用：原生 worker 进程入口模块（config.celery_app）。
 
 broker / result backend 复用 settings.REDIS_URL（CELERY_ 前缀映射），
 任务由 autodiscover 自动收集各 app 下的 tasks.py，一期任务见
@@ -9,7 +9,7 @@ import os
 
 from celery import Celery
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.prod")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.dev")
 
 app = Celery("qilu_shiyi")
 app.config_from_object("django.conf:settings", namespace="CELERY")

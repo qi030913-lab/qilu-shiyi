@@ -1,4 +1,4 @@
-"""生产配置：由 docker-compose.prod.yml 注入环境变量（阶段 7）。"""
+"""生产配置：供非 Docker 部署时由进程管理器注入环境变量。"""
 
 from .base import *
 

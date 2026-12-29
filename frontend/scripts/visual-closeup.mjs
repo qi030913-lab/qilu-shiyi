@@ -3,7 +3,7 @@ import { chromium } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
-const BASE = process.argv[2] || 'http://localhost:8080'
+const BASE = process.argv[2] || 'http://localhost:5173'
 const OUT = path.resolve('visual-review/closeup')
 await mkdir(OUT, { recursive: true })
 

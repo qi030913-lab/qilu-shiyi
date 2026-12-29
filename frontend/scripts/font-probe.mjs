@@ -4,7 +4,7 @@
  */
 import { chromium } from '@playwright/test'
 
-const BASE = process.argv[2] || 'http://localhost:8080'
+const BASE = process.argv[2] || 'http://localhost:5173'
 const FAMILIES = [
   'Ma Shan Zheng',
   'Noto Serif SC',

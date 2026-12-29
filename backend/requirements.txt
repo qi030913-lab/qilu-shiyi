@@ -1,4 +1,4 @@
-# 齐鲁拾遗后端运行时依赖（容器内 Python 3.12）
+# 齐鲁拾遗后端运行时依赖（Python 3.12）
 Django>=5.2,<5.3            # 当前 LTS
 django-ninja>=1.3           # Pydantic 风格 REST API，自动生成 OpenAPI
 python-multipart>=0.0.20    # Ninja multipart/form-data 解析（投稿图片上传）

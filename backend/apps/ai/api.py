@@ -107,7 +107,7 @@ def _owned_conversation(user, conversation_id: int) -> AiConversation:
 def _history_dicts(conv: AiConversation) -> list[dict[str, str]]:
     return [
         {"role": m.role, "content": m.content}
-        for m in conv.messages.order_by("created_at").only("role", "content")
+        for m in conv.messages.order_by("created_at", "id").only("role", "content")
     ]
 
 
@@ -262,7 +262,7 @@ def conversation_detail(request, conversation_id: int):
         messageCount=conv.message_count,
         createdAt=iso(conv.created_at),
         updatedAt=iso(conv.updated_at),
-        messages=[_message_out(m) for m in conv.messages.order_by("created_at")],
+        messages=[_message_out(m) for m in conv.messages.order_by("created_at", "id")],
     )
 
 

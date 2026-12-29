@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useEntryStore } from '@/stores/entry'
@@ -108,6 +108,11 @@ onMounted(async () => {
     loadMapData(),
     loadRailData(),
   ])
+})
+
+// 装修树非阻塞首载可能晚于挂载：pageSize 变化时按当前 Tab 重拉，避免首屏请求停留在默认值
+watch(stripPageSize, () => {
+  void switchTab(homeTab.value)
 })
 
 async function loadMapData() {

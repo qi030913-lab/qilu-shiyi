@@ -1,15 +1,15 @@
-# 阶段 7 生产栈只读冒烟：直打 Nginx 入口 http://localhost:8080
+# 运行栈只读冒烟：API 直打 Django http://localhost:8010，静态/SPA 打 Vite http://localhost:5173
 # 覆盖：健康检查 / 公开基线（166 条目、23 作品、7 分类）/ ngram 全文 / 空间 nearby /
-#       robots.txt / SPA 深链 / JWT 角色矩阵 / 教师工作台基线 / hasReview 新字段 /
+#       robots.txt / SPA 深链（Vite 未启动时跳过）/ JWT 角色矩阵 / 教师工作台基线 / hasReview 新字段 /
 #       管理控制台角色矩阵（匿名 401、学生 403、管理员 200）/ 装修树公开读与预览鉴权
 # 全程只读 + 登录，不产生任何落库数据，可任意重复执行。
-# 用法：python scripts/smoke_prod.py [base_url]
+# 用法：python scripts/smoke_stack.py [api_base] [front_base]
 import json
 import sys
 import urllib.error
 import urllib.request
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080"
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8010"
 API = BASE + "/api/v1"
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -102,16 +102,25 @@ else:
     s, err, _ = call("GET", "/entries/1/review", accept_errors=True)
     check("hasReview=false 时 review 端点 404（前端不再调用）", s == 404, err.get("code", ""))
 
-# ---------- 6. 静态与 SPA 路由 ----------
-s, _, headers = call("GET", BASE + "/robots.txt")
-check(
-    "robots.txt 200 且 text/plain",
-    s == 200 and "text/plain" in headers.get("Content-Type", ""),
-    headers.get("Content-Type", ""),
-)
-for path in ("/", "/map", "/entries/1", "/this-route-does-not-exist"):
-    s, _, _ = call("GET", BASE + path)
-    check(f"SPA 深链 {path} 返回 200", s == 200, "")
+# ---------- 6. 静态与 SPA 路由（Vite dev server，未启动则跳过） ----------
+FRONT = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:5173"
+try:
+    urllib.request.urlopen(FRONT + "/", timeout=3).read()
+    front_up = True
+except Exception:
+    front_up = False
+if front_up:
+    s, _, headers = call("GET", FRONT + "/robots.txt")
+    check(
+        "robots.txt 200 且 text/plain",
+        s == 200 and "text/plain" in headers.get("Content-Type", ""),
+        headers.get("Content-Type", ""),
+    )
+    for path in ("/", "/map", "/entries/1", "/this-route-does-not-exist"):
+        s, _, _ = call("GET", FRONT + path)
+        check(f"SPA 深链 {path} 返回 200", s == 200, "")
+else:
+    print(f"[SKIP] 静态与 SPA 路由（Vite 未启动：{FRONT}）")
 
 # ---------- 7. JWT 角色矩阵与工作台基线 ----------
 s, teacher_auth, _ = call("POST", "/auth/login", body={"username": "demo_teacher_1", "password": "demo123456"})

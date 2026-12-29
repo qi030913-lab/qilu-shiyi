@@ -58,7 +58,7 @@ def test_first_message_creates_conversation_and_persists(client, student_token):
     conv = AiConversation.objects.get(id=conv_id, user=user)
     assert conv.message_count == 2
     assert conv.title == QUESTION[:24]
-    roles = list(conv.messages.order_by("created_at").values_list("role", flat=True))
+    roles = list(conv.messages.order_by("created_at", "id").values_list("role", flat=True))
     assert roles == ["user", "assistant"]
     assistant = conv.messages.get(role="assistant")
     assert AiCitation.objects.filter(message=assistant).count() == len(

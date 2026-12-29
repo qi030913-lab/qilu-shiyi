@@ -1,5 +1,5 @@
 /**
- * 视觉还原对照截图采集：对运行中的栈（默认 http://localhost:8080）按
+ * 视觉还原对照截图采集：对运行中的栈（默认 http://localhost:5173）按
  * 桌面 1440×900 / 移动 390×844 两个视口，采集 7 条公开路由 + 教师工作台
  * 的全页截图，输出到 visual-review/<视口>/<页面>.png，供与 reference/ 原型逐屏对照。
  *
@@ -10,7 +10,7 @@ import { chromium } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 
-const BASE = process.argv[2] || process.env.VISUAL_BASE || 'http://localhost:8080'
+const BASE = process.argv[2] || process.env.VISUAL_BASE || 'http://localhost:5173'
 const OUT = path.resolve('visual-review')
 
 const VIEWPORTS = [

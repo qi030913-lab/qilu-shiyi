@@ -1,7 +1,7 @@
 /**
  * Lighthouse 双视口采样（阶段 7 验收 #33）。
  *
- * 对生产栈（默认 http://localhost:8080）的首页 / 文化地图 / 条目详情
+ * 对运行中的前端栈（默认 http://localhost:5173）的首页 / 文化地图 / 条目详情
  * 分别跑 desktop(1440×900) 与 mobile(390×844) 两套视口，复用 Playwright
  * 安装的 Chromium，无需额外下载浏览器。
  *
@@ -27,7 +27,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPORT_DIR = join(__dirname, "..", "lighthouse-report");
 const JSON_DIR = join(REPORT_DIR, "json");
 
-const BASE_URL = process.argv[2] || process.env.LH_BASE_URL || "http://localhost:8080";
+const BASE_URL = process.argv[2] || process.env.LH_BASE_URL || "http://localhost:5173";
 
 // 与 playwright.config.ts 双 project 视口严格对齐。
 // Lighthouse 12 编程式 API：settings 平铺进 flags，且
