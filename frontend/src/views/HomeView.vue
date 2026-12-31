@@ -379,7 +379,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
       </aside>
 
       <!-- 中：青绿山水地图（远山云海舞台 + 茶金边界 + 白色市名 + 点景插画） -->
-      <div v-show="boardBlocks.map" class="home-map card">
+      <div v-show="boardBlocks.map" class="home-map">
         <LoadingBlock v-if="mapLoading" text="正在铺陈水墨地图…" :min-height="`${mapHeight}px`" />
         <template v-else>
           <InkMap
@@ -720,9 +720,20 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 }
 
 // ---------- 三栏主区 ----------
+// 不再自绘背景：整块区域直接透出全局页面水墨底（index.scss body::before），
+// 地图与玻璃卡悬浮其上
 .home-board {
   position: relative;
   margin-top: 22px;
+
+  // 素纸卡改玻璃悬浮：透出全局页面背景
+  .card {
+    background: rgba(252, 254, 253, 0.72);
+    border-color: rgba(255, 255, 255, 0.65);
+    box-shadow: 0 10px 30px rgba(21, 58, 90, 0.16);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
 
   &__grid {
     position: relative;
@@ -878,26 +889,12 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
   }
 }
 
-// ---------- 青绿山水地图卡 ----------
+// ---------- 青绿山水地图（悬浮档：无纸卡外壳，直接浮在通版海面上） ----------
 .home-map {
   position: relative;
   min-height: 648px;
   padding: 0;
-  overflow: hidden;
-  // 兜底色：图片未就绪时仍是淡青纸面
-  background: #eaf2f6 url('@/assets/images/map-stage-bg.jpeg') center/cover no-repeat;
-
-  // 薄雾白层：压低背景对比，保证半透明区块与白色市名可读
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    background:
-      linear-gradient(90deg, rgba(244, 249, 250, 0.55), rgba(244, 249, 250, 0.25) 52%, rgba(234, 242, 246, 0.1)),
-      radial-gradient(120% 100% at 50% 45%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 70%);
-    pointer-events: none;
-  }
+  // 不再 overflow:hidden：让省域的悬空投影能探出区块边界
 
   &__chart {
     position: relative;

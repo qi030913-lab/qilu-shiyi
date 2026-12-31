@@ -39,9 +39,9 @@ body {
   overflow-x: clip;
 }
 
-// 全局水墨山水底：母版固定铺满视口，上层纸罩上淡下浓——
-// Hero 区保持山水可见，长内容区洗淡保证文字与卡片可读。
-// 母版古建房子在源图左下，118vh 定高 + 负 top 偏移上移，收成视口左上角小景。
+// 全局青绿山水长卷底（AI 按原型图生成）：母版固定铺满视口 cover，
+// 左崖亭台 / 右海楼阁城市天际线 / 顶部青山 / 中央云雾留白承托内容。
+// 上层纸罩很薄：源图中央本就明亮，只轻压边缘保证卡片文字可读。
 body::before {
   content: '';
   position: fixed;
@@ -50,20 +50,20 @@ body::before {
   pointer-events: none;
   background:
     linear-gradient(180deg,
-      rgba(244, 248, 251, 0.3) 0%,
-      rgba(241, 246, 250, 0.52) 42%,
-      rgba(238, 244, 248, 0.84) 100%),
-    url('@/assets/images/hero/hero-bg-tall.jpeg') left top -56vh / auto 118vh no-repeat;
+      rgba(244, 248, 251, 0.12) 0%,
+      rgba(241, 246, 250, 0.16) 42%,
+      rgba(238, 244, 248, 0.44) 100%),
+    url('@/assets/images/hero/bg-blue-sea.jpeg') center / cover no-repeat;
 }
 
 @media (max-width: 860px) {
   body::before {
     background:
       linear-gradient(180deg,
-        rgba(244, 248, 251, 0.34) 0%,
-        rgba(241, 246, 250, 0.5) 42%,
-        rgba(238, 244, 248, 0.82) 100%),
-      url('@/assets/images/hero/hero-bg-tall.jpeg') left top -46vh / auto 102vh no-repeat;
+        rgba(244, 248, 251, 0.16) 0%,
+        rgba(241, 246, 250, 0.18) 42%,
+        rgba(238, 244, 248, 0.46) 100%),
+      url('@/assets/images/hero/bg-blue-sea.jpeg') center / cover no-repeat;
   }
 }
 
