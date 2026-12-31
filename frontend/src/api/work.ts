@@ -3,6 +3,23 @@ import type { PageResult, PlatformStat, Work } from '@/types'
 
 export type WorkTypeFilter = Work['workType'] | 'all'
 
+export interface WorkCreatePayload {
+  title: string
+  workType: Work['workType']
+  summary: string
+  content: string
+  sourceCourse?: string
+  mediaIds?: number[]
+}
+
+export const createWork = (payload: WorkCreatePayload) =>
+  request<{ id: number; status: string; createdAt: string }>(
+    'POST',
+    '/works',
+    undefined,
+    payload as unknown as Record<string, unknown>,
+  )
+
 export const listWorks = (
   params: { page?: number; pageSize?: number; featured?: boolean; workType?: Work['workType'] } = {},
 ) =>

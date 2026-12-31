@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ninja import Schema
+from ninja import Field, Schema
 
 from apps.common.api_schemas import iso, media_url
 
@@ -18,6 +18,7 @@ class WorkOut(Schema):
     likeCount: int
     createdAt: str
     featured: bool
+    status: str = "published"
 
     @staticmethod
     def from_work(work) -> WorkOut:
@@ -33,4 +34,20 @@ class WorkOut(Schema):
             likeCount=work.like_count,
             createdAt=iso(work.created_at),
             featured=work.featured,
+            status=work.status,
         )
+
+
+class WorkCreateIn(Schema):
+    title: str = Field(..., min_length=2, max_length=200)
+    workType: str
+    summary: str = Field(default="", max_length=500)
+    content: str = Field(default="", max_length=20000)
+    sourceCourse: str = Field(default="", max_length=128)
+    mediaIds: list[int] = []
+
+
+class WorkCreateOut(Schema):
+    id: int
+    status: str
+    createdAt: str

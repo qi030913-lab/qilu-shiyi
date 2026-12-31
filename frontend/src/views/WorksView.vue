@@ -7,6 +7,7 @@ import InkPagination from '@/components/ink/InkPagination.vue'
 import WorksIcon from '@/components/works/WorksIcon.vue'
 import WorkCard from '@/components/common/WorkCard.vue'
 import WorkCardSkeleton from '@/components/common/WorkCardSkeleton.vue'
+import WorkSubmitDialog from '@/components/works/WorkSubmitDialog.vue'
 import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import InkMap from '@/components/maps/InkMap/InkMap.vue'
 import GrowthLineChart from '@/components/charts/GrowthLineChart.vue'
@@ -135,8 +136,10 @@ function publish() {
     router.push({ path: '/login', query: { redirect: '/works' } })
     return
   }
-  router.push('/submit')
+  showSubmit.value = true
 }
+
+const showSubmit = ref(false)
 </script>
 
 <template>
@@ -396,6 +399,8 @@ function publish() {
         </div>
       </template>
     </div>
+
+    <WorkSubmitDialog v-model="showSubmit" />
   </div>
 </template>
 

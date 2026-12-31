@@ -1,4 +1,4 @@
-import type { PageResult, EntrySummary, ReviewTask, User, UserRole, WatchLevel } from '@/types'
+import type { PageResult, EntrySummary, ReviewTask, User, UserRole, WatchLevel, Work } from '@/types'
 import { mockRoute, type MockContext } from './registry'
 import { apaCitation, gbCitation } from '@/utils/citation'
 import { mockRegions, provinceRegion } from './data/regions'
@@ -479,10 +479,31 @@ mockRoute('GET', '/works', (ctx) => {
   const pageSize = Number(ctx.query.get('pageSize') ?? 9)
   const featured = ctx.query.get('featured')
   const workType = ctx.query.get('workType') ?? undefined
-  let items = [...mockWorks]
+  let items = mockWorks.filter((w) => w.status === 'published' || w.status === 'featured')
   if (featured === 'true') items = items.filter((w) => w.featured)
   if (workType) items = items.filter((w) => w.workType === workType)
   return paginate(items, page, pageSize)
+})
+
+mockRoute('POST', '/works', (ctx) => {
+  const body = (ctx.body ?? {}) as { title?: string; workType?: Work['workType']; summary?: string }
+  if (!body.title?.trim() || body.title.trim().length < 2) {
+    throw new MockHttpError(422, '作品标题至少 2 个字符', 'invalid_title')
+  }
+  const id = Math.max(0, ...mockWorks.map((w) => w.id)) + 1
+  mockWorks.unshift({
+    id,
+    title: body.title.trim(),
+    workType: body.workType ?? 'image_text',
+    authorName: '演示同学',
+    school: '济南市历下区实验小学',
+    summary: body.summary ?? '',
+    likeCount: 0,
+    createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    featured: false,
+    status: 'pending',
+  })
+  return { id, status: 'pending', createdAt: new Date().toISOString() }
 })
 
 mockRoute('GET', '/works/stats', () => worksStats)

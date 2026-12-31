@@ -416,7 +416,12 @@ function logout() {
               </header>
               <EmptyState v-if="!works.length" text="还没有提交作品" hint="实践周的图文、视频与 AI 创作都可以投稿" />
               <div v-else class="work-grid">
-                <WorkCard v-for="w in works" :key="w.id" :work="w" />
+                <div v-for="w in works" :key="w.id" class="work-grid__item">
+                  <span class="status-badge work-grid__status" :class="entryStatusMeta[w.status].cls">
+                    {{ entryStatusMeta[w.status].label }}
+                  </span>
+                  <WorkCard :work="w" />
+                </div>
               </div>
             </section>
 
@@ -868,6 +873,16 @@ function logout() {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: $sp-4;
+
+  &__item {
+    position: relative;
+  }
+  &__status {
+    position: absolute;
+    top: $sp-2;
+    right: $sp-2;
+    z-index: 1;
+  }
 }
 
 // 评论

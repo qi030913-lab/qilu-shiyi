@@ -1,7 +1,7 @@
 import type { Work } from '@/types'
 
 // 学生成果演示数据（阶段 4 起由 works 表 + 合成工厂提供）
-export const mockWorks: Work[] = [
+const workSeeds: Omit<Work, 'status'>[] = [
   {
     id: 1,
     title: '我奶奶的花饽饽食谱',
@@ -135,5 +135,8 @@ export const mockWorks: Work[] = [
     featured: false,
   },
 ]
+
+// 演示作品均为已发布态；投稿待审/驳回态由真实后端 /users/me/works 提供
+export const mockWorks: Work[] = workSeeds.map((w) => ({ ...w, status: 'published' }))
 
 // 作品类型标签已迁移至 @/constants/labels（真实后端与 mock 通道共用同一份文案）

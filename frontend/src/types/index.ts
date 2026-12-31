@@ -116,6 +116,7 @@ export interface Work {
   likeCount: number
   createdAt: string
   featured: boolean
+  status: EntryStatus
 }
 
 export interface AiMessage {
