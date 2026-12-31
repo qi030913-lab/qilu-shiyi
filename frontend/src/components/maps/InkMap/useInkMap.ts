@@ -21,6 +21,8 @@ export interface InkMapProps {
   pageStyle?: boolean
   /** 高亮模式（文化地图页）：地图锁定省域不变，选中市以 regions 高亮，不再下钻切图 */
   highlight?: boolean
+  /** 钉住模式（条目详情迷你地图）：省域全图 + 高亮指定市（如"潍坊市寒亭区"），独立于全局下钻状态 */
+  pinnedCity?: string
   /** 卫星图层（仅首页省域档生效）：真实影像垫底 + 夜光城市 */
   satellite?: boolean
 }
@@ -81,10 +83,23 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
   })
   onUnmounted(() => narrowMq?.removeEventListener('change', onNarrowChange))
 
-  // 当前应加载的边界：高亮模式锁定省界；否则省级用省界，市/区两级用市界（市内区县轮廓）
+  // 当前应加载的边界：高亮/钉住模式锁定省界；否则省级用省界，市/区两级用市界（市内区县轮廓）
   const geoAdcode = computed(() =>
-    props.highlight || mapStore.level === 'province' ? PROVINCE : cityAdcodeOf(mapStore.currentAdcode),
+    props.highlight || props.pinnedCity || mapStore.level === 'province'
+      ? PROVINCE
+      : cityAdcodeOf(mapStore.currentAdcode),
   )
+
+  // 钉住模式：由 regionName（如"潍坊市寒亭区"）匹配省域要素中的地市名
+  const pinnedFeatureName = computed(() => {
+    const city = props.pinnedCity?.trim()
+    if (!city || !currentGeo.value) return ''
+    const hit = currentGeo.value.features.find((f) => {
+      const name = f.properties.name
+      return city.startsWith(name) || city.startsWith(name.replace(/市$/, ''))
+    })
+    return hit?.properties.name ?? ''
+  })
 
   const activeStats = computed<RegionStat[]>(() =>
     mapStore.level === 'province' ? props.regionStats : districtStats.value,
@@ -109,13 +124,15 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
     // 边界未注册前不下发 geo option，避免 ECharts "map not exists" 竞态白屏
     if (!geoReady.value) return {} as unknown as EChartsOption
     // 首页省域档：区块近乎透明，让下方 SVG 地形贴图层透出（⑤透明交互层）
-    // 高亮模式同样锁定贴图档：省域外观全程不变，仅选中市着色
-    const textureMode = props.landmarks && (mapStore.level === 'province' || !!props.highlight)
+    // 高亮/钉住模式同样锁定贴图档：省域外观全程不变，仅目标市着色
+    const textureMode = props.landmarks && (mapStore.level === 'province' || !!props.highlight || !!props.pinnedCity)
     // 卫星档是贴图档变体：真实影像垫底，边界/市名换深色描影
     const satelliteOn = textureMode && !!props.satellite
     const geo = buildGeoLayer(geoAdcode.value, props.pageStyle, textureMode, satelliteOn)
     const useLandmarks =
-      props.landmarks && mapStore.level === 'province' && Object.keys(centroids.value).length > 0
+      props.landmarks &&
+      (mapStore.level === 'province' || !!props.pinnedCity) &&
+      Object.keys(centroids.value).length > 0
 
     if (useLandmarks) {
       if (satelliteOn) {
@@ -128,7 +145,11 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
         // 区块已统一底色，regions 只负责隐藏点景城市的 geo 市名（交给插画下方标签）；
         // emphasis/select 也必须关掉，否则悬停时 geo 的 emphasis.label.show=true 会把市名重新画出来，
         // 与 scatter 的白色市名重叠（例如济宁：插画后方出现深色"济宁"+ 下方白色"济宁"）
-        geo.regions = [...landmarkCities(centroids.value, narrow.value)].map((name) => ({
+        // 钉住模式：高亮市不在隐藏列表内——它走文化地图页选中档（墨绿粗体市名），避免同名 regions 互相覆盖
+        const hideCities = [...landmarkCities(centroids.value, narrow.value)].filter(
+          (name) => !(props.pinnedCity && name === pinnedFeatureName.value),
+        )
+        geo.regions = hideCities.map((name) => ({
           name,
           label: { show: false },
           emphasis: { label: { show: false } },
@@ -166,6 +187,32 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
       }
     }
 
+    // 钉住模式：指定市以茶金描边 + 青绿实底突出（与文化地图页 highlight 档同款）
+    if (props.pinnedCity && pinnedFeatureName.value) {
+      geo.regions = [
+        ...(geo.regions ?? []),
+        {
+          name: pinnedFeatureName.value,
+          itemStyle: satelliteOn
+            ? {
+                areaColor: 'rgba(255, 255, 255, 0.32)',
+                borderColor: 'rgba(255, 255, 255, 0.95)',
+                borderWidth: 1.6,
+              }
+            : {
+                areaColor: 'rgba(112, 160, 138, 0.9)',
+                borderColor: 'rgba(185, 138, 72, 1)',
+                borderWidth: 1.8,
+                shadowColor: 'rgba(185, 138, 72, 0.55)',
+                shadowBlur: 14,
+              },
+          label: { show: true, color: satelliteOn ? '#ffffff' : '#163d36', fontWeight: 800 },
+          emphasis: { itemStyle: { areaColor: satelliteOn ? 'rgba(255,255,255,0.45)' : 'rgba(38, 105, 92, 0.9)' } },
+          select: { itemStyle: { areaColor: satelliteOn ? 'rgba(255,255,255,0.32)' : 'rgba(112, 160, 138, 0.9)' } },
+        },
+      ]
+    }
+
     return {
       tooltip: {
         ...inkTooltip,
@@ -176,6 +223,8 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
               return `<b>${m.name}</b>${m.count ? `<br/>条目数：${m.count}` : ''}<br/><span style="color:#788991">点击查看详情</span>`
             }
           }
+          // 钉住模式不携带统计：地市悬浮只展示名称
+          if (props.pinnedCity) return `<b>${params.name}</b>`
           // 高亮模式下 geo 要素始终是地市，统计取全市口径而非辖区
           const stat = (props.highlight ? props.regionStats : activeStats.value).find(
             (s) => s.name === params.name,
@@ -185,8 +234,12 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
       },
       geo,
       // 高亮模式选中市后：只保留区块高亮，不再叠加条目气泡/标记圆圈
-      series:
-        props.highlight && mapStore.level !== 'province'
+      // 钉住模式：与文化地图页选中档一致——只有区域高亮 + 点景插画（高亮市除外），不画朱砂红点
+      series: props.pinnedCity
+        ? useLandmarks
+          ? [buildLandmarkSeries(centroids.value, narrow.value, pinnedFeatureName.value)]
+          : []
+        : props.highlight && mapStore.level !== 'province'
           ? []
           : useLandmarks
             ? satelliteOn
@@ -283,7 +336,11 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
   }
 
   function refreshTerrain(retry = 0) {
-    if (!props.landmarks || (mapStore.level !== 'province' && !props.highlight) || !currentGeo.value) {
+    if (
+      !props.landmarks ||
+      (mapStore.level !== 'province' && !props.highlight && !props.pinnedCity) ||
+      !currentGeo.value
+    ) {
       terrainOutline.value = ''
       satMatrix.value = ''
       return

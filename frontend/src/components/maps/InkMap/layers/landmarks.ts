@@ -66,9 +66,12 @@ export function landmarkCities(centroids: CentroidMap, narrow: boolean): Set<str
   )
 }
 
-export function buildLandmarkSeries(centroids: CentroidMap, narrow: boolean): ScatterSeriesOption {
+export function buildLandmarkSeries(centroids: CentroidMap, narrow: boolean, excludeCity = ''): ScatterSeriesOption {
   const data = HOME_LANDMARKS.filter(
-    (lm) => centroids[lm.city] && (narrow ? lm.desk !== true : lm.desk !== false),
+    (lm) =>
+      centroids[lm.city] &&
+      (narrow ? lm.desk !== true : lm.desk !== false) &&
+      lm.city !== excludeCity,
   ).map((lm) => {
     const item: Record<string, unknown> = {
       name: lm.name,

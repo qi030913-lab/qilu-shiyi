@@ -29,6 +29,8 @@ const props = withDefaults(
     pageStyle?: boolean
     // 高亮模式（文化地图页）：地图锁定省域不变，选中市高亮，不切换边界
     highlight?: boolean
+    // 钉住模式（条目详情迷你地图）：省域全图 + 高亮指定市，隐藏面包屑工具栏
+    pinnedCity?: string
     // 卫星图层：真实影像裁成省域形状 + 深海光晕 + 夜光城市（仅首页省域档生效）
     satellite?: boolean
   }>(),
@@ -59,9 +61,12 @@ const { chartRef, loading, currentGeo, option, terrainOutline, satMatrix, handle
   emit as InkMapEmit,
 )
 
-// 地形贴图层仅首页省域档（landmarks）启用；高亮模式下地图锁定省域，贴图层常驻
+// 地形贴图层仅首页省域档启用；高亮/钉住模式地图锁定省域，贴图层常驻
 const terrainOn = computed(
-  () => props.landmarks && (mapStore.level === 'province' || props.highlight) && !!terrainOutline.value,
+  () =>
+    props.landmarks &&
+    (mapStore.level === 'province' || props.highlight || !!props.pinnedCity) &&
+    !!terrainOutline.value,
 )
 // 卫星层与地形层互斥淡入淡出：outline 就绪 + 矩阵可用后才点亮，避免半途闪空
 const satelliteOn = computed(() => terrainOn.value && props.satellite && !!satMatrix.value)
@@ -83,8 +88,8 @@ defineExpose({
 
 <template>
   <section class="ink-map" :class="{ 'ink-map--bare': bare }" :style="{ height: `${height}px` }">
-    <!-- 工具栏：面包屑下钻 + 密度图例 -->
-    <div class="ink-map__toolbar">
+    <!-- 工具栏：面包屑下钻 + 密度图例（钉住模式无下钻交互，整体隐藏） -->
+    <div v-if="!pinnedCity" class="ink-map__toolbar">
       <nav class="ink-map__crumb">
         <template v-for="(crumb, i) in mapStore.breadcrumb" :key="crumb.adcode">
           <button
@@ -209,7 +214,7 @@ defineExpose({
       </svg>
       <VChart
         v-if="currentGeo"
-        :key="highlight ? 'pin-province' : mapStore.currentAdcode"
+        :key="highlight || pinnedCity ? 'pin-province' : mapStore.currentAdcode"
         ref="chartRef"
         class="ink-map__chart"
         :option="option"

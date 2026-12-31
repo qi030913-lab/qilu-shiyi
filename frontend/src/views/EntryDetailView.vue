@@ -106,6 +106,8 @@ const mediaImages = computed(() => (entry.value?.mediaList ?? []).filter((m) => 
 const heroCover = computed(() => entry.value?.cover || mediaImages.value[0]?.url || '')
 const fieldNoteImg = computed(() => mediaImages.value[1]?.url ?? mediaImages.value[0]?.url ?? '')
 const locCover = computed(() => heroCover.value)
+// 地图浮卡（loc-card）：仅当鼠标悬停在地图高亮市上时显示
+const locCardVisible = ref(false)
 const introText = computed(() => paragraphs.value[0] || entry.value?.summary || '')
 const mediaCount = computed(() => entry.value?.mediaList.length || mediaPlaceholders.length)
 
@@ -456,8 +458,15 @@ onMounted(() => load(Number(route.params.id)))
                   <h2>相关地图位置</h2>
                 </div>
                 <div class="street-map">
-                  <EntryMiniMap :adcode="entry.adcode" :location="entry.location" :title="entry.title" :height="236" />
-                  <div class="loc-card">
+                  <EntryMiniMap
+                    :adcode="entry.adcode"
+                    :location="entry.location"
+                    :title="entry.title"
+                    :region-name="entry.regionName"
+                    :height="236"
+                    @city-hover="locCardVisible = $event"
+                  />
+                  <div class="loc-card" :class="{ 'is-visible': locCardVisible }">
                     <span class="loc-card__img">
                       <img v-if="locCover" :src="locCover" :alt="entry.title" loading="lazy" />
                       <CategoryCover v-else :category-key="entry.categoryKey" :seed="entry.id" height="100%" :show-glyph="false" />
@@ -488,7 +497,17 @@ onMounted(() => load(Number(route.params.id)))
                 <InkButton size="sm" @click="tab = 'discuss'"><InkIcon name="edit" :size="14" /> 我也来续写</InkButton>
                 <button class="panel__more" type="button" @click="tab = 'discuss'">查看全部 <InkIcon name="arrowRight" :size="13" /></button>
               </div>
-              <ul class="comment-list">
+              <EmptyState
+                v-if="!comments.length"
+                class="comment-empty"
+                text="还没有评论与续写记录"
+                hint="这段文化记忆等你来续写——点击右上角“我也来续写”抢首评"
+              >
+                <template #action>
+                  <InkButton variant="outline" size="sm" @click="tab = 'discuss'"><InkIcon name="edit" :size="14" /> 抢先续写</InkButton>
+                </template>
+              </EmptyState>
+              <ul v-else class="comment-list">
                 <li v-for="c in comments.slice(0, 3)" :key="c.id" class="comment-item">
                   <span class="avatar" :style="{ background: avatarTone(c.author) }">{{ c.author.charAt(0) }}</span>
                   <div class="comment-item__body">
@@ -515,7 +534,7 @@ onMounted(() => load(Number(route.params.id)))
                 <span class="panel__icon"><InkIcon name="map" :size="18" /></span>
                 <h2>{{ entry.regionName }}文化点位</h2>
               </div>
-              <EntryMiniMap :adcode="entry.adcode" :location="entry.location" :title="entry.title" :height="420" />
+              <EntryMiniMap :adcode="entry.adcode" :location="entry.location" :title="entry.title" :region-name="entry.regionName" :height="420" />
               <div class="mini-address">
                 <InkIcon name="mapPin" :size="18" />
                 <div>
@@ -563,7 +582,13 @@ onMounted(() => load(Number(route.params.id)))
                 <span class="panel__icon"><InkIcon name="chat" :size="18" /></span>
                 <h2>讨论与续写记录（{{ comments.length }}）</h2>
               </div>
-              <ul class="comment-list">
+              <EmptyState
+                v-if="!comments.length"
+                class="comment-empty"
+                text="讨论区还是一张白纸"
+                hint="发布第一条续写，让这段记忆被更多人看见"
+              />
+              <ul v-else class="comment-list">
                 <li v-for="c in comments" :key="c.id" class="comment-item">
                   <span class="avatar" :style="{ background: avatarTone(c.author) }">{{ c.author.charAt(0) }}</span>
                   <div class="comment-item__body">
@@ -993,10 +1018,26 @@ onMounted(() => load(Number(route.params.id)))
   display: grid;
   grid-template-columns: minmax(0, 1fr) 322px;
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
 }
-.entry-main { min-width: 0; }
+.entry-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+// 主列最后一个面板自动撑满剩余高度，使左右两栏底部对齐
+.entry-main > .panel:last-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.entry-side > .panel:last-child { flex: 1; }
 .entry-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+// 评论面板空状态 / 列表在面板内垂直填满，提示居中展示
+.comment-empty {
+  flex: 1;
+  justify-content: center;
+}
 .entry-tabs { margin-bottom: 20px; }
 
 // ---------- 内容面板（components.css panel） ----------
@@ -1219,7 +1260,7 @@ onMounted(() => load(Number(route.params.id)))
   overflow: hidden;
   border: 1px solid rgba(31, 85, 122, 0.15);
 
-  :deep(.mini-map) { height: 100% !important; border: 0; border-radius: 0; }
+  :deep(.ink-map) { height: 100% !important; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 }
 .loc-card {
   position: absolute;
@@ -1233,6 +1274,19 @@ onMounted(() => load(Number(route.params.id)))
   border-radius: 12px;
   padding: 10px;
   box-shadow: $shadow-base;
+  // 默认隐藏：仅当鼠标悬停在地图高亮市上时淡入
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+
+  &.is-visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
 
   &__img {
     width: 86px;
