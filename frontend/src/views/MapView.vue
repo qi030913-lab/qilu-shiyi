@@ -32,6 +32,8 @@ const mapStore = useMapStore()
 
 const loading = ref(true)
 const mode = ref<MapMode>('bubble')
+// 图层档（首页同款）：水墨地形贴图 / 真实卫星影像（卫星层仅省域档生效，下钻后回到水墨档）
+const mapLayer = ref<'map' | 'satellite'>('map')
 const regionStats = ref<RegionStat[]>([])
 const districtStats = ref<RegionStat[]>([])
 const markers = ref<MapMarker[]>([])
@@ -306,9 +308,13 @@ const featuredOrg = computed(
         <p class="map-view__hint">省 → 市 → 区县三级下钻，滚轮缩放，拖拽平移</p>
       </div>
 
-      <!-- 水墨大地图：远山云海舞台 + 题诗 / 罗盘 / 缩放 / 黄海竖字 / 底部工具条 -->
+      <!-- 水墨大地图（首页同款点景插画档）：远山云海舞台 + 地形贴图 + 题诗 / 罗盘 / 缩放 / 黄海竖字 / 图层与工具条 -->
       <section class="panel map-panel">
-        <div class="map-stage" :style="{ '--map-stage-bg': `url(${stageBg})` }">
+        <div
+          class="map-stage"
+          :class="{ 'map-stage--satellite': mapLayer === 'satellite' }"
+          :style="{ '--map-stage-bg': `url(${stageBg})` }"
+        >
           <p class="map-stage__poem">一图览齐鲁<br />拾遗见山河</p>
           <div class="map-compass" aria-hidden="true">
             <b>N</b>
@@ -330,12 +336,13 @@ const featuredOrg = computed(
             v-else
             ref="mapRef"
             bare
-            page-style
+            landmarks
             :show-decor="false"
             :mode="mode"
             :markers="markers"
             :region-stats="regionStats"
             :height="isMobile ? 430 : 580"
+            :satellite="mapLayer === 'satellite'"
             @marker-click="onMarkerClick"
           />
           <p class="map-sea-label" aria-hidden="true">黄海</p>
@@ -343,9 +350,30 @@ const featuredOrg = computed(
             <span class="map-dist-tag">
               <InkIcon name="mapPin" :size="16" />{{ currentCrumb.name }}文化资源分布图
             </span>
-            <button class="map-switch" type="button" @click="mapStore.reset()">
-              <InkIcon name="refresh" :size="16" />切换城市
-            </button>
+            <div class="map-stage__actions">
+              <!-- 地图 / 卫星图层切换（首页同款分段控件） -->
+              <div class="map-layers">
+                <button
+                  type="button"
+                  class="map-layers__btn"
+                  :class="{ 'is-active': mapLayer === 'map' }"
+                  @click="mapLayer = 'map'"
+                >
+                  地图
+                </button>
+                <button
+                  type="button"
+                  class="map-layers__btn"
+                  :class="{ 'is-active': mapLayer === 'satellite' }"
+                  @click="mapLayer = 'satellite'"
+                >
+                  卫星
+                </button>
+              </div>
+              <button class="map-switch" type="button" @click="mapStore.reset()">
+                <InkIcon name="refresh" :size="16" />切换城市
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -723,6 +751,15 @@ const featuredOrg = computed(
     margin: 0;
   }
 
+  // 卫星档（首页同款）：题字换浅色，压住夜色卫星影像周边的深海光晕
+  &.map-stage--satellite {
+    .map-stage__poem,
+    .map-sea-label {
+      color: rgba(234, 246, 255, 0.92);
+      text-shadow: 0 1px 12px rgba(6, 30, 50, 0.85);
+    }
+  }
+
   &__poem {
     position: absolute;
     left: 20px;
@@ -842,6 +879,37 @@ const featuredOrg = computed(
   font-weight: 700;
   letter-spacing: 0.04em;
   box-shadow: $shadow-ink;
+}
+.map-stage__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.map-layers {
+  display: flex;
+  background: rgba(255, 254, 251, 0.92);
+  border: 1.5px solid rgba(31, 85, 122, 0.3);
+  border-radius: $radius-base;
+  overflow: hidden;
+
+  &__btn {
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    color: $color-primary-700;
+    transition: all $transition-base;
+
+    & + & {
+      border-left: 1px solid rgba(31, 85, 122, 0.18);
+    }
+    &:hover {
+      background: $color-primary-50;
+    }
+    &.is-active {
+      color: #fff;
+      background: linear-gradient(140deg, $color-primary-500, $color-primary-700);
+    }
+  }
 }
 .map-switch {
   display: inline-flex;
@@ -1303,6 +1371,13 @@ const featuredOrg = computed(
     left: 10px;
     right: 10px;
     bottom: 10px;
+  }
+  .map-stage__actions {
+    gap: 6px;
+  }
+  .map-layers__btn {
+    padding: 8px 12px;
+    font-size: 11.5px;
   }
   .map-dist-tag {
     padding: 8px 13px;
