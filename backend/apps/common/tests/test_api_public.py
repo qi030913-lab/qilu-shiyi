@@ -3,6 +3,7 @@
 import pytest
 
 from apps.entries.models import Entry
+from apps.geo.models import Region
 
 pytestmark = pytest.mark.django_db
 
@@ -38,6 +39,30 @@ def test_region_tree_and_density(client):
     assert sum(row["entryCount"] for row in detail) > 0
     assert client.get("/regions/999999/children").status_code == 404
 
+    # 乡镇/村下拉选项：空态为列表；条目地名写到街道粒度后聚合出选项
+    assert isinstance(client.get("/regions/370102/towns").json(), list)
+    assert client.get("/regions/999999/towns").status_code == 404
+    district_entry = (
+        Entry.objects.filter(
+            status__in=("published", "featured"),
+            deleted_at__isnull=True,
+            region_id__gte=370101,
+        )
+        .exclude(region_name="")
+        .first()
+    )
+    assert district_entry is not None
+    district = Region.objects.get(adcode=district_entry.region_id)
+    anchor = district.short_name or district.name
+    suffix = "测试街道"
+    original = district_entry.region_name
+    district_entry.region_name = (
+        original + suffix if anchor in original else original + anchor + suffix
+    )
+    district_entry.save(update_fields=["region_name"])  # django_db 事务回滚，无需还原
+    towns = client.get(f"/regions/{district_entry.region_id}/towns").json()
+    assert any(t["name"] == suffix and t["entryCount"] >= 1 for t in towns)
+
 
 def test_entries_list_shape_and_filters(client):
     resp = client.get("/entries?page=1&pageSize=9").json()
@@ -64,6 +89,19 @@ def test_entries_list_shape_and_filters(client):
     assert client.get("/entries?status=continuation").json()["total"] == 166
     hot = client.get("/entries?order=hot&pageSize=5").json()["items"]
     assert hot[0]["viewCount"] >= hot[-1]["viewCount"]
+
+    # regionName 模糊（乡镇/村粒度，按条目原始地名匹配）：与 ORM 直查真值一致
+    sample = Entry.objects.filter(
+        status__in=("published", "featured"), deleted_at__isnull=True
+    ).exclude(region_name="").first()
+    frag = sample.region_name[:2]
+    expected = Entry.objects.filter(
+        region_name__icontains=frag,
+        status__in=("published", "featured"),
+        deleted_at__isnull=True,
+    ).count()
+    assert client.get(f"/entries?regionName={frag}").json()["total"] == expected
+    assert client.get("/entries?regionName=").json()["total"] == 166
 
     # 分页上限保护
     assert client.get("/entries?pageSize=999").json()["pageSize"] == 100

@@ -13,7 +13,7 @@ from apps.common.api_errors import not_found
 from apps.common.choices import EntryStatus, RegionLevel
 from apps.entries.models import Entry
 from apps.geo.models import Region
-from apps.geo.schemas import RegionOut, RegionStat
+from apps.geo.schemas import RegionOut, RegionStat, RegionTownOut
 
 router = Router(tags=["行政区"])
 
@@ -114,4 +114,42 @@ def region_detail_stats(request, adcode: int):
             "entryCount": buckets[d.adcode],
         }
         for d in districts
+    ]
+
+
+@router.get(
+    "/regions/{adcode}/towns",
+    response=list[RegionTownOut],
+    summary="区内乡镇/村地名选项（源自条目原始地名，供检索下拉）",
+)
+def region_towns(request, adcode: int):
+    """提取区县内条目原始地名中「区县名之后」的细粒度部分作下拉选项。
+
+    一期词表缺口：行政区表只到区县级，乡镇/村下拉的选项由已有条目聚合派生，
+    条目录入时地名写到街道/村粒度后选项自动丰富；二期导入乡镇/村词表后，
+    仅需替换本端点数据源（region 表新增 town 层级），前端契约不变。
+    """
+    region = Region.objects.filter(adcode=adcode).first()
+    if region is None:
+        raise not_found("行政区不存在", "region_not_found")
+    anchor = region.short_name or region.name
+    counter: dict[str, int] = {}
+    rows = (
+        Entry.objects.filter(status__in=VISIBLE_STATUSES, deleted_at__isnull=True)
+        .filter(region_id=adcode)
+        .values_list("region_name", flat=True)
+    )
+    for raw in rows:
+        name = (raw or "").strip()
+        if not name:
+            continue
+        idx = name.find(anchor)
+        if idx < 0:
+            continue
+        tail = name[idx + len(anchor):].strip(" ·-/、，")
+        if tail:
+            counter[tail] = counter.get(tail, 0) + 1
+    return [
+        {"name": name, "entryCount": count}
+        for name, count in sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
     ]

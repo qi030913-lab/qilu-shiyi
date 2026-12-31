@@ -19,3 +19,10 @@ class RegionStat(Schema):
     name: str
     center: list[float]
     entryCount: int
+
+
+class RegionTownOut(Schema):
+    """乡镇/村地名选项（一期由条目原始地名聚合派生，二期乡镇词表导入后切换数据源）。"""
+
+    name: str
+    entryCount: int

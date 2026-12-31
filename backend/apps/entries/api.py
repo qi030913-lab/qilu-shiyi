@@ -169,6 +169,7 @@ def list_entries(
     keyword: str | None = None,
     categoryKey: str | None = None,
     adcode: int | None = None,
+    regionName: str | None = None,
     tag: str | None = None,
     topicKey: str | None = None,
     status: str | None = None,
@@ -185,6 +186,11 @@ def list_entries(
             qs = qs.filter(region_id__gte=adcode, region_id__lt=adcode + 100)
         else:
             qs = qs.filter(region_id=adcode)
+    if regionName:
+        # 乡镇/村粒度：行政区表只到区县，乡镇/村按条目的原始地名描述模糊匹配
+        name = regionName.strip()
+        if name:
+            qs = qs.filter(region_name__icontains=name)
     if tag:
         qs = qs.filter(entry_tags__tag__name=tag).distinct()
     # C5 修链：首页专题 chip 改传 topicKey（原先误传中文 label 作 tag，筛选必空）
