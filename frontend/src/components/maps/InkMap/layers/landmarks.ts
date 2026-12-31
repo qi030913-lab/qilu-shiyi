@@ -66,7 +66,13 @@ export function landmarkCities(centroids: CentroidMap, narrow: boolean): Set<str
   )
 }
 
-export function buildLandmarkSeries(centroids: CentroidMap, narrow: boolean, excludeCity = ''): ScatterSeriesOption {
+/** scale：插画整体缩放（首页 1；小卡片按地图尺寸传入，如 0.62），文字不低于 9px 保证可读 */
+export function buildLandmarkSeries(
+  centroids: CentroidMap,
+  narrow: boolean,
+  excludeCity = '',
+  scale = 1,
+): ScatterSeriesOption {
   const data = HOME_LANDMARKS.filter(
     (lm) =>
       centroids[lm.city] &&
@@ -91,14 +97,14 @@ export function buildLandmarkSeries(centroids: CentroidMap, narrow: boolean, exc
     data: data as ScatterSeriesOption['data'],
     // 纯装饰：image 符号热区会越入市界，silent 后事件穿透给 geo 区域
     silent: true,
-    symbolSize: narrow ? 22 : 60,
+    symbolSize: Math.round((narrow ? 22 : 60) * scale),
     label: {
       show: true,
       position: 'bottom',
       distance: narrow ? 3 : 5,
       formatter: (p: { data?: unknown }) => cityShort((p.data as { city?: string } | null)?.city ?? ''),
       color: '#ffffff',
-      fontSize: narrow ? 9.5 : 12.5,
+      fontSize: Math.max(9, Number(((narrow ? 9.5 : 12.5) * scale).toFixed(1))),
       fontWeight: 700,
       textShadowColor: 'rgba(21,58,52,0.65)',
       textShadowBlur: 4,

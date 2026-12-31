@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHero from '@/components/ink/PageHero.vue'
 import InkButton from '@/components/ink/InkButton.vue'
-import InkLoadMore from '@/components/ink/InkLoadMore.vue'
+import InkPagination from '@/components/ink/InkPagination.vue'
 import WorksIcon from '@/components/works/WorksIcon.vue'
 import WorkCard from '@/components/common/WorkCard.vue'
 import WorkCardSkeleton from '@/components/common/WorkCardSkeleton.vue'
@@ -33,7 +33,7 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = 6
 const typeFilter = ref<WorkTypeFilter>('all')
-const loadingMore = ref(false)
+const galleryRef = ref<HTMLElement | null>(null)
 
 const curve = ref<GrowthCurve | null>(null)
 const source = ref<ChartSlice[]>([])
@@ -59,7 +59,6 @@ const statIcons: Record<string, string> = {
   coop: 'users',
 }
 
-const hasMore = computed(() => works.value.length < total.value)
 const sourceTotal = computed(() => source.value.reduce((sum, s) => sum + s.value, 0))
 
 onMounted(async () => {
@@ -111,20 +110,23 @@ async function pickType(key: WorkTypeFilter) {
   }
 }
 
-async function loadMore() {
-  if (loadingMore.value || !hasMore.value) return
-  loadingMore.value = true
-  page.value += 1
+// 统一分页条：切页整页替换作品网格，并把展墙滚回可视区顶部
+async function goPage(p: number) {
+  if (loading.value || p === page.value) return
+  loading.value = true
+  page.value = p
   try {
     const resp = await listWorks({
       page: page.value,
       pageSize,
       ...(typeFilter.value === 'all' ? {} : { workType: typeFilter.value }),
     })
-    works.value.push(...resp.items)
+    works.value = resp.items
+    total.value = resp.total
   } finally {
-    loadingMore.value = false
+    loading.value = false
   }
+  galleryRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 function publish() {
@@ -283,7 +285,7 @@ function publish() {
 
         <div class="works-grid ink-fade-in">
           <!-- 左：优秀作品展 -->
-          <section class="panel works-gallery">
+          <section ref="galleryRef" class="panel works-gallery">
             <div class="panel__head">
               <span class="panel__icon"><WorksIcon name="award" :size="18" /></span>
               <h2>优秀作品展</h2>
@@ -314,13 +316,13 @@ function publish() {
             </div>
             <p v-else class="work-empty">该类型作品征集中，期待你的第一份投稿。</p>
 
-            <InkLoadMore
-              v-if="works.length"
-              :has-more="hasMore"
-              :loading="loadingMore"
-              text="加载更多作品"
-              :show-end="false"
-              @more="loadMore"
+            <InkPagination
+              v-if="!loading && works.length"
+              :page="page"
+              :total="total"
+              :page-size="pageSize"
+              :disabled="loading"
+              @change="goPage"
             />
           </section>
 
@@ -337,22 +339,16 @@ function publish() {
               <p class="panel__sub">学生的足迹遍布齐鲁大地，用作品点亮每一座城市。</p>
               <div class="works-map-wrap">
                 <InkMap
+                  bare
+                  landmarks
+                  readonly
+                  :landmark-scale="0.62"
                   :markers="markers"
                   :region-stats="regionStats"
                   :height="350"
                   :show-decor="false"
                 />
                 <p class="works-map__poem" aria-hidden="true">一图见齐鲁<br />青春在记录</p>
-              </div>
-              <div class="map-legend-row">
-                <span class="map-legend__title">作品数量（件）</span>
-                <ul class="map-legend">
-                  <li><i style="--s: 7px"></i>&lt; 10</li>
-                  <li><i style="--s: 10px"></i>10 - 50</li>
-                  <li><i style="--s: 14px"></i>50 - 100</li>
-                  <li><i style="--s: 18px"></i>100 - 200</li>
-                  <li><i style="--s: 23px"></i>&gt; 200</li>
-                </ul>
               </div>
             </section>
 
@@ -668,18 +664,28 @@ function publish() {
   white-space: nowrap;
 }
 
-/* ---------- 三栏主网格（左作品展约 47%，中/右栏各约 26%） ---------- */
+/* ---------- 三栏主网格（左作品展约 47%，中/右栏各约 26%；三栏拉伸至同高，左右底边对齐） ---------- */
 .works-grid {
   display: grid;
   grid-template-columns: 1.85fr 1fr 1.05fr;
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 .works-col {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+}
+// 栏内图表面板均分富余高度、内容垂直居中：底边随最高栏（左侧作品展）对齐
+.works-col .panel--map,
+.works-col .panel--course,
+.works-col .panel--growth,
+.works-col .panel--network {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 .panel {
   background: rgba(255, 254, 251, 0.95);
@@ -765,68 +771,31 @@ function publish() {
   font-size: 13.5px;
   color: $color-ink-400;
 }
-/* ---------- 加载更多：统一分页条 InkLoadMore ---------- */
+/* ---------- 分页：统一分页条 InkPagination ---------- */
 
-/* ---------- 覆盖地图 ---------- */
+/* ---------- 覆盖地图（首页同款悬浮点景样式：bare + landmarks） ---------- */
 .works-map-wrap {
   position: relative;
 
-  :deep(.ink-map) {
-    border: none;
-    border-radius: $radius-base;
-  }
-  // 原型图例在地图下方独立成行，隐藏组件内置的少/多渐变图例
+  // 首页同款：悬浮模式无工具栏（readonly 卡片不下钻）
+  :deep(.ink-map__toolbar) { display: none; }
+  // 首页同款：隐藏组件内置的少/多渐变图例
   :deep(.ink-map__legend) { display: none; }
 }
 .works-map__poem {
   position: absolute;
-  right: 6px;
-  bottom: 26px;
+  right: 14px;
+  bottom: 30px;
   z-index: 2;
   pointer-events: none;
   font-family: $font-brush;
-  font-size: 19px;
+  font-size: 21px;
   line-height: 1.55;
-  letter-spacing: 0.1em;
-  color: $color-primary-700;
-  opacity: 0.72;
-  transform: rotate(-7deg);
+  letter-spacing: 0.14em;
+  color: rgba(31, 85, 122, 0.78);
+  transform: rotate(-8deg);
   text-align: center;
-  text-shadow: 0 1px 6px rgba(255, 254, 251, 0.9);
-}
-.map-legend-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
-  margin-top: 6px;
-}
-.map-legend__title {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: $color-ink-600;
-}
-.map-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  font-size: 11.5px;
-  color: $color-ink-500;
-
-  li {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    white-space: nowrap;
-  }
-  i {
-    width: var(--s);
-    height: var(--s);
-    border-radius: 50%;
-    background: $color-primary-500;
-    display: inline-block;
-  }
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
 }
 
 /* ---------- 响应式：平板 ---------- */
@@ -908,8 +877,8 @@ function publish() {
     svg { width: 13px; height: 13px; }
   }
 
-  // 主网格：作品展整行；地图+成长、课程+关系网两两双列
-  .works-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  // 主网格：作品展整行；地图+成长、课程+关系网两两双列（移动端恢复顶对齐）
+  .works-grid { grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
   .works-col { display: contents; }
   .works-gallery { grid-column: 1 / -1; order: 1; }
   .panel--map { order: 2; }
@@ -982,7 +951,7 @@ function publish() {
     &::-webkit-scrollbar { display: none; }
   }
   // 移动端统一分页条收紧上边距
-  :deep(.ink-load-more) { margin-top: 10px; }
+  :deep(.ink-pagination) { margin-top: 10px; }
 
   // WorkCard 移动压缩（组件本体不改，此处 :deep 覆盖）
   .work-grid :deep(.work-card) {
@@ -1028,13 +997,6 @@ function publish() {
   // 双列图表面板压缩
   .works-map-wrap :deep(.ink-map) { height: 168px !important; }
   .works-map-wrap :deep(.ink-map__toolbar) { display: none; }
-  .works-map__poem { right: 2px; bottom: 12px; font-size: 12px; line-height: 1.5; }
-  .map-legend-row { gap: 6px; margin-top: 4px; }
-  .map-legend__title { font-size: 10px; width: 100%; }
-  .map-legend {
-    gap: 6px 8px;
-
-    li { font-size: 9.5px; }
-  }
+  .works-map__poem { right: 2px; bottom: 10px; font-size: 12px; line-height: 1.5; }
 }
 </style>

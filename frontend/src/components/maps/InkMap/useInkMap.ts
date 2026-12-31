@@ -18,6 +18,8 @@ export interface InkMapProps {
   regionStats: RegionStat[]
   readonly?: boolean
   landmarks?: boolean
+  /** 点景插画缩放：首页 1，小卡片按地图尺寸缩小（如 0.62） */
+  landmarkScale?: number
   pageStyle?: boolean
   /** 高亮模式（文化地图页）：地图锁定省域不变，选中市以 regions 高亮，不再下钻切图 */
   highlight?: boolean
@@ -237,7 +239,14 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
       // 钉住模式：与文化地图页选中档一致——只有区域高亮 + 点景插画（高亮市除外），不画朱砂红点
       series: props.pinnedCity
         ? useLandmarks
-          ? [buildLandmarkSeries(centroids.value, narrow.value, pinnedFeatureName.value)]
+          ? [
+              buildLandmarkSeries(
+                centroids.value,
+                narrow.value,
+                pinnedFeatureName.value,
+                props.landmarkScale ?? 1,
+              ),
+            ]
           : []
         : props.highlight && mapStore.level !== 'province'
           ? []
@@ -250,7 +259,7 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
                     narrow.value,
                   ),
                 ]
-              : [buildLandmarkSeries(centroids.value, narrow.value)]
+              : [buildLandmarkSeries(centroids.value, narrow.value, '', props.landmarkScale ?? 1)]
             : props.mode === 'bubble'
               ? [
                   buildBubbleSeries(

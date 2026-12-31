@@ -25,6 +25,8 @@ const props = withDefaults(
     bare?: boolean
     // 点景插画模式：省级以抠白地标替代气泡，市名挂图标下方（首页用）
     landmarks?: boolean
+    // 点景插画缩放：首页 1；小卡片按地图尺寸缩小（如 0.62）
+    landmarkScale?: number
     // 地图页档：暗绿市名 + 白描影 + 浅苔绿区块 + 半透气泡
     pageStyle?: boolean
     // 高亮模式（文化地图页）：地图锁定省域不变，选中市高亮，不切换边界
@@ -41,6 +43,7 @@ const props = withDefaults(
     height: 560,
     bare: false,
     landmarks: false,
+    landmarkScale: 1,
     pageStyle: false,
     highlight: false,
     satellite: false,
