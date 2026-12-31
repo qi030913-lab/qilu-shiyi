@@ -24,7 +24,19 @@ withDefaults(
 .ink-skeleton {
   background: linear-gradient(90deg, #e3ecf2 25%, rgba(173, 203, 223, 0.45) 37%, #e3ecf2 63%);
   background-size: 400% 100%;
-  animation: ink-shimmer 1.4s ease infinite;
+  // 出现时缓慢淡入，避免骨架块生硬闪现
+  animation:
+    ink-skel-enter 0.6s ease both,
+    ink-shimmer 1.4s ease infinite;
+
+  @keyframes ink-skel-enter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 
   @keyframes ink-shimmer {
     0% {

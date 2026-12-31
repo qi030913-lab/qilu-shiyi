@@ -106,6 +106,29 @@ body::before {
   opacity: 0;
 }
 
+// ---- 加载态过渡：骨架 -> 真实内容 淡入上浮 ----
+// 用法：在骨架屏 v-if 的真实内容分支容器上加 .ink-fade-in
+@keyframes ink-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ink-fade-in {
+  animation: ink-fade-in 0.85s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-fade-in {
+    animation: none;
+  }
+}
+
 ::selection {
   background: rgba(47, 109, 150, 0.22);
 }

@@ -15,7 +15,14 @@ interface InkLoadingBinding {
 }
 
 const OVERLAY_CLASS = 'ink-loading-overlay'
+const HIDE_CLASS = 'ink-loading-overlay--hide'
 const PARENT_CLASS = 'ink-loading-parent--relative'
+
+// 遮罩淡出延时（与 CSS transition 同步）
+const FADE_MS = 400
+
+// 每个宿主元素正在进行的淡出定时器（避免快速切换 loading 时互相打架）
+const hideTimers = new WeakMap<HTMLElement, number>()
 
 const STYLE_ID = 'ink-loading-style'
 
@@ -30,7 +37,10 @@ const css = `
   padding: 24px;
   background: rgba(253, 251, 245, 0.78);
   border-radius: inherit;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.4s ease;
+}
+.ink-loading-overlay--hide {
+  opacity: 0;
 }
 .ink-loading-overlay .ink-loading-lines {
   display: flex;
@@ -111,11 +121,14 @@ function mount(el: HTMLElement, binding: InkLoadingBinding) {
   if (!shown) return
   const overlay = createOverlay(text)
   overlay.dataset.inkLoading = ''
+  // 淡入：先隐藏，下一帧再显示，触发 CSS transition
+  overlay.classList.add(HIDE_CLASS)
   if (getComputedStyle(el).position === 'static') {
     el.classList.add(PARENT_CLASS)
     overlay.dataset.inkLoadingRelative = ''
   }
   el.appendChild(overlay)
+  requestAnimationFrame(() => overlay.classList.remove(HIDE_CLASS))
 }
 
 function sync(el: HTMLElement, binding: InkLoadingBinding) {
@@ -126,9 +139,29 @@ function sync(el: HTMLElement, binding: InkLoadingBinding) {
     return
   }
   if (!shown && overlay) {
-    overlay.remove()
-    if (el.classList.contains(PARENT_CLASS)) el.classList.remove(PARENT_CLASS)
+    // 淡出后再移除；期间若重新 loading，则取消淡出并恢复显示
+    overlay.classList.add(HIDE_CLASS)
+    const prev = hideTimers.get(el)
+    if (prev) window.clearTimeout(prev)
+    const timer = window.setTimeout(() => {
+      hideTimers.delete(el)
+      // 淡出期间未重新 loading 才真正移除
+      if (el.querySelector(`:scope > .${OVERLAY_CLASS}`) === overlay) {
+        overlay?.remove()
+        if (el.classList.contains(PARENT_CLASS)) el.classList.remove(PARENT_CLASS)
+      }
+    }, FADE_MS)
+    hideTimers.set(el, timer)
     return
+  }
+  // 淡出期间重新 loading：取消淡出，淡入恢复
+  if (shown && overlay?.classList.contains(HIDE_CLASS)) {
+    const prev = hideTimers.get(el)
+    if (prev) {
+      window.clearTimeout(prev)
+      hideTimers.delete(el)
+    }
+    overlay.classList.remove(HIDE_CLASS)
   }
   // 已显示时仅同步文案（如从无文案切换到带文案）
   if (overlay) {
