@@ -55,10 +55,10 @@ const features = [
 
 .auth-page {
   padding: $sp-10 0 $sp-12;
+  // 透出全局淡青水墨底，仅叠两抹青绿晕染
   background:
     radial-gradient(680px 260px at 12% 8%, rgba(125, 170, 200, 0.22), transparent 60%),
-    radial-gradient(560px 240px at 92% 90%, rgba(74, 166, 148, 0.16), transparent 60%),
-    $color-paper-100;
+    radial-gradient(560px 240px at 92% 90%, rgba(74, 166, 148, 0.16), transparent 60%);
   min-height: calc(100vh - #{$header-height});
 
   &__inner {

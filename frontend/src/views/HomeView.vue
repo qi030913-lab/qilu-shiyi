@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useEntryStore } from '@/stores/entry'
@@ -14,13 +14,10 @@ import { categorySubtitles } from '@/constants/labels'
 import { visualOf } from '@/utils/categoryVisual'
 import {
   catsGridVars,
-  heroImageSrc,
   sectionOrderMap,
   stripGridVars,
   visibleOrdered,
 } from '@/utils/layoutView'
-import heroBg from '@/assets/images/home/hero-bg.webp'
-import boardBg from '@/assets/images/home/board-bg.webp'
 import InkMap from '@/components/maps/InkMap/InkMap.vue'
 import InkTabs, { type TabItem } from '@/components/ink/InkTabs.vue'
 import InkButton from '@/components/ink/InkButton.vue'
@@ -46,7 +43,8 @@ const layout = computed(() => site.tree)
 const branding = computed(() => layout.value.branding)
 const homeCfg = computed(() => layout.value.home)
 const heroCfg = computed(() => branding.value.hero)
-const heroBgSrc = computed(() => heroImageSrc(heroCfg.value.imageUrl, heroBg))
+// 默认透出全局固定山水层；仅管理员上传自定义底图时才铺图
+const heroBgSrc = computed(() => heroCfg.value.imageUrl ?? '')
 const stripPageSize = computed(() => homeCfg.value.strip.pageSize)
 const stripTabs = computed<TabItem[]>(() =>
   visibleOrdered(homeCfg.value.strip.tabs).map((tab) => ({ key: tab.key, label: tab.label })),
@@ -91,6 +89,14 @@ const topic = ref('')
 const source = ref('')
 const filterTab = ref('entry')
 
+// 窄屏档位：地图卡高度与点景密度跟随视口（对齐静态高保真版移动双列布局）
+const narrow = ref(false)
+let narrowMq: MediaQueryList | null = null
+function onNarrowChange(e: MediaQueryListEvent | MediaQueryList) {
+  narrow.value = e.matches
+}
+const mapHeight = computed(() => (narrow.value ? 320 : 648))
+
 const dotClass: Record<string, string> = {
   primary: 'dot--primary',
   cinnabar: 'dot--cinnabar',
@@ -100,7 +106,13 @@ const dotClass: Record<string, string> = {
 
 const catVisual = (key: string) => visualOf(key)
 
+// 毛笔字体缺间隔号字形，slogan 的 · 拆出来走 sans 小中点
+const sloganParts = computed(() => heroCfg.value.slogan.split(/(·)/))
+
 onMounted(async () => {
+  narrowMq = window.matchMedia('(max-width: 860px)')
+  narrow.value = narrowMq.matches
+  narrowMq.addEventListener('change', onNarrowChange)
   mapStore.reset()
   await Promise.all([
     entryStore.fetchCategories(),
@@ -109,6 +121,7 @@ onMounted(async () => {
     loadRailData(),
   ])
 })
+onUnmounted(() => narrowMq?.removeEventListener('change', onNarrowChange))
 
 // 装修树非阻塞首载可能晚于挂载：pageSize 变化时按当前 Tab 重拉，避免首屏请求停留在默认值
 watch(stripPageSize, () => {
@@ -202,32 +215,34 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 
 <template>
   <div class="home" :style="homeCssVars">
-    <!-- ============ 山水舞台：Hero + 分类卡 + 看板共用连续水墨底，条带区换宣纸底 ============ -->
+    <!-- ============ 山水舞台：Hero + 分类卡 + 看板共用全局固定水墨底 ============ -->
     <!-- 舞台内含三个可排序分区，其 flex order 取末位 board 的序号与条带区比较；分区只许 v-show 不许 v-if，保住负 margin 叠压 -->
     <div class="home-stage" :style="{ order: sectionOrder.board }">
-    <!-- ============ 水墨山水 Hero（实景照片 + 文字重绘） ============ -->
+    <!-- ============ 水墨山水 Hero（全局固定山水 + 顶部纸罩 + 文字重绘） ============ -->
     <section
       v-show="sectionVisible.hero"
       class="home-hero"
       :style="{ order: sectionOrder.hero }"
     >
-      <div class="home-hero__media">
+      <div v-if="heroBgSrc" class="home-hero__media">
         <img class="home-hero__bg" :src="heroBgSrc" alt="" aria-hidden="true" />
         <div class="home-hero__veil" aria-hidden="true" />
-        <div class="home-hero__grain" aria-hidden="true" />
       </div>
       <div class="home-hero__inner container">
-        <p class="home-hero__poem">
-          <template v-for="(line, pi) in heroCfg.poem" :key="pi">
-            <br v-if="pi > 0" />{{ line }}
-          </template>
-        </p>
         <h1 class="home-hero__title brush-title">
           {{ heroCfg.title }}
           <span class="home-hero__seal">{{ heroCfg.sealText }}</span>
         </h1>
-        <p class="home-hero__slogan song-text">{{ heroCfg.slogan }}</p>
+        <p class="home-hero__slogan">
+          <template v-for="(part, i) in sloganParts" :key="i">
+            <i v-if="part === '·'" class="home-hero__dot">·</i>
+            <template v-else>{{ part }}</template>
+          </template>
+        </p>
         <p class="home-hero__sub">{{ heroCfg.sub }}</p>
+      </div>
+      <div class="home-hero__poem" aria-hidden="true">
+        <p v-for="(line, pi) in heroCfg.poem" :key="pi">{{ line }}</p>
       </div>
     </section>
 
@@ -235,7 +250,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     <!-- order 跟随 Hero：管理员重排 Hero 后轮播仍贴在其下一位 -->
     <BannerCarousel :style="{ order: sectionOrder.hero }" />
 
-    <!-- ============ 七大分类卡 ============ -->
+    <!-- ============ 七大分类卡（上浮压住 Hero 底边） ============ -->
     <section
       v-show="sectionVisible.cats"
       class="container home-cats"
@@ -245,33 +260,27 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
         v-for="cat in categories"
         :key="cat.key"
         :to="`/entries?categoryKey=${cat.key}`"
-        class="home-cats__item card hover-lift"
+        class="home-cats__item"
       >
-        <CategoryCover :category-key="cat.key" :show-glyph="false" class="home-cats__cover" height="96px" />
-        <div class="home-cats__text">
-          <span
-            class="home-cats__icon"
-            :style="{ color: catVisual(cat.key).tint.fg, background: catVisual(cat.key).tint.bg }"
-          >
-            <InkIcon :name="catVisual(cat.key).icon" :size="16" :stroke-width="1.9" />
-          </span>
-          <span class="home-cats__meta">
-            <span class="home-cats__label">{{ cat.label }}</span>
-            <span class="home-cats__sub">{{ categorySubtitles[cat.key] }}</span>
-          </span>
+        <CategoryCover :category-key="cat.key" :show-glyph="false" class="home-cats__cover" height="108px" />
+        <div class="home-cats__body">
+          <div class="home-cats__head">
+            <span class="home-cats__icon" :style="{ background: catVisual(cat.key).color }">
+              <InkIcon :name="catVisual(cat.key).icon" :size="16" :stroke-width="1.9" />
+            </span>
+            <span class="home-cats__name" :style="{ color: catVisual(cat.key).color }">{{ cat.label }}</span>
+          </div>
+          <p class="home-cats__desc">{{ categorySubtitles[cat.key] }}</p>
         </div>
       </RouterLink>
     </section>
 
-    <!-- ============ 三栏看板：检索 / 地图 / 数据（山水雾化底 + 磨砂浮卡） ============ -->
+    <!-- ============ 三栏主区：检索 / 青绿山水地图 / 数据（全局山水底 + 素纸卡） ============ -->
     <section
       v-show="sectionVisible.board"
       class="home-board"
       :style="{ order: sectionOrder.board }"
     >
-      <div class="home-board__media" aria-hidden="true">
-        <img class="home-board__bg" :src="boardBg" alt="" />
-      </div>
       <div class="container home-board__grid">
       <!-- 左：条目检索 -->
       <aside v-show="boardBlocks.filter" class="home-filter card">
@@ -288,79 +297,108 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           </button>
         </div>
 
-        <div class="home-filter__group">
-          <p class="home-filter__name"><InkIcon name="home" :size="15" /> 按来源</p>
-          <select class="home-filter__select" disabled>
-            <option>山东省</option>
-          </select>
-          <select v-model="cityAdcode" class="home-filter__select">
-            <option value="">选择地市</option>
-            <option v-for="c in cities" :key="c.adcode" :value="String(c.adcode)">{{ c.name }}</option>
-          </select>
-          <select class="home-filter__select" disabled>
-            <option>选择区县</option>
-          </select>
-          <select class="home-filter__select" disabled>
-            <option>选择乡镇/村</option>
-          </select>
-        </div>
+        <div class="home-filter__body">
+          <div class="home-filter__group">
+            <p class="home-filter__name"><InkIcon name="home" :size="16" /> 按来源</p>
+            <div class="home-filter__selects">
+              <label class="home-filter__select">
+                <select disabled>
+                  <option>山东省</option>
+                </select>
+              </label>
+              <label class="home-filter__select">
+                <select v-model="cityAdcode">
+                  <option value="">选择地市</option>
+                  <option v-for="c in cities" :key="c.adcode" :value="String(c.adcode)">{{ c.name }}</option>
+                </select>
+              </label>
+              <label class="home-filter__select">
+                <select disabled>
+                  <option>选择区县</option>
+                </select>
+              </label>
+              <label class="home-filter__select">
+                <select disabled>
+                  <option>选择乡镇/村</option>
+                </select>
+              </label>
+            </div>
+          </div>
 
-        <div class="home-filter__group">
-          <p class="home-filter__name"><InkIcon name="clock" :size="15" /> 按状态</p>
-          <div class="home-filter__chips">
-            <button
-              v-for="s in statusChips"
-              :key="s.key"
-              class="mini-chip"
-              :class="{ 'is-active': statusKey === s.key }"
-              @click="pickChip('status', s.key)"
-            >
-              {{ s.label }}
-            </button>
+          <div class="home-filter__group">
+            <p class="home-filter__name"><InkIcon name="clock" :size="16" /> 按状态</p>
+            <div class="home-filter__chips">
+              <button
+                v-for="s in statusChips"
+                :key="s.key"
+                class="home-chip"
+                :class="{ 'is-active': statusKey === s.key }"
+                @click="pickChip('status', s.key)"
+              >
+                {{ s.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="home-filter__group">
+            <p class="home-filter__name"><InkIcon name="tag" :size="16" /> 按专题</p>
+            <div class="home-filter__chips">
+              <button
+                v-for="t in topicChips"
+                :key="t.key"
+                class="home-chip"
+                :class="{ 'is-active': topic === t.key }"
+                @click="pickChip('topic', t.key)"
+              >
+                {{ t.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="home-filter__group">
+            <p class="home-filter__name"><InkIcon name="users" :size="16" /> 按供稿</p>
+            <div class="home-filter__chips">
+              <button
+                v-for="c in sourceChips"
+                :key="c.key"
+                class="home-chip"
+                :class="{ 'is-active': source === c.key }"
+                @click="pickChip('source', c.key)"
+              >
+                {{ c.label }}
+              </button>
+            </div>
           </div>
         </div>
 
-        <div class="home-filter__group">
-          <p class="home-filter__name"><InkIcon name="tag" :size="15" /> 按专题</p>
-          <div class="home-filter__chips">
-            <button
-              v-for="t in topicChips"
-              :key="t.key"
-              class="mini-chip"
-              :class="{ 'is-active': topic === t.key }"
-              @click="pickChip('topic', t.key)"
-            >
-              {{ t.label }}
-            </button>
-          </div>
-        </div>
-
-        <div class="home-filter__group">
-          <p class="home-filter__name"><InkIcon name="users" :size="15" /> 按供稿</p>
-          <div class="home-filter__chips">
-            <button
-              v-for="c in sourceChips"
-              :key="c.key"
-              class="mini-chip"
-              :class="{ 'is-active': source === c.key }"
-              @click="pickChip('source', c.key)"
-            >
-              {{ c.label }}
-            </button>
-          </div>
-        </div>
-
-        <InkButton block @click="searchEntries">
-          <InkIcon name="search" :size="16" /> 搜索条目
+        <InkButton block class="home-filter__btn" @click="searchEntries">
+          <InkIcon name="search" :size="17" /> 搜索条目
         </InkButton>
       </aside>
 
-      <!-- 中：水墨地图预览（bare 悬浮模式：无纸卡白底，地图直接浮在山水背景上） -->
-      <div v-show="boardBlocks.map" class="home-map">
-        <LoadingBlock v-if="mapLoading" text="正在铺陈水墨地图…" min-height="480px" />
+      <!-- 中：青绿山水地图（远山云海舞台 + 茶金边界 + 白色市名 + 点景插画） -->
+      <div v-show="boardBlocks.map" class="home-map card">
+        <LoadingBlock v-if="mapLoading" text="正在铺陈水墨地图…" :min-height="`${mapHeight}px`" />
         <template v-else>
-          <InkMap bare :markers="markers" :region-stats="regionStats" :height="480" :show-decor="true" />
-          <p class="home-map__poem brush-title">一图阅齐鲁<br />拾遗见山河</p>
+          <InkMap
+            bare
+            landmarks
+            readonly
+            :markers="markers"
+            :region-stats="regionStats"
+            :height="mapHeight"
+            :show-decor="false"
+            class="home-map__chart"
+          />
+          <div class="home-map__compass" aria-hidden="true">
+            <b>N</b>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 3v18M12 3l-4 6h8l-4-6Z" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <p class="home-map__poem home-map__poem--desk brush-title">一图阅齐鲁<br />拾遗见山河</p>
+          <p class="home-map__poem home-map__poem--mobile brush-title">一图览齐鲁<br />拾遗见山河</p>
+          <p class="home-map__sea brush-title" aria-hidden="true">黄海</p>
           <div class="home-map__layers">
             <button
               class="home-map__layer"
@@ -377,6 +415,9 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
               卫星
             </button>
           </div>
+          <InkButton size="sm" class="home-map__explore" @click="router.push('/map')">
+            <InkIcon name="mapPin" :size="16" /> 探索齐鲁地图
+          </InkButton>
         </template>
       </div>
 
@@ -404,7 +445,8 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
             <li v-for="n in news" :key="n.id">
               <span class="home-news__dot" :class="dotClass[n.dot] ?? 'dot--primary'" />
               <span class="home-news__title">{{ n.title }}</span>
-              <span class="home-news__date">{{ n.date.slice(5) }}</span>
+              <span class="home-news__date home-news__date--full">{{ n.date }}</span>
+              <span class="home-news__date home-news__date--short">{{ n.date.slice(5) }}</span>
             </li>
           </ul>
         </div>
@@ -413,26 +455,28 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
         <RouterLink
           v-show="sectionVisible.aiBanner && aiBannerCfg.visible"
           :to="aiBannerCfg.link"
-          class="home-ai card hover-lift"
+          class="home-ai"
           :style="{ order: (sectionOrder.aiBanner ?? 4) * 10 }"
         >
           <div class="home-ai__text">
             <h2>{{ aiBannerCfg.title }}</h2>
             <p>{{ aiBannerCfg.desc }}</p>
-            <span class="home-ai__btn"><InkIcon name="spark" :size="14" /> {{ aiBannerCfg.buttonText }} <InkIcon name="arrowRight" :size="13" /></span>
+            <span class="home-ai__btn">{{ aiBannerCfg.buttonText }} <InkIcon name="arrowRight" :size="13" /></span>
           </div>
-          <svg class="home-ai__robot" viewBox="0 0 120 110" fill="none" aria-hidden="true">
-            <ellipse cx="60" cy="102" rx="34" ry="6" fill="rgba(31,85,122,0.12)" />
-            <rect x="34" y="58" width="52" height="40" rx="16" fill="#ffffff" stroke="#cddded" stroke-width="2" />
-            <circle cx="48" cy="76" r="5" fill="#2f6d96" />
-            <circle cx="72" cy="76" r="5" fill="#2f6d96" />
-            <path d="M50 88q10 8 20 0" stroke="#7daac8" stroke-width="2.4" stroke-linecap="round" />
-            <rect x="30" y="20" width="60" height="44" rx="18" fill="#fdfefb" stroke="#2f6d96" stroke-width="2.4" />
-            <path d="M60 20v-8" stroke="#2f6d96" stroke-width="2.4" stroke-linecap="round" />
-            <circle cx="60" cy="9" r="4" fill="#4aa694" />
-            <rect x="42" y="34" width="13" height="13" rx="4" fill="#1f557a" />
-            <rect x="65" y="34" width="13" height="13" rx="4" fill="#1f557a" />
-            <path d="M30 66q-12 2-12 16M90 66q12 2 12 16" stroke="#cddded" stroke-width="4" stroke-linecap="round" />
+          <svg class="home-ai__robot" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+            <path d="M60 14v9" stroke="#2f6d96" stroke-width="3" stroke-linecap="round" />
+            <circle cx="60" cy="11" r="5.5" fill="#4d88ae" />
+            <rect x="26" y="26" width="68" height="56" rx="17" fill="#fdfefe" stroke="#2f6d96" stroke-width="3" />
+            <rect x="19" y="42" width="8" height="22" rx="4" fill="#7daac8" />
+            <rect x="93" y="42" width="8" height="22" rx="4" fill="#7daac8" />
+            <rect x="36" y="40" width="48" height="27" rx="13.5" fill="#163850" />
+            <circle cx="50" cy="53.5" r="4.5" fill="#7dd3fc" />
+            <circle cx="70" cy="53.5" r="4.5" fill="#7dd3fc" />
+            <path d="M52 61c2.4 2.6 5.6 3.4 8 0" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round" />
+            <circle cx="46" cy="76" r="3.2" fill="#adcbdf" />
+            <circle cx="60" cy="76" r="3.2" fill="#adcbdf" />
+            <circle cx="74" cy="76" r="3.2" fill="#adcbdf" />
+            <path d="M47 92c4 4 22 4 26 0" stroke="#2f6d96" stroke-width="3" stroke-linecap="round" />
           </svg>
         </RouterLink>
       </aside>
@@ -444,13 +488,13 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     <!-- ============ 条目分区 ============ -->
     <section
       v-show="sectionVisible.strip"
-      class="container home-strip"
+      class="container home-strip card"
       :style="{ order: sectionOrder.strip }"
     >
       <div class="home-strip__head">
-        <InkTabs :model-value="homeTab" :tabs="stripTabs" @change="switchTab" />
+        <InkTabs :model-value="homeTab" :tabs="stripTabs" class="home-strip__tabs" @change="switchTab" />
         <RouterLink :to="stripKind === 'works' ? '/works' : '/entries'" class="home-strip__more">
-          查看更多 <InkIcon name="arrowRight" :size="14" />
+          查看更多 <InkIcon name="arrowRight" :size="15" />
         </RouterLink>
       </div>
 
@@ -474,9 +518,6 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
-// 与素材提取脚本 MIST 常量同源：山水舞台的统一雾色，保证 hero/分类卡缝隙/看板三处无接缝
-$mist: #ecf3f8;
-
 // C5：根与舞台改为纵向 flex 容器，分区排序经内联 order 生效（flex 项不发生 margin 折叠，
 // 但现有相邻边距本就无折叠依赖，负 margin 叠压关系逐像素保留，默认树 order 即 DOM 序）
 .home {
@@ -484,10 +525,9 @@ $mist: #ecf3f8;
   flex-direction: column;
 }
 
-// ---------- 山水舞台（Hero + 分类 + 看板连续水墨底） ----------
+// ---------- 山水舞台（Hero + 分类 + 看板共用全局固定水墨底） ----------
 .home-stage {
   position: relative;
-  background: $mist;
   display: flex;
   flex-direction: column;
 }
@@ -495,198 +535,200 @@ $mist: #ecf3f8;
 // ---------- Hero ----------
 .home-hero {
   position: relative;
-  // 上提一个头部高度，让透明导航直接叠在山水照片上
-  margin-top: -#{$header-height};
+  // 上提一个头部高度，让半透导航直接叠在山水上
+  margin-top: calc(-1 * #{$header-height});
+  padding-top: $header-height;
+  min-height: 392px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   overflow: hidden;
 
+  // 顶部纸罩压暗保证标题可读，底部完全透明与全局背景无缝衔接
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg,
+      rgba(245, 249, 252, 0.45) 0%,
+      rgba(245, 249, 252, 0.08) 42%,
+      rgba(238, 244, 248, 0) 76%);
+    pointer-events: none;
+  }
+
+  // 自定义上传底图（装修树）才铺图
   &__media {
     position: absolute;
     inset: 0;
   }
-
   &__bg {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    // Seedream 母版上半部天空留白较多，取景偏下保住古建屋顶/云海/海面亭阁
     object-position: center 38%;
   }
-
-  // 底部渐隐入舞台统一雾色（非宣纸暖色），与看板山水顶缘同色衔接
   &__veil {
     position: absolute;
     inset: 0;
-    background:
-      linear-gradient(180deg, rgba(253, 251, 245, 0.12) 0%, rgba(253, 251, 245, 0) 30%, rgba(236, 243, 248, 0) 62%, $mist 96%),
-      radial-gradient(900px 300px at 50% 38%, rgba(253, 251, 245, 0.5), transparent 72%);
-  }
-
-  &__grain {
-    position: absolute;
-    inset: 0;
-    @include paper-grain(0.1);
+    background: linear-gradient(180deg,
+      rgba(245, 249, 252, 0.45) 0%,
+      rgba(245, 249, 252, 0.08) 42%,
+      rgba(238, 244, 248, 0.84) 100%);
   }
 
   &__inner {
     position: relative;
-    z-index: 1;
-    padding-top: calc(#{$header-height} + #{$sp-12});
-    padding-bottom: $sp-12;
-    text-align: center;
-    // 设计稿山水区高 ~350/1536，桌面端给足画幅让左右山景与中央标题舒展
-    min-height: 408px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
-
-  &__poem {
-    position: absolute;
-    right: $sp-10;
-    top: calc(#{$header-height} + #{$sp-6});
-    text-align: left;
-    font-family: $font-brush;
-    font-size: $fs-lg;
-    line-height: 1.85;
-    color: $color-primary-700;
-    opacity: 0.72;
+    z-index: 2;
+    padding: 46px 24px 58px;
   }
 
   &__title {
-    font-size: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    font-size: 66px;
+    line-height: 1.1;
     color: $color-ink-900;
-    letter-spacing: 0.12em;
-    display: inline-flex;
-    align-items: flex-start;
-    gap: $sp-3;
-    text-shadow: 0 2px 16px rgba(253, 251, 245, 0.7);
+    letter-spacing: 0.1em;
+    text-shadow: 0 2px 14px rgba(255, 255, 255, 0.75);
   }
 
   &__seal {
     align-self: flex-start;
-    margin-top: 10px;
-    padding: 4px 6px;
-    font-size: $fs-sm;
-    font-family: $font-sans;
-    letter-spacing: 0.1em;
-    color: #fff;
-    background: $color-cinnabar-500;
-    border-radius: 4px;
-    transform: rotate(-4deg);
+    margin-top: 8px;
+    width: 26px;
+    height: 34px;
+    padding-block: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(160deg, #d4503f, $color-cinnabar-600);
+    color: #fff7f0;
+    font-family: $font-brush;
+    font-size: 15px;
+    line-height: 1.05;
+    writing-mode: vertical-rl;
+    border-radius: $radius-sm;
+    box-shadow: inset 0 0 0 1.5px rgba(255, 240, 235, 0.55), 0 2px 6px rgba(169, 50, 38, 0.35);
+    letter-spacing: 0;
   }
 
   &__slogan {
-    margin-top: $sp-5;
-    font-size: $fs-xl;
+    margin-top: 14px;
+    font-size: 23px;
+    font-weight: 700;
     color: $color-ink-800;
-    letter-spacing: 0.08em;
-    text-shadow: 0 1px 10px rgba(253, 251, 245, 0.8);
+    letter-spacing: 0.06em;
+  }
+  &__dot {
+    font-style: normal;
+    color: $color-primary-500;
+    margin-inline: 10px;
   }
 
   &__sub {
-    margin-top: $sp-3;
-    font-size: $fs-base;
+    margin-top: 10px;
+    font-size: 14.5px;
     color: $color-ink-600;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.12em;
+  }
+
+  &__poem {
+    position: absolute;
+    right: 5.5%;
+    top: 31%;
+    z-index: 2;
+    transform: rotate(-9deg);
+    font-family: $font-brush;
+    font-size: 21px;
+    line-height: 1.75;
+    color: rgba(44, 62, 72, 0.78);
+    text-align: left;
+    letter-spacing: 0.12em;
+
+    p { white-space: nowrap; }
   }
 }
 
-// ---------- 分类卡 ----------
+// ---------- 七分类卡（上浮压住 Hero 底边） ----------
 .home-cats {
   position: relative;
-  z-index: 2;
-  margin-top: -#{$sp-10};
+  z-index: 3;
+  margin-top: -40px;
   display: grid;
   // C5：列数走装修树 CSS 变量，默认树 7 列与旧硬编码一致；md 以下横滑模式不受影响
-  grid-template-columns: repeat(var(--cats-cols, 7), 1fr);
-  gap: $sp-3;
+  grid-template-columns: repeat(var(--cats-cols, 7), minmax(0, 1fr));
+  gap: 14px;
 
   &__item {
-    padding: 0;
+    background: rgba(255, 254, 251, 0.96);
+    border: $border-light;
+    border-radius: $radius-lg;
     overflow: hidden;
+    box-shadow: $shadow-sm;
+    transition: transform $transition-base, box-shadow $transition-base;
+    cursor: pointer;
+
+    &:hover {
+      transform: translateY(-5px);
+      box-shadow: $shadow-base;
+      .home-cats__cover :deep(img) { transform: scale(1.06); }
+    }
   }
 
   &__cover {
     width: 100%;
     flex-shrink: 0;
+    overflow: hidden;
+
+    :deep(img) { transition: transform 0.5s ease; }
   }
 
-  &__text {
+  &__body { padding: 10px 12px 13px; }
+  &__head {
     display: flex;
     align-items: center;
-    gap: $sp-2;
-    padding: $sp-3;
+    gap: 7px;
   }
 
   &__icon {
     flex-shrink: 0;
-    width: 32px;
-    height: 32px;
+    width: 27px;
+    height: 27px;
     border-radius: 50%;
     @include flex-center;
+    color: #fff;
   }
 
-  &__meta {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-  }
-
-  &__label {
-    font-size: $fs-md;
-    font-weight: 600;
-    color: $color-ink-900;
+  &__name {
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
     white-space: nowrap;
   }
 
-  &__sub {
-    margin-top: 1px;
-    font-size: $fs-xs;
+  &__desc {
+    margin-top: 5px;
+    font-size: 11.5px;
     color: $color-ink-500;
     @include ellipsis;
   }
 }
 
-// ---------- 三栏看板（山水雾化底 + 磨砂浮卡） ----------
+// ---------- 三栏主区 ----------
 .home-board {
   position: relative;
-  margin-top: $sp-4;
-  padding: $sp-5 0 $sp-8;
-  // 注意：section 不能加 overflow:hidden，否则左栏 position:sticky 失效；裁剪交给 media 层
-
-  &__media {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-
-    // Seedream 雾化母版自带山海色相，仅叠一层很淡的青蓝晕染统一卡缝间色温
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(120% 95% at 78% 26%, rgba(47, 109, 150, 0.06), transparent 62%),
-        linear-gradient(180deg, rgba(47, 109, 150, 0.04), rgba(236, 243, 248, 0) 55%);
-    }
-  }
-
-  &__bg {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    // 偏下取景，让层峦与云海落在卡片缝隙区，底缘 PAPER 渐隐由素材本身负责
-    object-position: center 32%;
-    filter: saturate(1.2) contrast(1.04);
-  }
+  margin-top: 22px;
 
   &__grid {
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: 248px minmax(0, 1fr) 308px;
-    gap: $sp-5;
-    align-items: start;
+    grid-template-columns: 256px minmax(0, 1fr) 300px;
+    gap: 18px;
+    align-items: stretch;
 
     // 网格子项默认 min-width:auto 会被 ECharts/长内容撑破窄屏，统一允许收缩
     > * {
@@ -695,246 +737,355 @@ $mist: #ecf3f8;
   }
 }
 
-// 看板浮卡：半透宣纸 + 背景模糊，山水雾色从卡面渗出，对齐设计稿磨砂白卡
-.home-board .home-filter.card,
-.home-board .home-rail__block.card {
-  background: rgba(255, 254, 251, 0.82);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
 .home-filter {
-  padding: $sp-4;
+  align-self: start;
   position: sticky;
-  top: calc(#{$header-height} + #{$sp-4});
+  top: calc(#{$header-height} + 14px);
+  padding: 0 0 18px;
+  overflow: hidden;
 
   &__tabs {
-    display: flex;
-    margin-bottom: $sp-4;
-    border-bottom: 1px solid $color-paper-300;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: $border-light;
   }
 
   &__tab {
-    flex: 1;
-    padding: $sp-2 0;
-    font-size: $fs-base;
+    padding: 13px 0;
+    font-size: 15px;
+    font-weight: 600;
     color: $color-ink-500;
     position: relative;
 
     &.is-active {
       color: $color-primary-700;
-      font-weight: 600;
       &::after {
         content: '';
         position: absolute;
-        left: 12%;
-        right: 12%;
+        left: 22%;
+        right: 22%;
         bottom: -1px;
         height: 3px;
-        border-radius: $radius-pill;
-        background: linear-gradient(90deg, $color-primary-500, $color-jade-500);
+        border-radius: 3px;
+        background: linear-gradient(90deg, $color-primary-500, $color-primary-700);
       }
     }
   }
 
-  &__group {
-    margin-bottom: $sp-5;
-  }
+  &__body { padding: 16px 16px 0; }
+
+  &__group + &__group { margin-top: 18px; }
 
   &__name {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: $fs-sm;
-    font-weight: 600;
-    color: $color-ink-700;
-    margin-bottom: $sp-2;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: $color-ink-800;
+    margin-bottom: 10px;
+
+    :deep(svg) { color: $color-primary-600; }
   }
 
+  &__selects { display: grid; gap: 8px; }
   &__select {
-    width: 100%;
-    margin-bottom: $sp-2;
-    padding: 8px $sp-3;
-    font-size: $fs-sm;
-    color: $color-ink-700;
-    border: 1px solid $color-paper-300;
-    border-radius: $radius-base;
-    background: $color-card;
-    outline: none;
+    position: relative;
 
-    &:focus {
-      border-color: $color-primary-400;
+    select {
+      width: 100%;
+      appearance: none;
+      height: 38px;
+      padding: 0 32px 0 12px;
+      border: 1px solid rgba(31, 85, 122, 0.18);
+      border-radius: $radius-base;
+      background: #fff;
+      font-size: 13px;
+      color: $color-ink-700;
+      outline: none;
+      transition: border-color $transition-base;
+
+      &:focus { border-color: $color-primary-400; }
+      &:disabled { color: $color-ink-400; }
     }
-    &:disabled {
-      color: $color-ink-400;
-      background: $color-paper-100;
+    &::after {
+      content: '';
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      border-right: 1.8px solid $color-ink-500;
+      border-bottom: 1.8px solid $color-ink-500;
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
     }
   }
 
   &__chips {
     display: flex;
     flex-wrap: wrap;
-    gap: $sp-2;
+    gap: 8px;
+  }
+
+  &__btn {
+    margin: 18px 16px 0;
+    width: calc(100% - 32px);
   }
 }
 
-.mini-chip {
+.home-chip {
+  display: inline-flex;
+  align-items: center;
   padding: 5px 12px;
-  font-size: $fs-xs;
   border-radius: $radius-pill;
-  color: $color-ink-600;
-  background: $color-paper-100;
-  border: 1px solid transparent;
+  border: 1px solid rgba(31, 85, 122, 0.2);
+  background: #fff;
+  color: $color-ink-700;
+  font-size: 12.5px;
+  cursor: pointer;
   transition: all $transition-base;
 
+  &:hover {
+    border-color: $color-primary-400;
+    color: $color-primary-600;
+  }
   &.is-active {
-    color: $color-primary-700;
-    background: $color-primary-50;
-    border-color: $color-primary-300;
+    background: linear-gradient(140deg, $color-primary-500, $color-primary-700);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(31, 85, 122, 0.25);
   }
 }
 
+// ---------- 青绿山水地图卡 ----------
 .home-map {
-  // bare 模式下 InkMap 无纸卡 chrome，外层仅负责定位与加载态占位
   position: relative;
-  min-height: 480px;
-  border-radius: $radius-lg;
+  min-height: 648px;
+  padding: 0;
+  overflow: hidden;
+  // 兜底色：图片未就绪时仍是淡青纸面
+  background: #eaf2f6 url('@/assets/images/map-stage-bg.jpeg') center/cover no-repeat;
 
-  // 地图边界加载前，磨砂浮层托住加载文案，避免文字直接压在山水雾色上
+  // 薄雾白层：压低背景对比，保证半透明区块与白色市名可读
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background:
+      linear-gradient(90deg, rgba(244, 249, 250, 0.55), rgba(244, 249, 250, 0.25) 52%, rgba(234, 242, 246, 0.1)),
+      radial-gradient(120% 100% at 50% 45%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 70%);
+    pointer-events: none;
+  }
+
+  &__chart {
+    position: relative;
+    z-index: 1;
+
+    :deep(.ink-map__toolbar) { display: none; }
+  }
+
   .loading-block {
-    height: 480px;
+    position: relative;
+    z-index: 1;
     margin: 0;
     border-radius: $radius-lg;
     background: rgba(255, 254, 251, 0.66);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(143, 103, 51, 0.14);
   }
 
   &__poem {
     position: absolute;
-    right: $sp-6;
-    bottom: 76px;
-    z-index: 3;
-    font-size: $fs-xl;
-    line-height: 1.5;
-    color: $color-primary-700;
-    opacity: 0.78;
+    z-index: $z-map-decor;
+    font-family: $font-brush;
+    line-height: 1.55;
+    color: rgba(31, 85, 122, 0.78);
+    letter-spacing: 0.14em;
     pointer-events: none;
-    text-shadow: 0 1px 8px rgba(253, 251, 245, 0.9);
+    text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+
+    &--desk {
+      right: 30px;
+      bottom: 92px;
+      font-size: 26px;
+      text-align: right;
+      transform: rotate(-8deg);
+    }
+    &--mobile { display: none; }
+  }
+
+  &__sea {
+    display: none;
+    position: absolute;
+    z-index: $z-map-decor;
+    writing-mode: vertical-rl;
+    font-family: $font-brush;
+    color: rgba(31, 85, 122, 0.82);
+    text-shadow: 0 1px 8px rgba(255, 255, 255, 0.85);
+    pointer-events: none;
+  }
+
+  &__compass {
+    position: absolute;
+    right: 18px;
+    top: 16px;
+    z-index: $z-map-decor;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: rgba(255, 254, 251, 0.85);
+    border: 1px solid rgba(31, 85, 122, 0.2);
+    display: none;
+    place-items: center;
+    color: $color-primary-700;
+    box-shadow: $shadow-xs;
+    pointer-events: none;
+
+    svg { width: 21px; height: 21px; margin-top: 7px; }
+    b {
+      position: absolute;
+      top: 2px;
+      font-size: 10px;
+      font-weight: 800;
+    }
   }
 
   &__layers {
     position: absolute;
-    right: $sp-5;
-    bottom: $sp-5;
-    z-index: 4;
+    right: 18px;
+    bottom: 18px;
+    z-index: 6;
     display: flex;
     background: rgba(255, 254, 251, 0.92);
-    border: 1px solid $color-paper-300;
+    border: 1px solid rgba(31, 85, 122, 0.22);
     border-radius: $radius-base;
     overflow: hidden;
-    box-shadow: $shadow-sm;
+    box-shadow: $shadow-xs;
   }
 
   &__layer {
-    padding: 7px 18px;
-    font-size: $fs-sm;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 600;
     color: $color-ink-600;
 
     &.is-active {
       color: #fff;
-      background: $color-primary-600;
-      font-weight: 600;
+      background: linear-gradient(140deg, $color-primary-500, $color-primary-700);
     }
   }
 
+  &__explore {
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    z-index: 6;
+    display: none;
+    box-shadow: $shadow-base;
+  }
 }
 
 // ---------- 右栏 ----------
 .home-rail {
   display: flex;
   flex-direction: column;
-  gap: $sp-5;
+  gap: 16px;
 
   &__block {
-    padding: $sp-5;
+    padding: 18px;
   }
 
   &__head {
-    @include flex-between;
-    margin-bottom: $sp-4;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 14px;
 
     h2 {
-      font-size: $fs-lg;
-      font-weight: 600;
+      font-size: 17.5px;
+      font-weight: 800;
       color: $color-ink-900;
+      letter-spacing: 0.03em;
     }
     span {
-      font-size: $fs-xs;
+      font-size: 11.5px;
       color: $color-ink-400;
     }
   }
 
   &__more {
-    font-size: $fs-xs;
+    font-size: 12.5px;
     color: $color-primary-600;
+
+    &:hover {
+      color: $color-primary-700;
+      text-decoration: underline;
+    }
   }
 }
 
-// 平台数据：3×2 大数字网格（对齐原型，无图标砖）
+// 平台数据：桌面纯数字卡（对照原型 齐鲁拾遗3.jpg）
 .home-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: $sp-4 $sp-2;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 8px;
 }
 
 .home-stat {
   text-align: center;
 
   &__value {
-    font-family: $font-song;
-    font-size: $fs-2xl;
-    font-weight: 700;
-    color: $color-primary-700;
+    font-size: 19px;
+    font-weight: 800;
+    color: $color-ink-900;
     line-height: 1.2;
   }
 
   &__label {
     margin-top: 2px;
-    font-size: $fs-xs;
+    font-size: 11.5px;
     color: $color-ink-500;
     @include ellipsis;
   }
 }
 
 .home-news {
-  display: flex;
-  flex-direction: column;
-  gap: $sp-3;
+  display: grid;
+  gap: 4px;
 
   li {
     display: flex;
     align-items: center;
-    gap: $sp-2;
-    font-size: $fs-sm;
+    gap: 9px;
+    padding: 8px 4px;
+    border-radius: $radius-sm;
+    transition: background-color $transition-base;
+    cursor: pointer;
+
+    &:hover { background: $color-primary-50; }
   }
 
   &__dot {
     flex-shrink: 0;
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
   }
   &__title {
     flex: 1;
+    min-width: 0;
+    font-size: 13px;
     color: $color-ink-700;
     @include ellipsis;
   }
   &__date {
     flex-shrink: 0;
-    font-size: $fs-xs;
+    font-size: 11.5px;
     color: $color-ink-400;
+
+    &--short { display: none; }
   }
 }
 
@@ -943,34 +1094,35 @@ $mist: #ecf3f8;
 .dot--jade { background: $color-jade-500; }
 .dot--ochre { background: $color-ochre-500; }
 
-// AI 横幅：半透浅色卡 + 机器人插画，与看板磨砂浮卡同一语言
+// AI 横幅
 .home-ai {
   position: relative;
-  padding: $sp-5;
+  padding: 20px 18px;
+  border-radius: $radius-lg;
   overflow: hidden;
-  border: none;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  background: linear-gradient(
-    120deg,
-    rgba(238, 244, 248, 0.88) 0%,
-    rgba(255, 254, 251, 0.8) 62%,
-    rgba(237, 247, 244, 0.88) 100%
-  );
+  background: linear-gradient(125deg, #e8f1f8 0%, #dcebf6 55%, #eaf4f1 100%);
+  border: 1px solid rgba(31, 85, 122, 0.14);
+  transition: transform $transition-base, box-shadow $transition-base;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: $shadow-base;
+  }
 
   &__text {
     position: relative;
     z-index: 1;
-    max-width: 70%;
+
     h2 {
-      font-size: $fs-lg;
+      font-size: 19px;
+      font-weight: 800;
       color: $color-primary-800;
-      margin-bottom: $sp-2;
     }
     p {
-      font-size: $fs-sm;
-      color: $color-ink-500;
-      margin-bottom: $sp-4;
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: $color-ink-600;
+      max-width: 70%;
     }
   }
 
@@ -978,134 +1130,297 @@ $mist: #ecf3f8;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 8px 16px;
+    margin-top: 14px;
+    padding: 8px 18px;
     border-radius: $radius-pill;
-    font-size: $fs-sm;
+    font-size: 13.5px;
     font-weight: 600;
     color: #fff;
-    background: linear-gradient(135deg, $color-primary-500, $color-primary-700);
-    box-shadow: $shadow-xs;
+    background: linear-gradient(140deg, $color-primary-500, $color-primary-700);
+    box-shadow: 0 6px 16px rgba(31, 85, 122, 0.28);
   }
 
   &__robot {
     position: absolute;
-    right: $sp-4;
-    bottom: $sp-4;
-    width: 96px;
-    height: 88px;
+    right: 6px;
+    bottom: 4px;
+    width: 104px;
+    height: 104px;
+    opacity: 0.96;
   }
 }
 
 // ---------- 条目分区 ----------
 .home-strip {
-  padding-top: $sp-12;
-  padding-bottom: $sp-16;
+  margin-top: 22px;
+  padding: 20px 22px 24px;
 
   &__head {
-    @include flex-between;
-    gap: $sp-4;
-    margin-bottom: $sp-5;
+    display: flex;
+    // flex-end 让 tab 按钮沉到 head 底边，下划线准确压在 border 分隔线上
+    align-items: flex-end;
+    gap: 22px;
+    border-bottom: $border-light;
+    padding-bottom: 12px;
+  }
+
+  // 文字 Tab + 激活蓝色下划线（非胶囊，对照原型 齐鲁拾遗3.jpg）
+  &__tabs {
+    border-bottom: none;
+    gap: 26px;
+    flex-wrap: wrap;
+    overflow: visible;
+
+    :deep(.ink-tabs__item) {
+      padding: 4px 2px 12px;
+      font-size: 16px;
+      font-weight: 600;
+      color: $color-ink-500;
+
+      &::after {
+        left: 50%;
+        right: auto;
+        width: 72%;
+        bottom: -12px;
+        height: 3px;
+        border-radius: 2px;
+        background: $color-primary-600;
+        transform: translateX(-50%) scaleX(0);
+      }
+      &:hover { color: $color-primary-600; }
+      &.is-active {
+        color: $color-primary-700;
+        &::after { transform: translateX(-50%) scaleX(1); }
+      }
+    }
   }
 
   &__more {
     flex-shrink: 0;
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: 2px;
     font-size: $fs-sm;
-    color: $color-ink-500;
+    color: $color-primary-600;
+    transition: gap $transition-base, color $transition-base;
+
     &:hover {
-      color: $color-primary-600;
+      gap: 5px;
+      color: $color-primary-700;
     }
   }
 
   &__grid {
+    margin-top: 18px;
     display: grid;
     // C5：各断点列数均由装修树注入变量，fallback 与改造前硬编码逐项相同
-    grid-template-columns: repeat(var(--strip-cols, 6), 1fr);
-    gap: $sp-4;
+    grid-template-columns: repeat(var(--strip-cols, 6), minmax(0, 1fr));
+    gap: 16px;
   }
 }
 
 // ---------- 响应式 ----------
-@include respond-to(xl) {
+@media (max-width: 1360px) {
+  .home-board__grid {
+    grid-template-columns: 236px minmax(0, 1fr) 272px;
+  }
   .home-strip__grid {
-    grid-template-columns: repeat(var(--strip-cols-xl, 3), 1fr);
+    grid-template-columns: repeat(var(--strip-cols-xl, 3), minmax(0, 1fr));
   }
 }
 
-@include respond-to(lg) {
-  .home-hero__poem {
-    display: none;
+@media (max-width: 1180px) {
+  .home-board__grid {
+    grid-template-columns: 220px minmax(0, 1fr);
   }
+  .home-rail {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .home-rail__block {
+    flex: 1 1 280px;
+  }
+  .home-ai {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 860px) {
+  .home-hero {
+    min-height: 0;
+    margin-top: 0;
+    padding-top: 0;
+
+    &__inner { padding: 26px 16px 34px; }
+    &__title { font-size: 46px; gap: 10px; }
+    &__slogan { font-size: 16.5px; margin-top: 10px; }
+    &__dot { margin-inline: 5px; }
+    &__sub {
+      font-size: 10.5px;
+      letter-spacing: 0;
+      line-height: 1.8;
+    }
+    &__poem { display: none; }
+  }
+
   .home-cats {
-    grid-template-columns: repeat(var(--cats-cols-lg, 4), 1fr);
-    margin-top: -$sp-8;
+    margin-top: -22px;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar { display: none; }
+
+    &__item {
+      flex: 0 0 118px;
+      scroll-snap-align: start;
+    }
+    &__cover { height: 78px; }
+    &__name { font-size: 13.5px; }
+    &__desc {
+      font-size: 10.5px;
+      white-space: normal;
+      line-height: 1.5;
+      min-height: 31px;
+    }
+  }
+
+  // 手机版1 原型：筛选面板隐藏，地图卡 + 数据/动态右栏双列，AI 横幅通栏
+  .home-board {
+    margin-top: 16px;
   }
   .home-board__grid {
-    grid-template-columns: 1fr;
-  }
-  .home-filter {
-    position: static;
-  }
-  .home-strip__grid {
-    grid-template-columns: repeat(var(--strip-cols-lg, 3), 1fr);
-  }
-}
-
-@include respond-to(md) {
-  .home-hero {
-    margin-top: 0;
-    .home-hero__inner {
-      padding-top: $sp-10;
-      min-height: 320px;
-    }
-    // 窄屏 cover 只余中央窄条，改取左翼泰山古建松崖立景
-    .home-hero__bg {
-      object-position: 16% 45%;
-    }
-  }
-  .home-board {
-    padding: $sp-4 0 $sp-6;
-  }
-  .home-hero__title {
-    font-size: $fs-4xl;
-  }
-  .home-hero__slogan {
-    font-size: $fs-md;
-  }
-  .home-cats {
-    display: flex;
-    overflow-x: auto;
-    gap: $sp-3;
-    padding-bottom: $sp-2;
-    @include slim-scroll;
-
-    .home-cats__item {
-      flex: 0 0 168px;
-    }
-  }
-  // 窄屏分区头纵向堆叠：Tab 独占整行可横滑，避免五个标签被「查看更多」挤裁
-  // flex-between 自带 align-items:center，列向下会让标签按内容撑宽，需显式 stretch
-  .home-strip__head {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 10px;
     align-items: stretch;
-    gap: $sp-2;
   }
-  .home-strip__more {
-    align-self: flex-end;
-  }
-  .home-strip__grid {
-    grid-template-columns: repeat(var(--strip-cols-md, 2), 1fr);
-  }
-  .home-map__poem {
-    display: none;
-  }
-}
+  .home-filter { display: none; }
+  .home-map {
+    min-height: 260px;
+    grid-row: span 2;
 
-@include respond-to(sm) {
-  .home-strip__grid {
-    grid-template-columns: repeat(var(--strip-cols-sm, 1), 1fr);
+    &__poem--desk { display: none; }
+    &__poem--mobile {
+      display: block;
+      left: 10px;
+      top: 9px;
+      font-size: 15px;
+      line-height: 1.5;
+      letter-spacing: 0.08em;
+      text-align: left;
+    }
+    &__sea {
+      display: block;
+      right: 2%;
+      top: 52%;
+      font-size: 17px;
+      letter-spacing: 0.22em;
+    }
+    &__compass {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      right: 10px;
+      top: 10px;
+      background: linear-gradient(150deg, #2f6f96, #1f557a 70%, #163d5a);
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(31, 85, 122, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+
+      b { color: #fff; }
+      svg { width: 17px; height: 17px; }
+    }
+    &__layers { display: none; }
+    &__explore {
+      display: inline-flex;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      left: 10px;
+      bottom: 10px;
+    }
+  }
+
+  .home-rail {
+    display: contents;
+
+    &__block {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 10px 9px;
+    }
+    &__head {
+      margin-bottom: 8px;
+      gap: 6px;
+      min-width: 0;
+
+      h2 { font-size: 13.5px; white-space: nowrap; flex: none; }
+      span { display: none; }
+    }
+    &__more { font-size: 10.5px; white-space: nowrap; }
+  }
+  .home-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 4px;
+  }
+  .home-stat {
+    &__value { font-size: 14.5px; }
+    &__label { font-size: 10px; }
+  }
+  .home-news {
+    gap: 0;
+    min-width: 0;
+
+    li { gap: 5px; padding: 5px 0; min-width: 0; }
+    &__dot { width: 6px; height: 6px; }
+    &__title { font-size: 11px; min-width: 0; }
+    &__date { font-size: 10px; }
+    &__date--full { display: none; }
+    &__date--short { display: inline; }
+  }
+  .home-ai {
+    grid-column: 1 / -1;
+    min-height: 118px;
+    padding: 16px 14px;
+
+    &__robot { width: 84px; height: 84px; }
+  }
+
+  // 条目流：移动三卡均分铺满（对照手机版1 原型）
+  .home-strip {
+    padding: 14px 10px 18px;
+
+    &__head { gap: 8px; padding-bottom: 10px; }
+    &__tabs {
+      flex: 1 1 auto;
+      min-width: 0;
+      flex-wrap: nowrap;
+      gap: 18px;
+      overflow-x: auto;
+
+      &::-webkit-scrollbar { display: none; }
+
+      :deep(.ink-tabs__item) {
+        font-size: 13.5px;
+        padding: 4px 2px 10px;
+        white-space: nowrap;
+
+        &::after { bottom: -10px; }
+      }
+    }
+    &__more { font-size: 11.5px; white-space: nowrap; }
+    &__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+
+      > :nth-child(n + 4) { display: none; }
+    }
   }
 }
 </style>

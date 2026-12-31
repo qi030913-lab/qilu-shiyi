@@ -30,7 +30,7 @@ const icons: Record<string, string> = {
       class="mobile-tabbar__item"
       :class="{ 'is-active': route.path === tab.path || route.path.startsWith(tab.path + '/') }"
     >
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
         <path :d="icons[tab.key]" />
       </svg>
       <span>{{ tab.label }}</span>
@@ -49,29 +49,29 @@ const icons: Record<string, string> = {
   right: 0;
   bottom: 0;
   z-index: $z-tabbar;
-  height: $tabbar-height;
-  background: rgba(255, 254, 251, 0.94);
-  backdrop-filter: blur(12px);
-  border-top: $border-light;
-  box-shadow: 0 -4px 16px rgba(28, 43, 51, 0.06);
+  height: calc(#{$tabbar-height} + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(255, 254, 251, 0.97);
+  border-top: 1px solid rgba(28, 43, 51, 0.08);
+  box-shadow: 0 -4px 18px rgba(28, 43, 51, 0.08);
 
   &__item {
     flex: 1;
     @include flex-center;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     font-size: 11px;
     color: $color-ink-500;
     transition: color $transition-base;
 
     &.is-active {
       color: $color-primary-600;
-      font-weight: 600;
+      font-weight: 700;
     }
   }
 
   // 仅移动端显示，并为页面内容预留底部安全距离
-  @include respond-to(md) {
+  @media (max-width: 860px) {
     display: flex;
   }
 }

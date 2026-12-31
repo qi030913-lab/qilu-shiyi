@@ -200,19 +200,8 @@ onMounted(load)
   margin-bottom: 2px;
 }
 
-.done-text {
-  font-size: $fs-sm;
-  color: $color-ink-400;
-}
-
 // 禁用态 tooltip 需要外层非 disabled 元素承接 hover
 .switch-wrap {
   display: inline-flex;
-}
-
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: $sp-4;
 }
 </style>

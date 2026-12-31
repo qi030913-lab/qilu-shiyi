@@ -66,3 +66,25 @@ export const notificationCategoryMap: Record<string, StatusMeta> = {
 export function statusOf(map: Record<string, StatusMeta>, key: string): StatusMeta {
   return map[key] ?? meta(key || '未知', 'info')
 }
+
+// ---- 纯展示辅助（对齐 teacher.css 视觉，不涉及业务口径） ----
+
+// EP tag 类型 → 参考页 status-pill 配色类
+export function pillClass(type: TagType): string {
+  const map: Record<TagType, string> = {
+    warning: 'status-review',
+    success: 'status-published',
+    primary: 'status-pick',
+    danger: 'status-rejected',
+    info: 'status-changes',
+  }
+  return map[type] ?? 'status-changes'
+}
+
+// 姓氏字牌底色：与参考站 data.js avatarTone 同算法同色板
+const AVATAR_TONES = ['#2f6d96', '#358a7a', '#b98a48', '#c8402f', '#7a5ca8', '#4d88ae', '#a93226', '#2a6f62']
+export function avatarTone(name: string): string {
+  let h = 0
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
+  return AVATAR_TONES[h % AVATAR_TONES.length]
+}

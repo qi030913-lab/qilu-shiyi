@@ -15,9 +15,9 @@ test.describe('链路1 匿名浏览', () => {
 
     await firstCard.click()
     await expect(page).toHaveURL(/\/entries\/\d+/)
-    await expect(page.locator('.detail-hero__title')).toContainText(title)
+    await expect(page.locator('.entry-hero__title')).toContainText(title)
     // 面包屑与标签区存在，详情页骨架完整
-    await expect(page.locator('.detail-breadcrumb')).toBeVisible()
+    await expect(page.locator('.entry-breadcrumb:visible, .entry-hero__topicons:visible').first()).toBeVisible()
   })
 
   test('详情页知识图谱的相关条目节点与 /related 接口一致', async ({ page, request }) => {
@@ -31,7 +31,7 @@ test.describe('链路1 匿名浏览', () => {
     await page.goto(`/entries/${id}`)
     // 页面含移动/PC 两个图谱实例（按视口互斥显示），首个卡片内的放射节点在
     // 隐藏容器里属性仍可读；图谱取前两条相关条目作卫星节点
-    const graph = page.locator('.detail-card').filter({ hasText: '相关知识图谱' }).first()
+    const graph = page.locator('.graph-panel').first()
     const relatedNodes = graph.locator('.kgraph__node', { hasText: '相关条目' })
     await expect(relatedNodes.first()).toBeAttached()
     const hrefs = await relatedNodes.evaluateAll((nodes) =>

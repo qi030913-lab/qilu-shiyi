@@ -11,17 +11,17 @@ test.describe('链路2 地图三级下钻', () => {
     await expect(page.locator('.panel__head h2').first()).toContainText('地市一览')
 
     // 下钻到第一个地市
-    const cityChip = page.locator('.district-chip').first()
-    const cityName = (await cityChip.locator('strong').innerText()).trim()
+    const cityChip = page.locator('.district-card').first()
+    const cityName = (await cityChip.locator('b').innerText()).trim()
     await cityChip.click()
     await expect(page.locator('.ink-map__crumb-item')).toHaveText(['山东省', cityName])
     await expect(page.locator('.panel__head h2').first()).toContainText('辖区一览')
-    await expect(page.locator('.region-card__name')).toHaveText(cityName)
+    await expect(page.locator('.city-card__name b')).toHaveText(cityName)
 
     // 再下钻到第一个区县
-    const districtChip = page.locator('.district-chip').first()
+    const districtChip = page.locator('.district-card').first()
     await expect(districtChip).toBeVisible()
-    const districtName = (await districtChip.locator('strong').innerText()).trim()
+    const districtName = (await districtChip.locator('b').innerText()).trim()
     await districtChip.click()
     await expect(page.locator('.ink-map__crumb-item')).toHaveText([
       '山东省',
@@ -30,7 +30,7 @@ test.describe('链路2 地图三级下钻', () => {
     ])
 
     // 复位：回到省级单面包屑
-    await page.locator('.selector-reset').click()
+    await page.locator('.map-switch').click()
     await expect(page.locator('.ink-map__crumb-item')).toHaveText(['山东省'])
     await expect(page.locator('.panel__head h2').first()).toContainText('地市一览')
   })

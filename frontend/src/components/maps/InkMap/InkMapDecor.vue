@@ -59,7 +59,7 @@ withDefaults(defineProps<{ title?: string }>(), { title: '齐鲁乡韵图' })
     left: 22px;
     bottom: 22px;
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 46px;
     height: 46px;
     padding: 5px;

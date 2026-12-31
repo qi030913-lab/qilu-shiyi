@@ -105,32 +105,41 @@ onMounted(async () => {
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
 @use './workspace-shared' as *;
 
 .class-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: $sp-5;
+  gap: 14px;
 }
 
 .class-card {
+  background: rgba(255, 254, 251, 0.95);
+  border: $border-light;
   border-radius: $radius-lg;
+  box-shadow: $shadow-xs;
+  transition: transform $transition-base, box-shadow $transition-base;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: $shadow-base;
+  }
 
   &__head {
     display: flex;
-    gap: $sp-3;
+    gap: 12px;
     align-items: center;
     margin-bottom: $sp-4;
 
     h3 {
-      font-family: $font-song;
-      font-size: $fs-md;
-      font-weight: 700;
+      font-size: 15px;
+      font-weight: 800;
       color: $color-ink-900;
     }
 
     p {
-      font-size: $fs-xs;
+      font-size: 11.5px;
       color: $color-ink-500;
       margin-top: 2px;
     }
@@ -140,8 +149,8 @@ onMounted(async () => {
     width: 46px;
     height: 46px;
     border-radius: $radius-base;
-    background: $color-primary-50;
-    color: $color-primary-600;
+    background: linear-gradient(145deg, #4d88ae, #1f557a);
+    color: #fff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -152,8 +161,8 @@ onMounted(async () => {
     display: flex;
     justify-content: space-between;
     padding: $sp-3 0;
-    border-top: $border-warm;
-    border-bottom: $border-warm;
+    border-top: $border-light;
+    border-bottom: $border-light;
     margin-bottom: $sp-4;
 
     dt {
@@ -168,7 +177,7 @@ onMounted(async () => {
       font-weight: 600;
 
       &.accent {
-        color: $color-cinnabar-500;
+        color: $color-primary-700;
       }
     }
   }
@@ -182,5 +191,12 @@ onMounted(async () => {
   font-size: $fs-sm;
   color: $color-ink-500;
   margin-bottom: $sp-4;
+}
+
+@media (max-width: 860px) {
+  .class-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
 }
 </style>

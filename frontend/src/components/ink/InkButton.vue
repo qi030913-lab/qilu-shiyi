@@ -38,22 +38,27 @@ withDefaults(
 
 .ink-btn {
   @include flex-center;
-  gap: $sp-2;
+  gap: 6px;
   display: inline-flex;
-  border-radius: $radius-base;
+  border-radius: $radius-pill;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
   border: 1px solid transparent;
-  transition: all $transition-base;
+  transition: transform $transition-base, box-shadow $transition-base,
+    background-color $transition-base, border-color $transition-base;
   user-select: none;
 
+  &:not(:disabled):active {
+    transform: translateY(1px);
+  }
+
   &--sm {
-    padding: 7px 14px;
-    font-size: $fs-sm;
+    padding: 8px 20px;
+    font-size: $fs-base;
   }
   &--md {
-    padding: 10px 20px;
+    padding: 9px 20px;
     font-size: $fs-base;
   }
   &--lg {
@@ -62,45 +67,48 @@ withDefaults(
   }
 
   &--primary {
-    background: linear-gradient(135deg, $color-primary-500, $color-primary-700);
+    background: linear-gradient(140deg, $color-primary-500, $color-primary-700);
     color: #fff;
-    box-shadow: $shadow-sm;
+    box-shadow: 0 6px 16px rgba(31, 85, 122, 0.28);
     &:not(:disabled):hover {
-      box-shadow: $shadow-ink;
+      box-shadow: 0 8px 22px rgba(31, 85, 122, 0.38);
       transform: translateY(-1px);
     }
   }
   &--jade {
-    background: linear-gradient(135deg, $color-jade-400, $color-jade-600);
+    background: linear-gradient(140deg, $color-jade-400, $color-jade-600);
     color: #fff;
-    box-shadow: $shadow-sm;
+    box-shadow: 0 6px 16px rgba(53, 138, 122, 0.28);
     &:not(:disabled):hover {
-      box-shadow: 0 0 12px rgba(53, 138, 122, 0.35);
+      box-shadow: 0 8px 22px rgba(53, 138, 122, 0.38);
       transform: translateY(-1px);
     }
   }
   &--cinnabar {
-    background: linear-gradient(135deg, $color-cinnabar-400, $color-cinnabar-600);
+    background: linear-gradient(140deg, $color-cinnabar-400, $color-cinnabar-600);
     color: #fff;
+    box-shadow: 0 6px 16px rgba(200, 64, 47, 0.28);
     &:not(:disabled):hover {
       transform: translateY(-1px);
-      box-shadow: 0 0 12px rgba(200, 64, 47, 0.35);
+      box-shadow: 0 8px 22px rgba(200, 64, 47, 0.38);
     }
   }
   &--outline {
-    background: transparent;
-    color: $color-primary-600;
-    border-color: $color-primary-300;
+    background: rgba(255, 255, 255, 0.72);
+    color: $color-primary-700;
+    border: 1.5px solid $color-primary-300;
     &:not(:disabled):hover {
-      background: $color-primary-50;
+      background: #fff;
       border-color: $color-primary-500;
     }
   }
   &--ghost {
-    background: transparent;
-    color: $color-ink-700;
+    background: rgba(255, 255, 255, 0.72);
+    color: $color-primary-700;
+    border: 1.5px solid $color-primary-300;
     &:not(:disabled):hover {
-      background: rgba(28, 43, 51, 0.05);
+      background: #fff;
+      border-color: $color-primary-500;
     }
   }
 

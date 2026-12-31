@@ -96,7 +96,7 @@ function onMask() {
   transition: background $transition-base, color $transition-base;
 
   &:hover {
-    background: $color-paper-200;
+    background: rgba(28, 43, 51, 0.06);
     color: $color-ink-800;
   }
 }
@@ -112,7 +112,7 @@ function onMask() {
   gap: $sp-3;
   padding: $sp-4 $sp-6;
   border-top: $border-light;
-  background: $color-paper-50;
+  background: rgba(238, 244, 248, 0.6);
 }
 
 .ink-modal-enter-active,

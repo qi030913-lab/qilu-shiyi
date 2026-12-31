@@ -84,7 +84,7 @@ function close() {
       border-radius: 50%;
       color: $color-ink-600;
       &:hover {
-        background: $color-paper-200;
+        background: rgba(28, 43, 51, 0.06);
       }
     }
   }

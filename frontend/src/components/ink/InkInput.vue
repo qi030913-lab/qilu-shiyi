@@ -72,14 +72,14 @@ function onInput(e: Event) {
   position: relative;
   display: flex;
   align-items: center;
-  background: $color-card;
-  border: 1px solid $color-paper-300;
+  background: #fff;
+  border: 1px solid rgba(31, 85, 122, 0.18);
   border-radius: $radius-base;
   transition: border-color $transition-base, box-shadow $transition-base;
 
   &:focus-within {
     border-color: $color-primary-400;
-    box-shadow: 0 0 0 3px rgba(77, 136, 174, 0.14);
+    box-shadow: $shadow-ink;
   }
 
   &.is-error {
@@ -90,7 +90,7 @@ function onInput(e: Event) {
   }
 
   &.is-disabled {
-    background: $color-paper-200;
+    background: $color-primary-50;
     opacity: 0.7;
   }
 

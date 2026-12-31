@@ -516,7 +516,7 @@ function resetForm() {
 
 .media-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: $sp-3;
 }
 .media-row__input {
@@ -550,8 +550,8 @@ function resetForm() {
   &--filled {
     position: relative;
     border-style: solid;
-    border-color: $color-paper-300;
-    background: $color-paper-100;
+    border-color: rgba(31, 85, 122, 0.18);
+    background: $color-primary-50;
     overflow: hidden;
     padding: 0;
 

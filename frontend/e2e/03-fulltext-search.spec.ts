@@ -12,7 +12,7 @@ test.describe('链路3 全文搜索', () => {
 
     await cards.first().click()
     await expect(page).toHaveURL(/\/entries\/\d+/)
-    await expect(page.locator('.detail-hero__title')).toBeVisible()
+    await expect(page.locator('.entry-hero__title')).toBeVisible()
   })
 
   test('无结果关键词展示空态而非报错', async ({ page }) => {

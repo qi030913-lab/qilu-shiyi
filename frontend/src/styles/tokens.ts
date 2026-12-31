@@ -63,13 +63,13 @@ export const colors = {
   info: '#4d88ae',
 } as const
 
-/** ECharts 水墨地图专用调色板 */
+/** ECharts 水墨地图专用调色板（青绿山水 + 茶金边界，对齐静态高保真版） */
 export const inkMapPalette = {
-  regionFill: 'rgba(74, 166, 148, 0.32)', // 区域半透明青绿，透出底图纹理
-  regionFillEmphasis: 'rgba(47, 109, 150, 0.42)',
-  border: '#1f557a', // 墨色边界
-  borderEmphasis: '#163850',
-  label: '#1c2b33',
+  regionFill: 'rgba(84, 134, 118, 0.9)', // 青绿区块，舞台山水微微透出
+  regionFillEmphasis: 'rgba(38, 105, 92, 0.82)',
+  border: '#b98a48', // 茶金边界
+  borderEmphasis: '#8f6733',
+  label: '#ffffff',
   bubble: ['#a6d9cc', '#74c0b0', '#4aa694', '#2f6d96', '#1a4563'],
   marker: '#c8402f',
   tooltipBg: 'rgba(253, 251, 245, 0.96)',

@@ -44,18 +44,16 @@
 }
 
 // 毛玻璃（顶部导航、浮层）
-@mixin frosted($bg: rgba(253, 251, 245, 0.82)) {
+@mixin frosted($bg: rgba(255, 254, 251, 0.94)) {
   background: $bg;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
-// 宣纸卡片
+// 宣纸卡片：半透卡面 + 淡墨描边，全局山水底从卡面微微透出
 @mixin paper-card($pad: $sp-5, $radius: $radius-lg) {
-  background: $color-card;
-  // 暖调赭石描边替代冷灰 border-light：贴合原型「宣纸 + 墨色描边」语言，
-  // 仅作用于卡片面，header/modal 等 chrome 仍直接引用 $border-light 不受影响
-  border: 1px solid rgba(143, 103, 51, 0.22);
+  background: rgba(255, 254, 251, 0.94);
+  border: $border-light;
   border-radius: $radius;
   padding: $pad;
   box-shadow: $shadow-sm;

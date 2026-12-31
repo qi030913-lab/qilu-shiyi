@@ -119,7 +119,7 @@ async function claim(entry: EntrySummary) {
 
 .flow-card {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: $sp-4;
   padding: $sp-5;
   margin-bottom: $sp-6;

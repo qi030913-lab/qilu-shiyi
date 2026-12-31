@@ -17,8 +17,10 @@ import {
 } from '@/api/workspace'
 import { formatDateTime } from '@/utils/format'
 import {
+  avatarTone,
   claimStatusMap,
   commentStatusMap,
+  pillClass,
   reviewStatusMap,
   reviewTargetMap,
   statusOf,
@@ -300,7 +302,7 @@ onMounted(loadTasks)
       </div>
     </header>
 
-    <el-card shadow="never">
+    <section class="panel">
       <el-tabs v-model="activeTab" @tab-change="onTabChange">
         <!-- 审核队列 -->
         <el-tab-pane label="审核队列" name="review">
@@ -394,37 +396,30 @@ onMounted(loadTasks)
             </el-select>
             <el-button size="small" :loading="claimLoading" @click="loadClaims">刷新</el-button>
           </div>
-          <el-table v-loading="claimLoading" :data="claims" row-key="id">
-            <el-table-column label="条目" min-width="200">
-              <template #default="{ row }">
-                <p class="cell-title">{{ row.entryTitle }}</p>
-              </template>
-            </el-table-column>
-            <el-table-column prop="claimantName" label="申请人" width="100" />
-            <el-table-column prop="reason" label="认领理由" min-width="200" show-overflow-tooltip />
-            <el-table-column label="状态" width="100">
-              <template #default="{ row }">
-                <el-tag size="small" :type="statusOf(claimStatusMap, row.status).type">
-                  {{ statusOf(claimStatusMap, row.status).label }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column label="申请时间" width="110">
-              <template #default="{ row }">
-                {{ formatDateTime(row.createdAt) }}
-              </template>
-            </el-table-column>
-            <el-table-column label="操作" width="150" fixed="right">
-              <template #default="{ row }">
+          <div v-loading="claimLoading" class="claim-list">
+            <div v-for="row in claims" :key="row.id" class="claim-row">
+              <span
+                class="claim-row__thumb"
+                :style="{ background: avatarTone(row.claimantName) }"
+              >{{ row.claimantName.charAt(0) }}</span>
+              <div class="claim-row__txt">
+                <b>{{ row.entryTitle }}</b>
+                <small>{{ row.claimantName }} · {{ row.reason || '—' }}</small>
+              </div>
+              <span
+                class="status-pill"
+                :class="pillClass(statusOf(claimStatusMap, row.status).type)"
+              >{{ statusOf(claimStatusMap, row.status).label }}</span>
+              <span class="claim-row__actions">
                 <template v-if="row.status === 'pending'">
-                  <el-button link type="success" size="small" @click="onClaimApprove(row as ClaimModeration)">通过</el-button>
-                  <el-button link type="danger" size="small" @click="onClaimReject(row as ClaimModeration)">驳回</el-button>
+                  <button class="btn btn--primary btn--sm" type="button" @click="onClaimApprove(row)">通过</button>
+                  <button class="btn btn--ghost btn--sm" type="button" @click="onClaimReject(row)">驳回</button>
                 </template>
                 <span v-else class="done-text">已处理</span>
-              </template>
-            </el-table-column>
-            <template #empty>暂无认领申请</template>
-          </el-table>
+              </span>
+            </div>
+            <p v-if="!claims.length" class="ws-empty-text">暂无认领申请</p>
+          </div>
         </el-tab-pane>
 
         <!-- 评论审核 -->
@@ -484,7 +479,7 @@ onMounted(loadTasks)
           </el-table>
         </el-tab-pane>
       </el-tabs>
-    </el-card>
+    </section>
 
     <!-- 审核详情抽屉 -->
     <el-drawer v-model="drawerOpen" title="审核任务详情" size="460px">
@@ -550,17 +545,6 @@ onMounted(loadTasks)
   gap: $sp-2;
   font-size: $fs-xs;
   color: $color-ink-400;
-}
-
-.done-text {
-  font-size: $fs-sm;
-  color: $color-ink-400;
-}
-
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: $sp-4;
 }
 
 .log-title {

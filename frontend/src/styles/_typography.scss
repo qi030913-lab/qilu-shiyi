@@ -4,8 +4,11 @@
 body {
   font-family: $font-sans;
   font-size: $fs-base;
+  line-height: 1.6;
   color: $color-ink-700;
-  background-color: $color-paper-100;
+  background-color: $color-primary-50;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 // 毛笔书法标题（hero、页面大标题）
@@ -13,7 +16,7 @@ body {
   font-family: $font-brush;
   color: $color-ink-900;
   font-weight: 400;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
 }
 
 // 宋体文化感文字（引用、条目长文）

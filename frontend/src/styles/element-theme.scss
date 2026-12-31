@@ -71,6 +71,26 @@
   }
 }
 
+// 教师工作台：纸面对齐静态高保真版的淡青蓝系（控制台保留暖纸作角色区分）
+.workspace-layout {
+  --el-bg-color-page: #eef4f8;
+  --el-fill-color-light: #eef4f8;
+  --el-border-color: rgba(28, 43, 51, 0.14);
+  --el-border-color-light: rgba(28, 43, 51, 0.1);
+  --el-border-color-lighter: rgba(28, 43, 51, 0.08);
+  --el-border-color-extra-light: rgba(28, 43, 51, 0.06);
+
+  .el-card {
+    border-color: rgba(28, 43, 51, 0.08);
+  }
+
+  .el-table {
+    --el-table-border-color: rgba(28, 43, 51, 0.08);
+    --el-table-header-bg-color: #eef4f8;
+    --el-table-row-hover-bg-color: #f4f8fb;
+  }
+}
+
 // 管理控制台：主色切换为朱砂系，与教师工作台的墨青形成角色区分
 .console-layout {
   --el-color-primary: #a93226;

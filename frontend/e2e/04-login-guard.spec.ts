@@ -29,7 +29,7 @@ test.describe('链路4 登录与教师守卫', () => {
     await page.goto('/workspace/dashboard')
     await expect(page).toHaveURL(/\/workspace\/dashboard/)
     await expect(page.locator('.ws-page-head__title')).toHaveText('工作台首页')
-    await expect(page.locator('.ws-stat-card').first()).toBeVisible()
+    await expect(page.locator('.func-card').first()).toBeVisible()
   })
 
   test('API 登录夹具本身可用（后续写链路依赖）', async ({ request }) => {

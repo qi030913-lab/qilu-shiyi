@@ -21,8 +21,20 @@ const props = withDefaults(
     height?: number
     // 悬浮模式：移除纸卡白底/描边/纹理，地图直接浮在外部山水背景上（首页用）
     bare?: boolean
+    // 点景插画模式：省级以抠白地标替代气泡，市名挂图标下方（首页用）
+    landmarks?: boolean
+    // 地图页档：暗绿市名 + 白描影 + 浅苔绿区块 + 半透气泡
+    pageStyle?: boolean
   }>(),
-  { mode: 'bubble', readonly: false, showDecor: true, height: 560, bare: false },
+  {
+    mode: 'bubble',
+    readonly: false,
+    showDecor: true,
+    height: 560,
+    bare: false,
+    landmarks: false,
+    pageStyle: false,
+  },
 )
 
 const emit = defineEmits<{

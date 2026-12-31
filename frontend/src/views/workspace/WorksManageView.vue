@@ -152,19 +152,21 @@ onMounted(load)
 
 <style scoped lang="scss">
 @use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
 @use './workspace-shared' as *;
 
 .work-cell {
   display: flex;
   align-items: center;
-  gap: $sp-3;
+  gap: 10px;
 
   &__cover,
   &__placeholder {
-    width: 52px;
+    width: 40px;
     height: 40px;
     border-radius: $radius-sm;
     flex-shrink: 0;
+    object-fit: cover;
   }
 
   &__placeholder {
@@ -177,19 +179,11 @@ onMounted(load)
 }
 
 .cell-title {
-  font-size: $fs-sm;
-  font-weight: 600;
-  color: $color-ink-800;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: $color-ink-900;
   margin-bottom: 4px;
   max-width: 320px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: $sp-4;
+  @include ellipsis;
 }
 </style>

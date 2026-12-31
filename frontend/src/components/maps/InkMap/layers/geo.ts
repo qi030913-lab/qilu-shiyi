@@ -4,7 +4,11 @@ import type { RegionStat } from '@/api/region'
 import { buildGeoOption } from '../inkTheme'
 import { mapName } from '../geoLoader'
 
-export function buildGeoLayer(adcode: number, stats: RegionStat[]): GeoComponentOption {
+export function buildGeoLayer(
+  adcode: number,
+  stats: RegionStat[],
+  pageStyle = false,
+): GeoComponentOption {
   const maxCount = Math.max(1, ...stats.map((s) => s.entryCount))
-  return buildGeoOption(mapName(adcode), stats, maxCount)
+  return buildGeoOption(mapName(adcode), stats, maxCount, pageStyle)
 }

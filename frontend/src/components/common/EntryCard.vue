@@ -1,57 +1,130 @@
 <script setup lang="ts">
-// 文化条目卡：原型首页/列表/搜索复用；grid 竖卡，strip 横卡（侧栏相关条目）
+// 文化条目卡：home 首页六列条带 / row 列表页大卡 / grid 竖卡 / strip 侧栏横卡
+import { computed } from 'vue'
 import type { EntrySummary } from '@/types'
 import CategoryCover from './CategoryCover.vue'
 import InkIcon from './InkIcon.vue'
-import { visualOf } from '@/utils/categoryVisual'
 import { formatCount } from '@/utils/format'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     entry: EntrySummary
     variant?: 'grid' | 'strip' | 'row' | 'home'
   }>(),
   { variant: 'grid' },
 )
+
+const author = computed(() => props.entry.authorName ?? '齐鲁拾遗研学社')
+
+// 姓氏字牌底色：与静态高保真版 avatarTone 同哈希同色板
+const AVATAR_TONES = ['#2f6d96', '#358a7a', '#b98a48', '#c8402f', '#7a5ca8', '#4d88ae', '#a93226', '#2a6f62']
+function avatarTone(name: string): string {
+  let h = 0
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
+  return AVATAR_TONES[h % AVATAR_TONES.length]
+}
 </script>
 
 <template>
-  <RouterLink :to="`/entries/${entry.id}`" class="entry-card card hover-lift" :class="`entry-card--${variant}`">
+  <!-- 首页条带卡：扁横幅封面 + 标题行描边标签 + 作者 + 右下数据（对照原型 齐鲁拾遗3.jpg） -->
+  <RouterLink
+    v-if="variant === 'home'"
+    :to="`/entries/${entry.id}`"
+    class="entry-card entry-card--home"
+  >
     <div class="entry-card__cover">
       <img v-if="entry.cover" :src="entry.cover" :alt="entry.title" class="entry-card__img" />
-      <CategoryCover
-        v-else
-        :category-key="entry.categoryKey"
-        :seed="entry.id"
-        height="100%"
-      />
-      <span class="entry-card__cat" :class="`is-${visualOf(entry.categoryKey).tagType}`">
+      <CategoryCover v-else :category-key="entry.categoryKey" :seed="entry.id" height="100%" />
+      <span class="entry-card__tag entry-card__tag--cover" :class="`cat-${entry.categoryKey}`">
+        {{ entry.categoryLabel }}
+      </span>
+    </div>
+    <div class="entry-card__head">
+      <h3 class="entry-card__title">{{ entry.title }}</h3>
+      <span class="entry-card__tag entry-card__tag--head" :class="`cat-${entry.categoryKey}`">
+        {{ entry.categoryLabel }}
+      </span>
+    </div>
+    <div class="entry-card__foot">
+      <div class="entry-card__author">
+        <span class="entry-card__avatar" :style="{ background: avatarTone(author) }">
+          {{ author.charAt(0) }}
+        </span>
+        <span class="entry-card__author-text">
+          <b>{{ author }}</b><template v-if="entry.school"> · {{ entry.school }}</template>
+        </span>
+      </div>
+      <div class="entry-card__meta">
+        <span class="entry-card__meta-item"><InkIcon name="eye" :size="15" />{{ formatCount(entry.viewCount) }}</span>
+        <span class="entry-card__meta-item"><InkIcon name="heart" :size="15" />{{ formatCount(entry.likeCount) }}</span>
+      </div>
+    </div>
+  </RouterLink>
+
+  <!-- 列表页大卡：左封面右正文（对照 entries.css list-card） -->
+  <RouterLink
+    v-else-if="variant === 'row'"
+    :to="`/entries/${entry.id}`"
+    class="entry-card entry-card--row"
+  >
+    <div class="entry-card__cover">
+      <img v-if="entry.cover" :src="entry.cover" :alt="entry.title" class="entry-card__img" />
+      <CategoryCover v-else :category-key="entry.categoryKey" :seed="entry.id" height="100%" />
+      <span class="entry-card__tag entry-card__tag--solid" :class="`cat-${entry.categoryKey}`">
         {{ entry.categoryLabel }}
       </span>
     </div>
     <div class="entry-card__body">
-      <div v-if="variant === 'row'" class="entry-card__row-head">
+      <div class="entry-card__title-row">
         <h3 class="entry-card__title">{{ entry.title }}</h3>
-        <span class="entry-card__region entry-card__region--top">
-          <InkIcon name="mapPin" :size="14" />
+        <span class="entry-card__loc">
+          <InkIcon name="mapPin" :size="15" />
           山东省 {{ entry.regionName }}
         </span>
       </div>
-      <h3 v-else class="entry-card__title">{{ entry.title }}</h3>
-      <p v-if="variant !== 'strip' && variant !== 'home'" class="entry-card__summary">{{ entry.summary }}</p>
-      <div v-if="variant === 'row' || variant === 'home'" class="entry-card__author">
-        <span class="entry-card__avatar">{{ (entry.authorName ?? '拾').charAt(0) }}</span>
-        <span class="entry-card__author-name">{{ entry.authorName ?? '齐鲁拾遗研学社' }}<template v-if="entry.school"> · {{ entry.school }}</template></span>
-      </div>
+      <p class="entry-card__desc">{{ entry.summary }}</p>
       <div class="entry-card__meta">
-        <span v-if="variant !== 'row' && variant !== 'home'" class="entry-card__region">
+        <span class="entry-card__author">
+          <span class="entry-card__avatar" :style="{ background: avatarTone(author) }">
+            {{ author.charAt(0) }}
+          </span>
+          <b>{{ author }}</b>
+          <span v-if="entry.school">{{ entry.school }}</span>
+        </span>
+        <span class="entry-card__stats">
+          <span class="entry-card__meta-item"><InkIcon name="eye" :size="16" />{{ formatCount(entry.viewCount) }}</span>
+          <span class="entry-card__meta-item"><InkIcon name="heart" :size="16" />{{ formatCount(entry.likeCount) }}</span>
+          <span class="entry-card__meta-item"><InkIcon name="edit" :size="16" />{{ formatCount(entry.favoriteCount) }}</span>
+        </span>
+      </div>
+    </div>
+  </RouterLink>
+
+  <!-- grid 竖卡 / strip 侧栏横卡 -->
+  <RouterLink
+    v-else
+    :to="`/entries/${entry.id}`"
+    class="entry-card card hover-lift"
+    :class="`entry-card--${variant}`"
+  >
+    <div class="entry-card__cover">
+      <img v-if="entry.cover" :src="entry.cover" :alt="entry.title" class="entry-card__img" />
+      <CategoryCover v-else :category-key="entry.categoryKey" :seed="entry.id" height="100%" />
+      <span class="entry-card__tag entry-card__tag--solid" :class="`cat-${entry.categoryKey}`">
+        {{ entry.categoryLabel }}
+      </span>
+    </div>
+    <div class="entry-card__body">
+      <h3 class="entry-card__title">{{ entry.title }}</h3>
+      <p v-if="variant !== 'strip'" class="entry-card__summary">{{ entry.summary }}</p>
+      <div class="entry-card__meta">
+        <span class="entry-card__loc">
           <InkIcon name="mapPin" :size="13" />
           {{ entry.regionName }}
         </span>
-        <span class="entry-card__nums">
-          <span><InkIcon name="eye" :size="13" />{{ formatCount(entry.viewCount) }}</span>
-          <span><InkIcon name="heart" :size="13" />{{ formatCount(entry.likeCount) }}</span>
-          <span v-if="variant === 'row'"><InkIcon name="edit" :size="13" />{{ formatCount(entry.favoriteCount) }}</span>
+        <span class="entry-card__stats">
+          <span class="entry-card__meta-item"><InkIcon name="eye" :size="13" />{{ formatCount(entry.viewCount) }}</span>
+          <span class="entry-card__meta-item"><InkIcon name="heart" :size="13" />{{ formatCount(entry.likeCount) }}</span>
         </span>
       </div>
     </div>
@@ -62,215 +135,374 @@ withDefaults(
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+// 七大分类色（与静态高保真版 --cat-* 同源）
+.cat-festival { --cat: #c8402f; }
+.cat-food { --cat: #b98a48; }
+.cat-street { --cat: #8f6733; }
+.cat-dialect { --cat: #2f6d96; }
+.cat-legend { --cat: #358a7a; }
+.cat-memory { --cat: #a93226; }
+.cat-innovation { --cat: #7a5ca8; }
+
 .entry-card {
+  display: flex;
   overflow: hidden;
   padding: 0;
-  display: flex;
 
-  &--grid {
-    flex-direction: column;
+  &__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
   }
 
+  &__tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: $radius-pill;
+    font-size: $fs-xs;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &--solid {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      padding: 5px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--cat, #{$color-primary-500});
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+  }
+
+  &__avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    flex: none;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+  }
+
+  &__meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: $color-ink-500;
+    font-size: $fs-xs;
+  }
+
+  // ---------- 首页条带卡 ----------
+  &--home {
+    flex-direction: column;
+    overflow: visible;
+    border-radius: $radius-base;
+    cursor: pointer;
+    transition: transform $transition-base;
+
+    &:hover {
+      transform: translateY(-4px);
+      .entry-card__img { transform: scale(1.07); }
+    }
+
+    .entry-card__cover {
+      position: relative;
+      aspect-ratio: 3 / 1;
+      border-radius: $radius-base;
+      overflow: hidden;
+      box-shadow: $shadow-xs;
+    }
+    .entry-card__tag--cover { display: none; }
+
+    .entry-card__head {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .entry-card__title {
+      margin: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: $color-ink-900;
+      line-height: 1.45;
+      @include ellipsis;
+    }
+    .entry-card__tag--head {
+      flex: none;
+      padding: 2px 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      background: #fff;
+      color: var(--cat, #{$color-primary-500});
+      border: 1px solid currentColor;
+    }
+
+    .entry-card__foot { display: contents; }
+    .entry-card__author {
+      margin-top: 7px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: $color-ink-500;
+      min-width: 0;
+
+      b { color: $color-ink-700; font-weight: 600; }
+    }
+    .entry-card__author-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .entry-card__avatar { width: 26px; height: 26px; font-size: 12px; }
+    .entry-card__meta {
+      margin-top: 7px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 14px;
+    }
+  }
+
+  // ---------- 列表页大卡 ----------
+  &--row {
+    display: grid;
+    grid-template-columns: 264px 1fr;
+    gap: 20px;
+    background: rgba(255, 254, 251, 0.94);
+    border: $border-light;
+    border-radius: $radius-lg;
+    box-shadow: $shadow-xs;
+    padding: 16px;
+    transition: transform $transition-base, box-shadow $transition-base;
+
+    &:hover {
+      transform: translateY(-3px);
+      box-shadow: $shadow-base;
+      .entry-card__title { color: $color-primary-600; }
+    }
+
+    .entry-card__cover {
+      position: relative;
+      border-radius: $radius-base;
+      overflow: hidden;
+      min-height: 178px;
+    }
+    .entry-card__img { position: absolute; inset: 0; }
+    .entry-card__body {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 4px 6px 4px 0;
+    }
+    .entry-card__title-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .entry-card__title {
+      font-size: 21px;
+      font-weight: 800;
+      color: $color-ink-900;
+      line-height: 1.4;
+      transition: color $transition-base;
+    }
+    .entry-card__loc {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+      padding-top: 4px;
+      font-size: 13px;
+      color: $color-ink-500;
+      white-space: nowrap;
+
+      :deep(svg) { color: $color-primary-600; }
+    }
+    .entry-card__desc {
+      margin-top: 10px;
+      font-size: 14px;
+      line-height: 1.85;
+      color: $color-ink-600;
+      @include ellipsis-multi(2);
+    }
+    .entry-card__meta {
+      margin-top: auto;
+      padding-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: $color-ink-500;
+    }
+    .entry-card__author {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+
+      b { color: $color-ink-800; font-weight: 700; white-space: nowrap; }
+      > span:not(.entry-card__avatar) {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+    .entry-card__stats {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex: none;
+    }
+    .entry-card__meta-item { font-size: 13px; gap: 5px; }
+  }
+
+  // ---------- grid 竖卡 ----------
+  &--grid {
+    flex-direction: column;
+
+    .entry-card__cover {
+      position: relative;
+      height: 168px;
+      flex-shrink: 0;
+    }
+    .entry-card__body {
+      padding: $sp-3 $sp-4 $sp-4;
+      display: flex;
+      flex-direction: column;
+      gap: $sp-2;
+    }
+    .entry-card__title {
+      font-size: $fs-md;
+      font-weight: 700;
+      color: $color-ink-900;
+      @include ellipsis-multi(2);
+    }
+    .entry-card__summary {
+      font-size: $fs-sm;
+      color: $color-ink-600;
+      line-height: 1.7;
+      @include ellipsis-multi(2);
+    }
+    .entry-card__meta {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: $sp-2;
+    }
+    .entry-card__loc {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: $fs-xs;
+      color: $color-ink-500;
+    }
+    .entry-card__stats { display: inline-flex; gap: $sp-3; }
+  }
+
+  // ---------- strip 侧栏横卡 ----------
   &--strip {
     flex-direction: row;
     gap: $sp-3;
     padding: $sp-3;
 
     .entry-card__cover {
+      position: relative;
       width: 108px;
       min-width: 108px;
       height: 84px;
       border-radius: $radius-base;
+      overflow: hidden;
     }
+    .entry-card__tag--solid { display: none; }
+    .entry-card__body { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
     .entry-card__title {
       font-size: $fs-base;
+      font-weight: 600;
+      color: $color-ink-900;
       @include ellipsis-multi(2);
     }
-  }
-
-  // 首页六列条带：封面 + 标签 + 标题 + 作者 + 浏览点赞（无摘要/地区，对齐原型首页）
-  &--home {
-    flex-direction: column;
-
-    .entry-card__cover {
-      width: 100%;
-      height: 132px;
-    }
-    .entry-card__body {
-      padding: $sp-3;
-      gap: $sp-2;
-    }
-    .entry-card__title {
-      font-size: $fs-sm;
-      line-height: 1.45;
-      @include ellipsis-multi(2);
-    }
-    .entry-card__author {
-      font-size: $fs-xs;
-      color: $color-ink-500;
-      @include ellipsis;
-    }
-    .entry-card__avatar {
-      width: 22px;
-      height: 22px;
-      font-size: 11px;
-    }
-    .entry-card__meta {
-      font-size: $fs-xs;
-    }
-  }
-
-  // 列表页宽横卡：左封面右正文（原型 M3）
-  &--row {
-    flex-direction: row;
-    gap: $sp-5;
-    padding: $sp-4;
-
-    .entry-card__cover {
-      width: 224px;
-      min-width: 224px;
-      height: 158px;
-      border-radius: $radius-base;
-    }
-    .entry-card__body {
-      padding: $sp-2 $sp-2 $sp-2 0;
-    }
-    .entry-card__title {
-      font-size: $fs-xl;
-      @include ellipsis;
-    }
-    .entry-card__summary {
-      display: -webkit-box;
-    }
-  }
-
-  &__row-head {
-    @include flex-between;
-    gap: $sp-4;
-  }
-
-  &__region--top {
-    flex-shrink: 0;
-    font-size: $fs-sm;
-    color: $color-primary-600;
-  }
-
-  &__author {
-    display: flex;
-    align-items: center;
-    gap: $sp-2;
-    font-size: $fs-sm;
-    color: $color-ink-600;
-  }
-
-  &__author-name {
-    min-width: 0;
-    @include ellipsis;
-  }
-
-  &__avatar {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    @include flex-center;
-    font-size: $fs-xs;
-    color: #fff;
-    background: linear-gradient(135deg, $color-primary-400, $color-primary-600);
-  }
-
-  &__cover {
-    position: relative;
-    height: 168px;
-    flex-shrink: 0;
-  }
-
-  &__img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  &__cat {
-    position: absolute;
-    right: $sp-2;
-    bottom: $sp-2;
-    padding: 2px 10px;
-    border-radius: $radius-pill;
-    font-size: $fs-xs;
-    background: rgba(255, 254, 251, 0.92);
-    box-shadow: $shadow-xs;
-
-    &.is-primary { color: $color-primary-700; }
-    &.is-jade { color: $color-jade-700; }
-    &.is-cinnabar { color: $color-cinnabar-700; }
-    &.is-ochre { color: $color-ochre-700; }
-    &.is-neutral { color: $color-ink-600; }
-  }
-
-  &__body {
-    padding: $sp-4;
-    display: flex;
-    flex-direction: column;
-    gap: $sp-2;
-    min-width: 0;
-    flex: 1;
-  }
-
-  &__title {
-    font-size: $fs-md;
-    font-weight: 600;
-    color: $color-ink-900;
-    @include ellipsis-multi(2);
-    line-height: 1.45;
-  }
-
-  &__summary {
-    font-size: $fs-sm;
-    color: $color-ink-500;
-    line-height: 1.6;
-    @include ellipsis-multi(2);
-  }
-
-  &__meta {
-    margin-top: auto;
-    @include flex-between;
-    gap: $sp-2;
-    font-size: $fs-xs;
-    color: $color-ink-500;
-  }
-
-  &__region,
-  &__nums span {
-    @include flex-center;
-    gap: 3px;
-  }
-
-  &__nums {
-    display: flex;
-    gap: $sp-3;
-    flex-shrink: 0;
+    .entry-card__meta { display: flex; gap: $sp-3; }
+    .entry-card__loc { display: none; }
+    .entry-card__stats { display: inline-flex; gap: $sp-3; }
   }
 }
 
-@include respond-to(md) {
-  .entry-card--row {
-    gap: $sp-3;
-    padding: $sp-3;
-
-    .entry-card__cover {
-      width: 128px;
-      min-width: 128px;
-      height: 118px;
+// ---------- 首页条带卡移动档：封面 4:3 + 标签压角 + 作者数据同行 ----------
+@media (max-width: 860px) {
+  .entry-card--home {
+    .entry-card__cover { aspect-ratio: 4 / 3; }
+    .entry-card__tag--cover {
+      display: inline-flex;
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 2px 9px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      background: #fff;
+      color: var(--cat, #{$color-primary-500});
+      border: 1px solid currentColor;
     }
-    .entry-card__title {
-      font-size: $fs-md;
-    }
-    .entry-card__region--top {
-      display: none;
+    .entry-card__tag--head { display: none; }
+    .entry-card__title { font-size: 12.5px; }
+    .entry-card__foot {
+      margin-top: 7px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
     }
     .entry-card__author {
-      font-size: $fs-xs;
+      margin-top: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+      font-size: 10px;
+      gap: 3px;
     }
+    .entry-card__avatar { width: 14px; height: 14px; font-size: 9px; box-shadow: none; }
+    .entry-card__author-text { min-width: 18px; }
+    .entry-card__meta {
+      margin-top: 0;
+      flex: none;
+      gap: 3px;
+    }
+    .entry-card__meta-item { gap: 1px; font-size: 9.5px; }
+    .entry-card__meta-item :deep(svg) { width: 10px; height: 10px; }
+  }
+
+  .entry-card--row {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 11px;
+    padding: 11px;
+
+    .entry-card__cover { min-height: 0; aspect-ratio: 1 / 1; }
+    .entry-card__tag--solid { left: 7px; top: 7px; padding: 3px 9px; font-size: 10.5px; }
+    .entry-card__body { padding: 0; }
+    .entry-card__title-row { gap: 6px; }
+    .entry-card__title { font-size: 14.5px; line-height: 1.35; }
+    .entry-card__loc { padding-top: 2px; font-size: 10.5px; gap: 2px; }
+    .entry-card__loc :deep(svg) { width: 12px; height: 12px; }
+    .entry-card__desc { margin-top: 6px; font-size: 11.5px; line-height: 1.6; }
+    .entry-card__meta { gap: 8px; padding-top: 8px; font-size: 11px; flex-wrap: wrap; }
+    .entry-card__author { flex: 1 1 100%; min-width: 0; gap: 6px; }
+    .entry-card__avatar { width: 22px; height: 22px; font-size: 10px; }
+    .entry-card__author b { font-size: 11px; }
+    .entry-card__author > span:not(.entry-card__avatar) { font-size: 10.5px; }
+    .entry-card__stats { margin-left: auto; gap: 11px; }
+    .entry-card__meta-item { font-size: 11px; }
+    .entry-card__meta-item :deep(svg) { width: 14px; height: 14px; }
   }
 }
 </style>

@@ -491,7 +491,7 @@ function logout() {
 // 指标
 .stat-row {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: $sp-4;
   margin: $sp-5 0;
 
@@ -601,7 +601,7 @@ function logout() {
 
   &.is-draft {
     color: $color-ink-600;
-    background: $color-paper-200;
+    background: rgba(28, 43, 51, 0.06);
   }
   &.is-pending {
     color: $color-ochre-700;
@@ -638,7 +638,7 @@ function logout() {
   transition: background $transition-base;
 
   &:hover {
-    background: $color-paper-50;
+    background: $color-primary-50;
   }
 
   &__icon {
@@ -769,7 +769,7 @@ function logout() {
 
 .work-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: $sp-4;
 }
 
@@ -878,19 +878,19 @@ function logout() {
     flex-direction: row;
   }
   .stat-row {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .account-grid {
     grid-template-columns: 1fr;
   }
   .work-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @include respond-to(md) {
   .stat-row {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .profile-card__main {
     flex-direction: column;

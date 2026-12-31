@@ -22,7 +22,7 @@ withDefaults(
 @use '@/styles/variables' as *;
 
 .ink-skeleton {
-  background: linear-gradient(90deg, $color-paper-200 25%, rgba(233, 223, 198, 0.45) 37%, $color-paper-200 63%);
+  background: linear-gradient(90deg, #e3ecf2 25%, rgba(173, 203, 223, 0.45) 37%, #e3ecf2 63%);
   background-size: 400% 100%;
   animation: ink-shimmer 1.4s ease infinite;
 

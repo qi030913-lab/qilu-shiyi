@@ -29,13 +29,42 @@
 }
 
 body {
-  // 宣纸底：极淡的暖白渐变 + 预留纸纹图片位（assets 纹理就绪后接入）
-  background:
-    linear-gradient(180deg, $color-paper-50 0%, $color-paper-100 100%);
+  // 淡青蓝水墨纸底：与静态高保真版 base.css 同源
+  background-color: $color-primary-50;
+  background-image:
+    radial-gradient(1200px 480px at 85% -8%, rgba(125, 170, 200, 0.18), transparent 60%),
+    radial-gradient(900px 420px at -10% 30%, rgba(74, 166, 148, 0.1), transparent 55%);
   background-attachment: fixed;
   // 页级横向溢出守卫：用 clip 而非 hidden，不创建滚动容器，不破坏内部 position: sticky
-  // （横向滚动条目的卡片组自带 overflow-x:auto，不受影响）
   overflow-x: clip;
+}
+
+// 全局水墨山水底：母版固定铺满视口，上层纸罩上淡下浓——
+// Hero 区保持山水可见，长内容区洗淡保证文字与卡片可读。
+// 母版古建房子在源图左下，118vh 定高 + 负 top 偏移上移，收成视口左上角小景。
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg,
+      rgba(244, 248, 251, 0.3) 0%,
+      rgba(241, 246, 250, 0.52) 42%,
+      rgba(238, 244, 248, 0.84) 100%),
+    url('@/assets/images/hero/hero-bg-tall.jpeg') left top -56vh / auto 118vh no-repeat;
+}
+
+@media (max-width: 860px) {
+  body::before {
+    background:
+      linear-gradient(180deg,
+        rgba(244, 248, 251, 0.34) 0%,
+        rgba(241, 246, 250, 0.5) 42%,
+        rgba(238, 244, 248, 0.82) 100%),
+      url('@/assets/images/hero/hero-bg-tall.jpeg') left top -46vh / auto 102vh no-repeat;
+  }
 }
 
 #app {
@@ -45,13 +74,12 @@ body {
 
 // ---- 通用容器 ----
 .container {
-  width: 100%;
-  max-width: $layout-max-width;
-  margin: 0 auto;
-  padding: 0 $sp-6;
+  width: min(#{$layout-max-width}, calc(100% - 48px));
+  margin-inline: auto;
 
-  @include respond-to(md) {
-    padding: 0 $sp-4;
+  @media (max-width: 860px) {
+    width: 100%;
+    padding-inline: 14px;
   }
 }
 
@@ -77,3 +105,22 @@ body {
 .fade-leave-to {
   opacity: 0;
 }
+
+::selection {
+  background: rgba(47, 109, 150, 0.22);
+}
+
+// 滚动条（水墨细条）
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  background: rgba(31, 85, 122, 0.25);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(31, 85, 122, 0.45);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track { background: transparent; }

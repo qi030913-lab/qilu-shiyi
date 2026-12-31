@@ -45,36 +45,36 @@ function pick(key: string) {
 
 .ink-tabs {
   display: flex;
-  gap: $sp-6;
+  gap: 6px;
   overflow-x: auto;
   @include slim-scroll;
-  border-bottom: 1px solid $color-paper-300;
+  border-bottom: $border-light;
 
   &__item {
     position: relative;
     flex-shrink: 0;
-    padding: $sp-3 2px;
-    font-size: $fs-md;
-    color: $color-ink-600;
+    padding: 11px 20px;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: $color-ink-500;
     white-space: nowrap;
     transition: color $transition-base;
 
     &::after {
       content: '';
       position: absolute;
-      left: 0;
-      right: 0;
+      left: 18%;
+      right: 18%;
       bottom: -1px;
       height: 3px;
-      border-radius: $radius-pill;
-      background: linear-gradient(90deg, $color-primary-500, $color-jade-500);
+      border-radius: 3px;
+      background: linear-gradient(90deg, $color-primary-500, $color-primary-700);
       transform: scaleX(0);
       transition: transform $transition-base;
     }
 
     &.is-active {
       color: $color-primary-700;
-      font-weight: 600;
       &::after {
         transform: scaleX(1);
       }

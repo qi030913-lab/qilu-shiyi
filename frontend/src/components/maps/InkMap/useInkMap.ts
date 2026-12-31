@@ -1,11 +1,12 @@
 // InkMap 大脑：GeoJSON 懒加载、三级下钻状态机、option 装配、事件分发
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { EChartsOption } from 'echarts'
 import { useMapStore, type MapMode } from '@/stores/map'
 import { getRegionDetailStats, type RegionStat } from '@/api/region'
 import { featureIndex, loadMap, type GeoFeatureProps, type GeoJson } from './geoLoader'
 import { buildGeoLayer } from './layers/geo'
 import { buildBubbleSeries, buildMarkerSeries, type MapMarker } from './layers/scatter'
+import { buildLandmarkSeries, landmarkCities, loadCentroids, type CentroidMap } from './layers/landmarks'
 import { inkTooltip } from './inkTheme'
 
 export interface InkMapProps {
@@ -13,6 +14,8 @@ export interface InkMapProps {
   markers: MapMarker[]
   regionStats: RegionStat[]
   readonly?: boolean
+  landmarks?: boolean
+  pageStyle?: boolean
 }
 
 export interface InkMapEvents {
@@ -49,6 +52,27 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
   const currentGeo = ref<GeoJson | null>(null)
   const districtStats = ref<RegionStat[]>([])
   const ready = ref(false)
+  const geoReady = ref(false)
+
+  // 点景插画（首页）：质心异步加载 + 窄屏档位跟随视口
+  const centroids = ref<CentroidMap>({})
+  const narrow = ref(false)
+  let narrowMq: MediaQueryList | null = null
+  function onNarrowChange(e: MediaQueryListEvent | MediaQueryList) {
+    narrow.value = e.matches
+  }
+  if (props.landmarks) {
+    void loadCentroids().then((m) => {
+      centroids.value = m
+    })
+  }
+  onMounted(() => {
+    if (!props.landmarks) return
+    narrowMq = window.matchMedia('(max-width: 860px)')
+    narrow.value = narrowMq.matches
+    narrowMq.addEventListener('change', onNarrowChange)
+  })
+  onUnmounted(() => narrowMq?.removeEventListener('change', onNarrowChange))
 
   // 当前应加载的边界：省级用省界，市/区两级用市界（市内区县轮廓）
   const geoAdcode = computed(() =>
@@ -74,39 +98,55 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
     return props.markers.filter((m) => m.adcode && String(m.adcode).startsWith(prefix))
   })
 
-  const option = computed<EChartsOption>(
-    () =>
-      ({
-    tooltip: {
-      ...inkTooltip,
-      formatter: (params: LooseParams) => {
-        if (params.componentType === 'series') {
-          const m = markerOf(params.data)
-          if (m) {
-            return `<b>${m.name}</b>${m.count ? `<br/>条目数：${m.count}` : ''}<br/><span style="color:#788991">点击查看详情</span>`
+  const option = computed<EChartsOption>(() => {
+    // 边界未注册前不下发 geo option，避免 ECharts "map not exists" 竞态白屏
+    if (!geoReady.value) return {} as unknown as EChartsOption
+    const geo = buildGeoLayer(geoAdcode.value, activeStats.value, props.pageStyle)
+    const useLandmarks =
+      props.landmarks && mapStore.level === 'province' && Object.keys(centroids.value).length > 0
+
+    if (useLandmarks) {
+      const hidden = landmarkCities(centroids.value, narrow.value)
+      geo.regions = (geo.regions ?? []).map((r) =>
+        hidden.has(r.name ?? '') ? { ...r, label: { show: false } } : r,
+      )
+    }
+
+    return {
+      tooltip: {
+        ...inkTooltip,
+        formatter: (params: LooseParams) => {
+          if (params.componentType === 'series') {
+            const m = markerOf(params.data)
+            if (m) {
+              return `<b>${m.name}</b>${m.count ? `<br/>条目数：${m.count}` : ''}<br/><span style="color:#788991">点击查看详情</span>`
+            }
           }
-        }
-        const stat = activeStats.value.find((s) => s.name === params.name)
-        return `<b>${params.name}</b><br/>文化条目：${stat?.entryCount ?? 0} 条`
+          const stat = activeStats.value.find((s) => s.name === params.name)
+          return `<b>${params.name}</b><br/>文化条目：${stat?.entryCount ?? 0} 条`
+        },
       },
-    },
-    geo: buildGeoLayer(geoAdcode.value, activeStats.value),
-    series:
-      props.mode === 'bubble'
-        ? [
-            buildBubbleSeries(
-              visibleMarkers.value,
-              Math.max(1, ...visibleMarkers.value.map((m) => m.count ?? 1)),
-            ),
-          ]
-        : buildMarkerSeries(visibleMarkers.value),
-      }) as unknown as EChartsOption,
-  )
+      geo,
+      series: useLandmarks
+        ? [buildLandmarkSeries(centroids.value, narrow.value)]
+        : props.mode === 'bubble'
+          ? [
+              buildBubbleSeries(
+                visibleMarkers.value,
+                Math.max(1, ...visibleMarkers.value.map((m) => m.count ?? 1)),
+                props.pageStyle,
+              ),
+            ]
+          : buildMarkerSeries(visibleMarkers.value),
+    } as unknown as EChartsOption
+  })
 
   async function loadLevel() {
     loading.value = true
+    geoReady.value = false
     try {
       currentGeo.value = await loadMap(geoAdcode.value)
+      geoReady.value = true
       if (mapStore.level !== 'province') {
         districtStats.value = await getRegionDetailStats(cityAdcodeOf(mapStore.currentAdcode))
       }
@@ -133,17 +173,20 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
     if (!feature) return
     emit('region-click', { props: feature, level: mapStore.level })
 
-    if (mapStore.level === 'province') {
-      mapStore.drillTo(feature.adcode, feature.name)
-    } else if (mapStore.level === 'city') {
-      mapStore.drillTo(feature.adcode, feature.name)
-      highlightDistrict(feature.name)
-    } else {
-      // 区级：切换选中区县（替换面包屑末节点）
-      mapStore.drillUp('city')
-      mapStore.drillTo(feature.adcode, feature.name)
-      highlightDistrict(feature.name)
-    }
+    // 微任务里下钻：避免在 ECharts 点击主进程内同步 setOption 触发重入告警
+    queueMicrotask(() => {
+      if (mapStore.level === 'province') {
+        mapStore.drillTo(feature.adcode, feature.name)
+      } else if (mapStore.level === 'city') {
+        mapStore.drillTo(feature.adcode, feature.name)
+        highlightDistrict(feature.name)
+      } else {
+        // 区级：切换选中区县（替换面包屑末节点）
+        mapStore.drillUp('city')
+        mapStore.drillTo(feature.adcode, feature.name)
+        highlightDistrict(feature.name)
+      }
+    })
   }
 
   function highlightDistrict(name: string) {

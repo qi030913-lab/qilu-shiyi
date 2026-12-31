@@ -24,9 +24,6 @@ const mainNavItems = computed(() => visibleOrdered(site.tree.nav.main))
 // 仅管理员可见控制台入口；教师/学生不渲染，深链访问由 adminGuard 拦截落地 403
 const isAdmin = computed(() => auth.role === 'admin')
 
-// 首页顶部：导航透明叠在 Hero 山水上；滚动后或离开首页恢复宣纸毛玻璃
-const isTransparent = computed(() => route.path === '/' && !scrolled.value)
-
 function onScroll() {
   scrolled.value = window.scrollY > 24
 }
@@ -48,12 +45,12 @@ function go(path: string) {
 </script>
 
 <template>
-  <header class="app-header" :class="{ 'app-header--transparent': isTransparent }">
+  <header class="app-header" :class="{ 'is-scrolled': scrolled }">
     <div class="app-header__bar container">
       <!-- 品牌 -->
       <RouterLink to="/" class="brand" @click="menuOpen = false">
         <span class="brand__badge" aria-hidden="true">
-          <BrandEmblem :size="42" />
+          <BrandEmblem :size="46" />
         </span>
         <span class="brand__text">
           <strong class="brand__name brush-title">{{ brandName }}</strong>
@@ -141,31 +138,32 @@ function go(path: string) {
   position: sticky;
   top: 0;
   z-index: $z-header;
-  @include frosted;
-  border-bottom: $border-light;
-  transition: background $transition-base, box-shadow $transition-base, border-color $transition-base;
+  height: $header-height;
+  background: rgba(238, 244, 248, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: background-color $transition-base, box-shadow $transition-base;
 
-  // 首页顶部透明：直接叠在 Hero 山水照片上
-  &--transparent {
-    background: transparent;
-    border-bottom-color: transparent;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+  &.is-scrolled {
+    background: rgba(255, 254, 251, 0.94);
+    box-shadow: $shadow-sm;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
   &__bar {
-    @include flex-between;
-    gap: $sp-4;
-    height: $header-height;
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    height: 100%;
   }
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: $sp-3;
-  flex-shrink: 0;
+  gap: 11px;
+  flex: none;
 
   &__badge {
     @include flex-center;
@@ -176,104 +174,107 @@ function go(path: string) {
     line-height: 1.2;
   }
   &__name {
-    font-size: $fs-2xl;
+    font-size: 27px;
+    color: $color-primary-800;
+    letter-spacing: 0.08em;
   }
   &__sub {
-    font-size: 11px;
+    font-size: 11.5px;
     color: $color-ink-500;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.18em;
+    white-space: nowrap;
   }
 }
 
 .main-nav {
   display: flex;
-  gap: $sp-5;
-  flex: 1;
-  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  margin-inline: auto;
 
   &__link {
     position: relative;
-    padding: $sp-2 2px;
-    font-size: $fs-md;
-    color: $color-ink-700;
+    padding: 8px 11px;
+    font-size: 15px;
+    font-weight: 600;
+    color: $color-ink-800;
+    border-radius: $radius-sm;
     white-space: nowrap;
     transition: color $transition-base;
 
     &::after {
       content: '';
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -4px;
-      height: 2px;
-      border-radius: $radius-pill;
-      background: $color-primary-600;
-      transform: scaleX(0);
-      transition: transform $transition-base;
+      left: 50%;
+      bottom: 0;
+      width: 0;
+      height: 3px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, $color-primary-500, $color-primary-700);
+      transform: translateX(-50%);
+      transition: width $transition-base;
     }
     &:hover {
       color: $color-primary-600;
     }
     &.is-active {
       color: $color-primary-700;
-      font-weight: 600;
       &::after {
-        transform: scaleX(1);
+        width: 60%;
       }
     }
-  }
-
-  @include respond-to(lg) {
-    display: none;
   }
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: $sp-3;
-  flex-shrink: 0;
+  gap: 12px;
+  flex: none;
 }
 
 .header-search {
   display: flex;
   align-items: center;
-  background: $color-card;
-  border: 1px solid $color-paper-300;
+  width: 248px;
+  height: 40px;
+  padding-left: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(31, 85, 122, 0.22);
   border-radius: $radius-pill;
-  padding-left: $sp-4;
-  transition: border-color $transition-base;
+  transition: border-color $transition-base, box-shadow $transition-base;
 
   &:focus-within {
     border-color: $color-primary-400;
+    box-shadow: $shadow-ink;
   }
   &__input {
-    width: 220px;
-    border: none;
-    outline: none;
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
     background: transparent;
-    font-size: $fs-sm;
-    padding: 8px 0;
+    font-size: 13px;
+    color: $color-ink-800;
+
+    &::placeholder {
+      color: $color-ink-400;
+    }
   }
   &__btn {
     @include flex-center;
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
+    margin-right: 3px;
     border-radius: 50%;
     color: #fff;
-    background: $color-primary-600;
-    margin: 2px;
-  }
+    background: linear-gradient(140deg, $color-primary-500, $color-primary-700);
+    transition: transform $transition-base;
+    flex: none;
 
-  @include respond-to(lg) {
-    display: none;
-  }
-}
-
-.header-actions__login,
-.header-actions__register {
-  @include respond-to(lg) {
-    display: none;
+    &:hover {
+      transform: scale(1.06);
+    }
   }
 }
 
@@ -282,19 +283,18 @@ function go(path: string) {
   align-items: center;
   gap: 4px;
   font-size: $fs-sm;
-  color: $color-cinnabar-600;
+  font-weight: 600;
+  color: $color-primary-700;
   white-space: nowrap;
-  border: 1px solid $color-cinnabar-200;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1.5px solid $color-primary-300;
   border-radius: $radius-pill;
-  padding: 6px $sp-3;
-  transition: background $transition-base, color $transition-base;
+  padding: 7px 14px;
+  transition: background $transition-base, border-color $transition-base;
 
   &:hover {
-    background: $color-cinnabar-50;
-  }
-
-  @include respond-to(lg) {
-    display: none;
+    background: #fff;
+    border-color: $color-primary-500;
   }
 }
 
@@ -306,11 +306,14 @@ function go(path: string) {
   width: 40px;
   height: 40px;
   padding: 8px;
+  border-radius: $radius-base;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(31, 85, 122, 0.2);
 
   span {
     height: 2px;
     width: 100%;
-    background: $color-ink-800;
+    background: $color-primary-700;
     border-radius: 2px;
     transition: transform $transition-base, opacity $transition-base;
   }
@@ -325,15 +328,11 @@ function go(path: string) {
       transform: translateY(-7px) rotate(-45deg);
     }
   }
-
-  @include respond-to(lg) {
-    display: flex;
-  }
 }
 
 .mobile-drawer {
   padding: $sp-4 $sp-6 $sp-6;
-  background: $color-card;
+  background: rgba(255, 254, 251, 0.97);
   border-bottom: $border-light;
   box-shadow: $shadow-base;
 
@@ -351,7 +350,7 @@ function go(path: string) {
     padding: $sp-4 0;
     font-size: $fs-md;
     font-weight: 600;
-    color: $color-cinnabar-600;
+    color: $color-primary-700;
     border-bottom: $border-light;
   }
 
@@ -370,5 +369,86 @@ function go(path: string) {
 .drawer-leave-to {
   opacity: 0;
   transform: translateY(-10px);
+}
+
+// ---- 响应式：小屏笔记本 ----
+@media (max-width: 1360px) {
+  .app-header__bar {
+    gap: 18px;
+  }
+  .main-nav__link {
+    padding: 8px 8px;
+    font-size: 14px;
+  }
+  .header-search {
+    width: 200px;
+  }
+  .header-actions {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .main-nav__link {
+    padding: 8px 9px;
+    font-size: 14.5px;
+  }
+  .header-search {
+    width: 190px;
+  }
+  .brand__sub {
+    display: none;
+  }
+}
+
+// ---- 响应式：手机 ----
+@media (max-width: 860px) {
+  .app-header {
+    height: auto;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: transparent;
+
+    &.is-scrolled {
+      background: rgba(255, 254, 251, 0.95);
+    }
+  }
+  .app-header__bar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 16px 8px;
+    width: 100%;
+  }
+  .brand__badge :deep(svg),
+  .brand__badge {
+    width: 40px;
+    height: 40px;
+  }
+  .brand__name {
+    font-size: 24px;
+  }
+  .brand__sub {
+    display: block;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+  }
+  .main-nav,
+  .header-actions__login,
+  .header-actions__register,
+  .header-actions__console {
+    display: none;
+  }
+  .header-actions {
+    margin-left: auto;
+  }
+  .hamburger {
+    display: flex;
+  }
+  .header-search {
+    width: 100%;
+    order: 3;
+    flex-basis: 100%;
+    height: 42px;
+  }
 }
 </style>

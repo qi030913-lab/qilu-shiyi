@@ -17,6 +17,7 @@ export interface CategoryVisual {
   tagType: 'primary' | 'jade' | 'cinnabar' | 'ochre' | 'neutral'
   images: string[] // 封面图池，[0] 为主图
   icon: string // InkIcon 名（分类卡圆形徽章）
+  color: string // 分类主色（实心徽章底 + 标题字色，对齐静态高保真版 --cat-*）
   tint: { fg: string; bg: string } // 徽章前景/底色
 }
 
@@ -28,6 +29,7 @@ export const categoryVisuals: Record<string, CategoryVisual> = {
     images: [festivalImg, festivalAlt],
     icon: 'bell',
     tint: { fg: '#a93226', bg: '#fdf0ee' },
+    color: '#c8402f',
   },
   food: {
     glyph: '味',
@@ -36,6 +38,7 @@ export const categoryVisuals: Record<string, CategoryVisual> = {
     images: [foodImg],
     icon: 'home',
     tint: { fg: '#8f6733', bg: '#faf3e8' },
+    color: '#b98a48',
   },
   street: {
     glyph: '巷',
@@ -44,6 +47,7 @@ export const categoryVisuals: Record<string, CategoryVisual> = {
     images: [streetImg],
     icon: 'mapPin',
     tint: { fg: '#1a4563', bg: '#eef4f8' },
+    color: '#8f6733',
   },
   dialect: {
     glyph: '音',
@@ -52,6 +56,7 @@ export const categoryVisuals: Record<string, CategoryVisual> = {
     images: [dialectImg, dialectAlt],
     icon: 'chat',
     tint: { fg: '#1f557a', bg: '#eef4f8' },
+    color: '#2f6d96',
   },
   legend: {
     glyph: '信',
@@ -60,6 +65,7 @@ export const categoryVisuals: Record<string, CategoryVisual> = {
     images: [legendImg, legendAlt],
     icon: 'seal',
     tint: { fg: '#255a50', bg: '#edf7f4' },
+    color: '#358a7a',
   },
   memory: {
     glyph: '忆',
@@ -68,6 +74,7 @@ export const categoryVisuals: Record<string, CategoryVisual> = {
     images: [memoryImg],
     icon: 'mountain',
     tint: { fg: '#a93226', bg: '#fdf0ee' },
+    color: '#a93226',
   },
   innovation: {
     glyph: '创',
@@ -76,6 +83,7 @@ export const categoryVisuals: Record<string, CategoryVisual> = {
     images: [innovationImg],
     icon: 'spark',
     tint: { fg: '#2a6f62', bg: '#edf7f4' },
+    color: '#7a5ca8',
   },
 }
 
@@ -86,6 +94,7 @@ const fallback: CategoryVisual = {
   images: [],
   icon: 'book',
   tint: { fg: '#1f557a', bg: '#eef4f8' },
+  color: '#2f6d96',
 }
 
 export function visualOf(categoryKey: string): CategoryVisual {

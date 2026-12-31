@@ -7,18 +7,18 @@ test.describe('链路8 AI 引用卡 / 收藏 / 认领', () => {
     await loginAs(page, request, STUDENT)
     await page.goto('/ai')
 
-    const preset = page.locator('.question-row').first()
+    const preset = page.locator('.suggest-list button').first()
     await expect(preset).toBeVisible()
     await preset.click()
 
     // 模拟回复必须带真实条目引用（后端关键词匹配 + top-k 引用卡）
-    await expect(page.locator('.msg__cite').first()).toBeVisible({ timeout: 15_000 })
-    const citeHref = await page.locator('.msg__cite').first().getAttribute('href')
+    await expect(page.locator('.chat-refs a').first()).toBeVisible({ timeout: 15_000 })
+    const citeHref = await page.locator('.chat-refs a').first().getAttribute('href')
     expect(citeHref).toMatch(/^\/entries\/\d+$/)
 
-    await page.locator('.msg__cite').first().click()
+    await page.locator('.chat-refs a').first().click()
     await expect(page).toHaveURL(/\/entries\/\d+/)
-    await expect(page.locator('.detail-hero__title')).toBeVisible()
+    await expect(page.locator('.entry-hero__title')).toBeVisible()
   })
 
   test('详情页收藏可切换且状态自动回位', async ({ page, request }) => {
@@ -29,7 +29,7 @@ test.describe('链路8 AI 引用卡 / 收藏 / 认领', () => {
       .then((d) => d.items[0])
 
     await page.goto(`/entries/${entry.id}`)
-    const favBtn = page.locator('.hero-action').first()
+    const favBtn = page.locator('.btn--fav').first()
     await expect(favBtn).toBeVisible()
     const initialActive = await favBtn.evaluate((el) => el.classList.contains('is-active'))
 

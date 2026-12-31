@@ -192,10 +192,4 @@ onMounted(load)
 :deep(.row-unread) {
   background: $color-cinnabar-50;
 }
-
-.pager {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: $sp-4;
-}
 </style>

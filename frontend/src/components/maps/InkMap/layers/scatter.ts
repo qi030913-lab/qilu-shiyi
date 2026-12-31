@@ -19,8 +19,12 @@ const baseTooltip = {
   fontFamily: fontFamily.sans,
 }
 
-/** 密度气泡：symbolSize 随条目数变化，颜色走墨色五阶 */
-export function buildBubbleSeries(markers: MapMarker[], maxCount: number): ScatterSeriesOption {
+/** 密度气泡：symbolSize 随条目数变化；地图页档走半透墨青，避免压住市名 */
+export function buildBubbleSeries(
+  markers: MapMarker[],
+  maxCount: number,
+  translucent = false,
+): ScatterSeriesOption {
   return {
     name: '密度气泡',
     type: 'scatter',
@@ -35,11 +39,13 @@ export function buildBubbleSeries(markers: MapMarker[], maxCount: number): Scatt
       return 10 + Math.sqrt(ratio) * 26
     },
     itemStyle: {
-      color: (params) => {
-        const ratio = maxCount ? (params.value as number[])[2] / maxCount : 0
-        return densityColor(ratio)
-      },
-      borderColor: inkMapPalette.border,
+      color: translucent
+        ? 'rgba(47,109,150,0.5)'
+        : (params) => {
+            const ratio = maxCount ? (params.value as number[])[2] / maxCount : 0
+            return densityColor(ratio)
+          },
+      borderColor: translucent ? 'rgba(255,255,255,0.85)' : inkMapPalette.border,
       borderWidth: 1,
       opacity: 0.82,
     },

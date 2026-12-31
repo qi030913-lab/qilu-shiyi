@@ -10,10 +10,10 @@ import EntryCard from '@/components/common/EntryCard.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
 import LoadingBlock from '@/components/ink/LoadingBlock.vue'
-import FilterDrawer from '@/components/layout/FilterDrawer.vue'
 import { listEntries } from '@/api/entry'
 import { getRegions } from '@/api/region'
 import { categorySubtitles } from '@/constants/labels'
+import { visualOf } from '@/utils/categoryVisual'
 import { useEntryStore } from '@/stores/entry'
 import type { EntryListParams, EntrySummary, Region } from '@/types'
 
@@ -28,6 +28,16 @@ const tabItems: TabItem[] = [
   { key: 'featured', label: '精选策展' },
   { key: 'continuation', label: '可续写' },
 ]
+
+// 分类条纯展示数据：分类主色 + 副标首段（对齐 entries.css cat-pill，不改动筛选数据源）
+const catPills = computed(() =>
+  entryStore.categories.map((cat) => ({
+    key: cat.key,
+    label: cat.label,
+    color: visualOf(cat.key).color,
+    sub: categorySubtitles[cat.key]?.split('·')[0] ?? '',
+  })),
+)
 
 // ---- 查询条件（已应用）----
 const keyword = ref('')
@@ -177,63 +187,109 @@ onMounted(async () => {
 <template>
   <div>
     <PageHero
-      compact
       title="文化条目"
-      subtitle="在齐鲁大地，遇见鲜活的文化 · 记录乡土记忆 · 留住文化根脉 · 共建数字家园"
+      subtitle="在齐鲁大地，遇见鲜活的文化"
+      sub="记录乡土记忆 · 留住文化根脉 · 共建数字家园"
     />
 
-    <section class="container entries-page">
-      <!-- 分类轨道 -->
-      <div class="cat-rail">
+    <section class="container entries-wrap">
+      <!-- 七大分类 -->
+      <nav class="cat-strip" aria-label="文化分类">
         <button
-          class="cat-rail__item card hover-lift"
-          :class="{ 'is-active': !categoryKey }"
-          @click="categoryKey && pickCategory(categoryKey)"
-        >
-          <CategoryCover category-key="innovation" height="84px" :show-glyph="false">
-            <span class="cat-rail__glyph brush-title">全</span>
-          </CategoryCover>
-          <p class="cat-rail__label">全部条目</p>
-          <p class="cat-rail__sub">七大分类</p>
-        </button>
-        <button
-          v-for="cat in entryStore.categories"
+          v-for="cat in catPills"
           :key="cat.key"
-          class="cat-rail__item card hover-lift"
+          type="button"
+          class="cat-pill"
           :class="{ 'is-active': categoryKey === cat.key }"
           @click="pickCategory(cat.key)"
         >
-          <CategoryCover :category-key="cat.key" height="84px" :show-glyph="false">
-            <span class="cat-rail__glyph brush-title">{{ cat.label.charAt(0) }}</span>
-          </CategoryCover>
-          <p class="cat-rail__label">{{ cat.label }}</p>
-          <p class="cat-rail__sub">{{ categorySubtitles[cat.key]?.split('·').slice(0, 2).join('·') }}</p>
+          <span class="cat-pill__cover">
+            <CategoryCover :category-key="cat.key" height="100%" :show-glyph="false" />
+          </span>
+          <b :style="{ color: cat.color }">{{ cat.label }}</b>
+          <small>{{ cat.sub }}</small>
+        </button>
+      </nav>
+
+      <!-- 搜索 + 筛选 -->
+      <div class="list-toolbar">
+        <div class="list-search">
+          <span class="list-search__ico"><InkIcon name="search" :size="19" /></span>
+          <input
+            v-model="keyword"
+            type="search"
+            placeholder="请输入关键词搜索…"
+            aria-label="关键词搜索"
+            @keyup.enter="doSearch"
+          />
+        </div>
+        <button
+          type="button"
+          class="filter-btn"
+          :class="{ 'is-on': drawerOpen }"
+          :aria-expanded="drawerOpen"
+          @click="drawerOpen ? (drawerOpen = false) : openDrawer()"
+        >
+          <InkIcon name="filter" :size="17" /> 筛选条件
+          <i class="filter-btn__chev" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+          </i>
         </button>
       </div>
 
-      <!-- 搜索 + 筛选 -->
-      <div class="entries-toolbar">
-        <InkInput
-          v-model="keyword"
-          type="search"
-          placeholder="请输入关键词搜索…"
-          class="entries-toolbar__search"
-          @enter="doSearch"
-        >
-          <template #prefix><InkIcon name="search" :size="17" /></template>
-        </InkInput>
-        <InkButton variant="outline" size="lg" @click="openDrawer">
-          <InkIcon name="filter" :size="17" /> 筛选条件 <InkIcon name="menu" :size="14" />
-        </InkButton>
+      <!-- 展开式筛选面板（保留草稿→确定真实逻辑） -->
+      <div v-if="drawerOpen" class="filter-panel">
+        <div class="filter-panel__row">
+          <b>文化分类</b>
+          <div class="filter-chips">
+            <button
+              type="button"
+              class="chip"
+              :class="{ 'is-active': !draftCategory }"
+              @click="draftCategory = ''"
+            >
+              全部
+            </button>
+            <button
+              v-for="cat in entryStore.categories"
+              :key="cat.key"
+              type="button"
+              class="chip"
+              :class="{ 'is-active': draftCategory === cat.key }"
+              @click="draftCategory = cat.key"
+            >
+              {{ cat.label }}
+            </button>
+          </div>
+        </div>
+        <div class="filter-panel__row">
+          <b>按地市</b>
+          <div class="filter-chips filter-chips--field">
+            <select v-model="draftAdcode" class="drawer-select">
+              <option value="">全部地市</option>
+              <option v-for="c in cities" :key="c.adcode" :value="String(c.adcode)">{{ c.name }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-panel__row">
+          <b>专题标签</b>
+          <div class="filter-chips filter-chips--field">
+            <InkInput v-model="draftTag" placeholder="如：黄河文化、非遗、年俗" />
+          </div>
+        </div>
+        <div class="filter-panel__foot">
+          <InkButton variant="outline" size="sm" @click="resetDrawer">重置</InkButton>
+          <InkButton size="sm" @click="applyDrawer(); drawerOpen = false">确定</InkButton>
+        </div>
       </div>
 
-      <!-- Tab + 总数 -->
-      <div class="entries-tabs">
+      <!-- Tab + 计数 -->
+      <div class="list-tabs-head">
         <InkTabs :model-value="tab" :tabs="tabItems" @change="switchTab" />
-        <p class="entries-tabs__total">共 <strong>{{ total }}</strong> 条文化条目</p>
+        <span class="list-count">共 <b>{{ total }}</b> 条文化条目</span>
       </div>
 
-      <!-- 列表 -->
+      <!-- 条目大卡流 -->
       <LoadingBlock v-if="loading" text="正在检索条目…" />
       <EmptyState
         v-else-if="!items.length"
@@ -245,53 +301,24 @@ onMounted(async () => {
         </template>
       </EmptyState>
 
-      <div v-else class="entries-list">
+      <div v-else class="list-feed">
         <EntryCard v-for="entry in items" :key="entry.id" :entry="entry" variant="row" />
       </div>
 
-      <div v-if="!loading && items.length" class="entries-more">
-        <InkButton v-if="hasMore" variant="outline" block :disabled="loadingMore" @click="loadMore">
-          <InkIcon name="refresh" :size="15" /> {{ loadingMore ? '加载中…' : '加载更多' }}
-        </InkButton>
-        <p v-else class="entries-more__end">—— 已经到底啦，共 {{ total }} 条 ——</p>
+      <div v-if="!loading && items.length" class="load-more-wrap">
+        <button
+          v-if="hasMore"
+          type="button"
+          class="load-more"
+          :class="{ 'is-loading': loadingMore }"
+          :disabled="loadingMore"
+          @click="loadMore"
+        >
+          <span class="load-more__spinner" aria-hidden="true"></span>{{ loadingMore ? '加载中…' : '加载更多' }}
+        </button>
+        <p v-else class="load-more-end">—— 已经到底啦，共 {{ total }} 条 ——</p>
       </div>
     </section>
-
-    <!-- 筛选抽屉 -->
-    <FilterDrawer v-model="drawerOpen" title="筛选条件" @reset="resetDrawer" @apply="applyDrawer">
-      <div class="drawer-group">
-        <h4>按地市</h4>
-        <select v-model="draftAdcode" class="drawer-select">
-          <option value="">全部地市</option>
-          <option v-for="c in cities" :key="c.adcode" :value="String(c.adcode)">{{ c.name }}</option>
-        </select>
-      </div>
-      <div class="drawer-group">
-        <h4>按分类</h4>
-        <div class="drawer-chips">
-          <button
-            class="mini-chip"
-            :class="{ 'is-active': !draftCategory }"
-            @click="draftCategory = ''"
-          >
-            全部分类
-          </button>
-          <button
-            v-for="cat in entryStore.categories"
-            :key="cat.key"
-            class="mini-chip"
-            :class="{ 'is-active': draftCategory === cat.key }"
-            @click="draftCategory = cat.key"
-          >
-            {{ cat.label }}
-          </button>
-        </div>
-      </div>
-      <div class="drawer-group">
-        <h4>按专题标签</h4>
-        <InkInput v-model="draftTag" placeholder="如：黄河文化、非遗、年俗" />
-      </div>
-    </FilterDrawer>
   </div>
 </template>
 
@@ -299,104 +326,200 @@ onMounted(async () => {
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
-.entries-page {
-  padding-bottom: $sp-12;
+/* ---------- 页面包裹（对齐 entries.css entries-wrap） ---------- */
+.entries-wrap {
+  max-width: 1080px;
+  padding-top: 22px;
+  padding-bottom: 24px;
 }
 
-.cat-rail {
+/* ---------- 七大分类条 ---------- */
+.cat-strip {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: $sp-3;
-  margin-bottom: $sp-5;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.cat-pill {
+  text-align: center;
+  cursor: pointer;
+  border-radius: $radius-base;
+  padding: 8px 6px 10px;
+  transition: background $transition-base, transform $transition-base;
 
-  &__item {
-    padding: 0;
+  &:hover {
+    background: $color-primary-50;
+    transform: translateY(-2px);
+  }
+  &.is-active {
+    background: $color-primary-50;
+    box-shadow: inset 0 0 0 1.5px rgba(31, 85, 122, 0.25);
+  }
+
+  &__cover {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: $radius-base;
     overflow: hidden;
-    text-align: center;
-    border: 1px solid transparent;
-
-    &.is-active {
-      border-color: $color-primary-400;
-      box-shadow: $shadow-ink;
-    }
+    box-shadow: $shadow-xs;
   }
-
-  &__glyph {
-    font-size: 30px;
-    color: rgba(255, 254, 251, 0.92);
+  b {
+    display: block;
+    margin-top: 8px;
+    font-size: 15px;
+    font-weight: 800;
+    white-space: nowrap;
   }
-
-  &__label {
-    padding: $sp-2 $sp-1 0;
-    font-size: $fs-sm;
-    font-weight: 600;
-    color: $color-ink-800;
-  }
-
-  &__sub {
-    padding: 0 $sp-1 $sp-2;
-    font-size: 11px;
+  small {
+    display: block;
+    margin-top: 2px;
+    font-size: 11.5px;
     color: $color-ink-400;
-    @include ellipsis;
+    white-space: nowrap;
   }
 }
 
-.entries-toolbar {
+/* ---------- 搜索 + 筛选 ---------- */
+.list-toolbar {
   display: flex;
-  gap: $sp-3;
-  margin-bottom: $sp-5;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.list-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 18px;
+  background: $color-card;
+  border: $border-light;
+  border-radius: $radius-pill;
+  box-shadow: $shadow-xs;
+  transition: border-color $transition-base, box-shadow $transition-base;
 
-  &__search {
+  &:focus-within {
+    border-color: $color-primary-400;
+    box-shadow: $shadow-ink;
+  }
+
+  &__ico {
+    flex: none;
+    display: inline-flex;
+    color: $color-primary-600;
+    svg { width: 19px; height: 19px; }
+  }
+  input {
     flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: 14.5px;
+    color: $color-ink-800;
+    font-family: inherit;
+    &::placeholder { color: $color-ink-400; }
   }
 }
+.filter-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 22px;
+  border-radius: $radius-pill;
+  background: $color-card;
+  border: $border-light;
+  color: $color-primary-700;
+  font-size: 14.5px;
+  font-weight: 700;
+  box-shadow: $shadow-xs;
+  transition: all $transition-base;
 
-.entries-tabs {
-  @include flex-between;
-  gap: $sp-4;
-  margin-bottom: $sp-5;
+  &:hover {
+    border-color: $color-primary-400;
+    background: $color-primary-50;
+  }
+  &.is-on {
+    background: linear-gradient(140deg, $color-primary-500, $color-primary-700);
+    color: #fff;
+    border-color: transparent;
+  }
+  svg { width: 17px; height: 17px; }
+  &__chev {
+    display: inline-flex;
+    svg { transition: transform $transition-base; }
+  }
+  &.is-on &__chev svg { transform: rotate(180deg); }
+}
 
-  &__total {
-    flex-shrink: 0;
-    font-size: $fs-sm;
-    color: $color-ink-500;
-    strong {
-      color: $color-primary-700;
-      font-size: $fs-md;
-      font-family: $font-song;
+/* ---------- 展开式筛选面板 ---------- */
+.filter-panel {
+  background: $color-card;
+  border: $border-light;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-sm;
+  padding: 18px 22px;
+  margin-bottom: 18px;
+
+  &__row {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    + .filter-panel__row { margin-top: 14px; }
+    > b {
+      flex: none;
+      width: 64px;
+      padding-top: 6px;
+      font-size: 14px;
+      color: $color-ink-700;
     }
   }
+  &__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: $border-light;
+  }
 }
-
-.entries-list {
+.filter-chips {
   display: flex;
-  flex-direction: column;
-  gap: $sp-4;
-}
+  flex-wrap: wrap;
+  gap: 9px;
 
-.entries-more {
-  margin-top: $sp-8;
-  max-width: 320px;
-  margin-left: auto;
-  margin-right: auto;
-
-  &__end {
-    text-align: center;
-    font-size: $fs-sm;
-    color: $color-ink-400;
+  &--field {
+    flex: 1 1 auto;
+    min-width: 0;
+    :deep(.ink-input) { width: 100%; }
   }
 }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: $radius-pill;
+  border: 1px solid rgba(31, 85, 122, 0.2);
+  background: #fff;
+  color: $color-ink-700;
+  font-size: $fs-sm;
+  cursor: pointer;
+  transition: all $transition-base;
 
-.drawer-group {
-  margin-bottom: $sp-6;
-
-  h4 {
-    font-size: $fs-base;
-    color: $color-ink-800;
-    margin-bottom: $sp-3;
+  &:hover {
+    border-color: $color-primary-400;
+    color: $color-primary-600;
+  }
+  &.is-active {
+    background: linear-gradient(140deg, $color-primary-500, $color-primary-700);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(31, 85, 122, 0.25);
   }
 }
-
 .drawer-select {
   width: 100%;
   padding: 10px $sp-3;
@@ -408,51 +531,161 @@ onMounted(async () => {
   outline: none;
 }
 
-.drawer-chips {
+/* ---------- Tab + 计数 ---------- */
+.list-tabs-head {
   display: flex;
-  flex-wrap: wrap;
-  gap: $sp-2;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: $border-light;
+  margin-bottom: 20px;
+
+  :deep(.ink-tabs) {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 4px;
+    border-bottom: 0;
+  }
+  :deep(.ink-tabs__item) {
+    padding: 12px 18px;
+    font-size: 16.5px;
+  }
+}
+.list-count {
+  flex: none;
+  padding-bottom: 12px;
+  font-size: 13.5px;
+  color: $color-ink-500;
+  white-space: nowrap;
+  b {
+    color: $color-cinnabar-600;
+    font-size: 16px;
+  }
 }
 
-.mini-chip {
-  padding: 6px 14px;
-  font-size: $fs-sm;
+/* ---------- 条目大卡流 ---------- */
+.list-feed {
+  display: grid;
+  gap: 16px;
+}
+
+/* ---------- 加载更多 ---------- */
+.load-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+.load-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 220px;
+  height: 46px;
+  padding: 0 34px;
   border-radius: $radius-pill;
-  color: $color-ink-600;
-  background: $color-paper-100;
-  border: 1px solid transparent;
+  background: $color-card;
+  border: 1.5px solid rgba(31, 85, 122, 0.28);
+  color: $color-primary-700;
+  font-size: 14.5px;
+  font-weight: 700;
+  transition: all $transition-base;
 
-  &.is-active {
-    color: $color-primary-700;
+  &:hover {
     background: $color-primary-50;
-    border-color: $color-primary-300;
+    border-color: $color-primary-400;
+  }
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  &__spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(31, 85, 122, 0.25);
+    border-top-color: $color-primary-600;
+    border-radius: 50%;
+    display: none;
+  }
+  &.is-loading &__spinner {
+    display: inline-block;
+    animation: ql-spin 0.7s linear infinite;
   }
 }
-
-@include respond-to(lg) {
-  .cat-rail {
-    grid-template-columns: repeat(4, 1fr);
-  }
+@keyframes ql-spin {
+  to { transform: rotate(360deg); }
+}
+.load-more-end {
+  text-align: center;
+  font-size: $fs-sm;
+  color: $color-ink-400;
 }
 
-@include respond-to(md) {
-  .cat-rail {
+/* ---------- 响应式（对齐 entries.css 断点） ---------- */
+@media (max-width: 1180px) {
+  .entries-wrap { max-width: 880px; }
+}
+
+@media (max-width: 860px) {
+  .entries-wrap { padding-top: 12px; }
+
+  /* 分类横滑（负边距抵消全局 container 移动端 14px 内边距，实现出血横滑） */
+  .cat-strip {
     display: flex;
     overflow-x: auto;
-    gap: $sp-3;
-    padding-bottom: $sp-2;
-    @include slim-scroll;
+    gap: 10px;
+    margin: 0 -14px 18px;
+    padding: 2px 14px 8px;
+    scroll-snap-type: x mandatory;
+    &::-webkit-scrollbar { display: none; }
+  }
+  .cat-pill {
+    flex: 0 0 78px;
+    scroll-snap-align: start;
+    padding: 0;
+    b { font-size: 13px; margin-top: 6px; }
+    small { font-size: 10px; }
+  }
 
-    .cat-rail__item {
-      flex: 0 0 118px;
+  /* 搜索筛选 */
+  .list-toolbar { gap: 9px; }
+  .list-search {
+    height: 44px;
+    padding: 0 14px;
+    input { font-size: 13px; }
+  }
+  .filter-btn {
+    height: 44px;
+    padding: 0 15px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .filter-panel { padding: 14px; }
+  .filter-panel__row {
+    flex-direction: column;
+    gap: 9px;
+    > b { width: auto; padding-top: 0; }
+  }
+
+  /* Tab 行：Tab 横滑 + 计数同行右侧 */
+  .list-tabs-head {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    :deep(.ink-tabs) {
+      overflow-x: auto;
+      &::-webkit-scrollbar { display: none; }
+    }
+    :deep(.ink-tabs__item) {
+      padding: 8px 10px;
+      font-size: 14px;
     }
   }
-  .entries-toolbar {
-    flex-direction: column;
-  }
-  .entries-tabs {
-    align-items: flex-end;
-    flex-direction: column;
+  .list-count {
+    padding-bottom: 0;
+    font-size: 11px;
+    b { font-size: 13.5px; }
   }
 }
 </style>

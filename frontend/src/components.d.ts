@@ -20,7 +20,6 @@ declare module 'vue' {
     CategoryCover: typeof import('./components/common/CategoryCover.vue')['default']
     ConsoleLayout: typeof import('./components/layout/ConsoleLayout.vue')['default']
     DefaultLayout: typeof import('./components/layout/DefaultLayout.vue')['default']
-    ElBadge: typeof import('element-plus/es')['ElBadge']
     ElButton: typeof import('element-plus/es')['ElButton']
     ElCard: typeof import('element-plus/es')['ElCard']
     ElCheckbox: typeof import('element-plus/es')['ElCheckbox']
@@ -83,6 +82,7 @@ declare module 'vue' {
     SourceDonut: typeof import('./components/charts/SourceDonut.vue')['default']
     StatCard: typeof import('./components/common/StatCard.vue')['default']
     WorkCard: typeof import('./components/common/WorkCard.vue')['default']
+    WorksIcon: typeof import('./components/works/WorksIcon.vue')['default']
     WorkspaceLayout: typeof import('./components/layout/WorkspaceLayout.vue')['default']
   }
   export interface GlobalDirectives {

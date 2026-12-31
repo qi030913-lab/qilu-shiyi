@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 学生成果卡：类型角标 + 封面 + 作者学校 + 点赞
+// 学生成果卡：封面 + 类型角标 + 标题摘要 + 作者学校 + 数据行（对齐静态高保真版 works.css work-card）
 import type { Work } from '@/types'
 import InkIcon from './InkIcon.vue'
 import { workTypeLabels } from '@/constants/labels'
@@ -12,30 +12,51 @@ const typeIcon: Record<Work['workType'], string> = {
   ai: 'spark',
 }
 
+const typeTone: Record<Work['workType'], string> = {
+  image_text: 'primary',
+  video: 'cinnabar',
+  audio: 'ochre',
+  interactive: 'jade',
+  ai: 'purple',
+}
+
 defineProps<{ work: Work }>()
+
+const AVATAR_TONES = ['#2f6d96', '#358a7a', '#b98a48', '#c8402f', '#7a5ca8', '#4d88ae', '#a93226', '#2a6f62']
+function avatarTone(name: string): string {
+  let h = 0
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
+  return AVATAR_TONES[h % AVATAR_TONES.length]
+}
 </script>
 
 <template>
-  <article class="work-card card hover-lift">
+  <article class="work-card">
     <div class="work-card__cover" :class="`work-card__cover--${work.workType}`">
-      <InkIcon :name="typeIcon[work.workType]" :size="34" />
-      <span class="work-card__type">{{ workTypeLabels[work.workType] }}</span>
+      <img v-if="work.cover" :src="work.cover" :alt="work.title" loading="lazy" />
+      <InkIcon v-else :name="typeIcon[work.workType]" :size="34" />
+      <span class="work-card__badge" :class="`work-card__badge--${typeTone[work.workType]}`">
+        {{ workTypeLabels[work.workType] }}
+      </span>
       <span v-if="work.featured" class="work-card__featured">
         <InkIcon name="star" :size="12" /> 精选
       </span>
     </div>
     <div class="work-card__body">
       <h3 class="work-card__title">{{ work.title }}</h3>
-      <p class="work-card__summary">{{ work.summary }}</p>
-      <div class="work-card__footer">
-        <span class="work-card__author">
-          <span class="work-card__avatar">{{ work.authorName.charAt(0) }}</span>
-          {{ work.authorName }} · {{ work.school }}
+      <p class="work-card__desc">{{ work.summary }}</p>
+      <div class="work-card__author">
+        <span class="work-card__avatar" :style="{ background: avatarTone(work.authorName) }">
+          {{ work.authorName.charAt(0) }}
+        </span>
+        <span class="work-card__who">
+          <b>{{ work.authorName }}</b>
+          <small>{{ work.school }}</small>
         </span>
       </div>
-      <div class="work-card__nums">
-        <span><InkIcon name="heart" :size="13" /> {{ work.likeCount }}</span>
-        <span><InkIcon name="clock" :size="13" /> {{ work.createdAt.slice(0, 10) }}</span>
+      <div class="work-card__stats">
+        <span class="work-card__meta-item"><InkIcon name="heart" :size="14" />{{ work.likeCount }}</span>
+        <span class="work-card__meta-item"><InkIcon name="clock" :size="14" />{{ work.createdAt.slice(0, 10) }}</span>
       </div>
     </div>
   </article>
@@ -46,17 +67,32 @@ defineProps<{ work: Work }>()
 @use '@/styles/mixins' as *;
 
 .work-card {
-  padding: 0;
+  background: rgba(253, 251, 245, 0.95);
+  border: $border-light;
+  border-radius: $radius-base;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
+  transition: transform $transition-base, box-shadow $transition-base;
+  cursor: pointer;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: $shadow-base;
+  }
 
   &__cover {
     position: relative;
-    height: 150px;
+    aspect-ratio: 1.75 / 1;
     @include flex-center;
     color: rgba(255, 254, 251, 0.9);
     isolation: isolate;
+
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
 
     &--image_text { background: linear-gradient(135deg, #7daac8, #1f557a); }
     &--video { background: linear-gradient(135deg, #4d88ae, #163850); }
@@ -64,108 +100,122 @@ defineProps<{ work: Work }>()
     &--interactive { background: linear-gradient(135deg, #74c0b0, #255a50); }
     &--ai { background: linear-gradient(135deg, #4aa694, #1b3a35); }
 
-    // 宣纸颗粒 + 墨晕暗角：纯渐变占位也有纸面质感与视觉焦点
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-    &::before {
-      @include paper-grain(0.16);
-    }
-    &::after {
-      background: radial-gradient(120% 90% at 50% 30%, transparent 55%, rgba(16, 42, 61, 0.22) 100%);
-    }
-    // 图标与角标浮在纹理之上
-    svg {
+    > svg {
       position: relative;
       z-index: 1;
     }
   }
 
-  &__type {
+  &__badge {
     position: absolute;
-    left: $sp-3;
-    bottom: $sp-2;
+    right: 8px;
+    top: 8px;
     z-index: 1;
-    padding: 2px 10px;
-    border-radius: $radius-pill;
-    font-size: $fs-xs;
-    background: rgba(255, 254, 251, 0.9);
-    color: $color-ink-700;
+    padding: 4px 11px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #fff;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+    white-space: nowrap;
+
+    &--cinnabar { background: $color-cinnabar-500; }
+    &--primary { background: $color-primary-500; }
+    &--ochre { background: $color-ochre-500; }
+    &--jade { background: $color-jade-500; }
+    &--purple { background: #7a5ca8; }
   }
 
   &__featured {
     position: absolute;
-    top: $sp-2;
-    right: $sp-2;
+    left: 8px;
+    top: 8px;
     z-index: 1;
     @include flex-center;
     gap: 2px;
-    padding: 2px 8px;
-    border-radius: $radius-pill;
-    font-size: $fs-xs;
+    padding: 3px 9px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
     color: #fff;
     background: rgba(200, 64, 47, 0.92);
   }
 
   &__body {
-    padding: $sp-4;
-    display: flex;
-    flex-direction: column;
-    gap: $sp-2;
-    flex: 1;
+    padding: 11px 12px 12px;
   }
 
   &__title {
-    font-size: $fs-md;
-    font-weight: 600;
-    color: $color-ink-900;
-    @include ellipsis-multi(1);
-  }
-
-  &__summary {
-    font-size: $fs-sm;
-    color: $color-ink-500;
-    line-height: 1.6;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: $color-primary-800;
+    line-height: 1.45;
+    min-height: 2.9em;
     @include ellipsis-multi(2);
   }
 
-  &__footer {
-    margin-top: auto;
+  &__desc {
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 1.65;
+    color: $color-ink-500;
+    @include ellipsis-multi(2);
   }
 
   &__author {
-    @include ellipsis;
     display: flex;
     align-items: center;
-    gap: 6px;
-    font-size: $fs-xs;
-    color: $color-ink-600;
+    gap: 8px;
+    margin-top: 10px;
+    min-width: 0;
   }
-
   &__avatar {
-    flex-shrink: 0;
-    width: 22px;
-    height: 22px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
-    @include flex-center;
-    font-size: $fs-xs;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
     color: #fff;
-    background: linear-gradient(135deg, $color-primary-400, $color-primary-600);
+    flex: none;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+  }
+  &__who {
+    min-width: 0;
+    flex: 1;
+
+    b {
+      display: block;
+      font-size: 12.5px;
+      color: $color-ink-800;
+      white-space: nowrap;
+    }
+    small {
+      display: block;
+      font-size: 11px;
+      color: $color-ink-400;
+      line-height: 1.5;
+      @include ellipsis;
+    }
   }
 
-  &__nums {
+  &__stats {
     display: flex;
-    gap: $sp-4;
-    font-size: $fs-xs;
-    color: $color-ink-400;
-    span {
-      @include flex-center;
-      gap: 3px;
-    }
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(28, 43, 51, 0.07);
+    font-size: 11.5px;
+    color: $color-ink-500;
+  }
+  &__meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
   }
 }
 </style>
