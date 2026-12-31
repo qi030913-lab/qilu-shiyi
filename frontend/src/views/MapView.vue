@@ -3,17 +3,16 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHero from '@/components/ink/PageHero.vue'
-import InkTabs, { type TabItem } from '@/components/ink/InkTabs.vue'
 import InkMap from '@/components/maps/InkMap/InkMap.vue'
 import LoadingBlock from '@/components/ink/LoadingBlock.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import InkTag from '@/components/ink/InkTag.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
-import { getRegionDetailStats, getRegionStats, type RegionStat } from '@/api/region'
+import { getRegionChildren, getRegionDetailStats, getRegionStats, type RegionStat } from '@/api/region'
 import { getRegions } from '@/api/region'
 import { listEntries } from '@/api/entry'
 import { useCommonStore } from '@/stores/common'
-import { useMapStore, type MapMode } from '@/stores/map'
+import { useMapStore } from '@/stores/map'
 import { formatCount } from '@/utils/format'
 import type { EntrySummary, Region } from '@/types'
 import type { MapMarker } from '@/components/maps/InkMap/layers/scatter'
@@ -31,7 +30,6 @@ const common = useCommonStore()
 const mapStore = useMapStore()
 
 const loading = ref(true)
-const mode = ref<MapMode>('bubble')
 // 图层档（首页同款）：水墨地形贴图 / 真实卫星影像（卫星层仅省域档生效，下钻后回到水墨档）
 const mapLayer = ref<'map' | 'satellite'>('map')
 const regionStats = ref<RegionStat[]>([])
@@ -39,12 +37,6 @@ const districtStats = ref<RegionStat[]>([])
 const markers = ref<MapMarker[]>([])
 const allEntries = ref<EntrySummary[]>([])
 const cities = ref<Region[]>([])
-
-const modeTabs: TabItem[] = [
-  { key: 'bubble', label: '密度气泡' },
-  { key: 'scatter', label: '条目标记' },
-  { key: 'region', label: '区域填充' },
-]
 
 // 16 地市一句话名片（原型地区卡的“泉城济南·泉涌千年”口径）
 const cityTaglines: Record<number, string> = {
@@ -72,6 +64,10 @@ const isMobile = ref(mobileQuery.matches)
 const onScreenChange = (e: MediaQueryListEvent) => (isMobile.value = e.matches)
 
 const currentCrumb = computed(() => mapStore.breadcrumb[mapStore.breadcrumb.length - 1])
+// 辖区一览标题固定用所选城市：选到区县时仍显示其上级市，避免“历下区辖区一览”
+const currentCityName = computed(
+  () => mapStore.breadcrumb.find((c) => c.level === 'city')?.name ?? '山东省',
+)
 const cityAdcode = computed(() =>
   mapStore.level === 'province' ? 0 : Number(String(mapStore.currentAdcode).slice(0, 4) + '00'),
 )
@@ -160,7 +156,18 @@ watch(
       return
     }
     const city = Number(String(adcode).slice(0, 4) + '00')
-    districtStats.value = await getRegionDetailStats(city)
+    try {
+      districtStats.value = await getRegionDetailStats(city)
+    } catch {
+      // 统计接口失败时退回辖区名单，保证“辖区一览”联动不中断
+      const children = await getRegionChildren(city).catch(() => [])
+      districtStats.value = children.map((r) => ({
+        adcode: r.adcode,
+        name: r.name,
+        center: r.center,
+        entryCount: r.entryCount ?? 0,
+      }))
+    }
   },
 )
 
@@ -201,10 +208,14 @@ function onMarkerClick(marker: MapMarker) {
   else common.showToast(`${marker.name}：${marker.count ?? 0} 条文化条目`, 'info')
 }
 
-// 省辖市级联数据：省级用全市统计，市/区级用辖区统计
-const railItems = computed(() =>
-  mapStore.level === 'province' ? regionStats.value : districtStats.value,
-)
+// 省辖市级联数据：省级用全市统计，市级用辖区统计，区县级只显示所选区县
+const railItems = computed(() => {
+  if (mapStore.level === 'province') return regionStats.value
+  if (mapStore.level === 'district') {
+    return districtStats.value.filter((d) => d.adcode === mapStore.currentAdcode)
+  }
+  return districtStats.value
+})
 
 // ---- 参考版页面 chrome：舞台缩放工具条 / 辖区配图 / 精选大卡 ----
 
@@ -302,12 +313,6 @@ const featuredOrg = computed(
         </label>
       </div>
 
-      <!-- 图层切换（Vue 三模式保留）+ 操作提示 -->
-      <div class="map-view__bar">
-        <InkTabs :model-value="mode" :tabs="modeTabs" @change="(k) => (mode = k as MapMode)" />
-        <p class="map-view__hint">下拉或点击地图选择地市即高亮显示，滚轮缩放，拖拽平移</p>
-      </div>
-
       <!-- 水墨大地图（首页同款点景插画档）：远山云海舞台 + 地形贴图 + 题诗 / 罗盘 / 缩放 / 黄海竖字 / 图层与工具条 -->
       <section class="panel map-panel">
         <div
@@ -339,7 +344,6 @@ const featuredOrg = computed(
             landmarks
             highlight
             :show-decor="false"
-            :mode="mode"
             :markers="markers"
             :region-stats="regionStats"
             :height="isMobile ? 430 : 580"
@@ -409,7 +413,13 @@ const featuredOrg = computed(
       <section class="panel district-panel">
         <div class="panel__head">
           <span class="panel__icon"><InkIcon name="grid" :size="18" /></span>
-          <h2>{{ mapStore.level === 'province' ? '地市一览' : `${currentCrumb.name}辖区一览` }}</h2>
+          <h2>{{
+            mapStore.level === 'province'
+              ? '地市一览'
+              : mapStore.level === 'district'
+                ? `${currentCityName}-${currentCrumb.name}辖区一览`
+                : `${currentCityName}辖区一览`
+          }}</h2>
           <span class="panel__sub">共 {{ railItems.length }} 个{{ mapStore.level === 'province' ? '地市' : '区县' }}</span>
           <RouterLink to="/entries" class="panel__more">查看全部 <InkIcon name="arrowRight" :size="15" /></RouterLink>
         </div>
@@ -427,7 +437,9 @@ const featuredOrg = computed(
             </span>
             <span class="district-card__cap">
               <b>{{ item.name }}</b>
-              <span>{{ item.entryCount }} 条</span>
+              <span :class="{ 'is-empty': !item.entryCount }">
+                {{ item.entryCount ? `${item.entryCount} 条` : '暂无收录条目' }}
+              </span>
             </span>
           </button>
         </div>
@@ -635,18 +647,6 @@ const featuredOrg = computed(
   &.is-disabled {
     background: $color-paper-100;
   }
-}
-
-// ---------- 图层切换条 ----------
-.map-view__bar {
-  @include flex-between;
-  gap: $sp-4;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.map-view__hint {
-  font-size: $fs-sm;
-  color: $color-ink-500;
 }
 
 // ---------- 内容面板（components.css .panel） ----------
@@ -1071,6 +1071,13 @@ const featuredOrg = computed(
       color: $color-primary-600;
       font-weight: 700;
       font-size: 12.5px;
+
+      // 零条目区县：弱化提示替代「0 条」
+      &.is-empty {
+        color: $color-ink-400;
+        font-weight: 500;
+        font-style: normal;
+      }
     }
   }
 }
@@ -1087,10 +1094,24 @@ const featuredOrg = computed(
   grid-template-columns: 7fr 5fr;
   gap: 18px;
   margin-top: 18px;
-  align-items: start;
+  // 两侧面板等高：精选大卡与附近榜单顶底对齐
+  align-items: stretch;
 
   .panel {
     margin-top: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  // 精选大卡撑满剩余高度，正文垂直居中避免底部留白
+  .featured-card {
+    flex: 1;
+  }
+
+  // 附近榜单拉伸铺满，行距均匀分布
+  .nearby-list {
+    flex: 1;
+    align-content: space-between;
   }
 }
 
@@ -1130,6 +1151,9 @@ const featuredOrg = computed(
   &__body {
     padding: 16px 18px 16px 0;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 
     h3 {
       font-size: 18px;

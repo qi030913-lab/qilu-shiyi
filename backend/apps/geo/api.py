@@ -100,20 +100,15 @@ def region_detail_stats(request, adcode: int):
     if region is None:
         raise not_found("行政区不存在", "region_not_found")
     direct = _entry_counts_by_region()
-    prefix = str(adcode)[:4]
-    buckets: dict[int, int] = {}
-    for child_adcode, count in direct.items():
-        if str(child_adcode).startswith(prefix) and child_adcode != adcode:
-            buckets[child_adcode] = buckets.get(child_adcode, 0) + count
-    districts = Region.objects.filter(adcode__in=buckets.keys()).order_by("adcode")
+    # 全量返回该市下辖区县（零条目也返回），保证前端“辖区一览”铺满该市辖区
     return [
         {
             "adcode": d.adcode,
             "name": d.short_name or d.name,
             "center": _center(d),
-            "entryCount": buckets[d.adcode],
+            "entryCount": direct.get(d.adcode, 0),
         }
-        for d in districts
+        for d in region.children.order_by("adcode")
     ]
 
 

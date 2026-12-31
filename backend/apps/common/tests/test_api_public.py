@@ -36,6 +36,7 @@ def test_region_tree_and_density(client):
     children = client.get("/regions/370100/children").json()
     assert len(children) == 12  # 济南 12 区县
     detail = client.get("/regions/370100/stats").json()
+    assert len(detail) == 12  # 辖区一览需要全量区县，零条目也返回
     assert sum(row["entryCount"] for row in detail) > 0
     assert client.get("/regions/999999/children").status_code == 404
 
