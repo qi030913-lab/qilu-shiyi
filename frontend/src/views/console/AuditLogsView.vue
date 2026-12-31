@@ -145,7 +145,7 @@ onMounted(load)
         <el-button size="small" @click="load">刷新</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="logs" row-key="id">
+      <el-table v-ink-loading="loading" :data="logs" row-key="id">
         <el-table-column label="时间" width="170">
           <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
         </el-table-column>

@@ -301,7 +301,7 @@ onMounted(() => {
         <el-button size="small" @click="load">刷新</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="entries" row-key="id">
+      <el-table v-ink-loading="loading" :data="entries" row-key="id">
         <el-table-column label="条目" min-width="260">
           <template #default="{ row }">
             <div class="entry-cell">
@@ -439,7 +439,7 @@ onMounted(() => {
 
     <!-- 关系边弹窗 -->
     <el-dialog v-model="relationVisible" title="人工关系边编目" width="720px">
-      <div v-loading="relationLoading">
+      <div v-ink-loading="relationLoading">
         <el-table :data="relations" size="small" row-key="id" class="relation-table">
           <el-table-column label="起点" min-width="180">
             <template #default="{ row }">{{ row.fromTitle }}</template>

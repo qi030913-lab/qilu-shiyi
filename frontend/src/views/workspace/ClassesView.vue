@@ -48,7 +48,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-loading="loading">
+  <div v-ink-loading="loading">
     <header class="ws-page-head">
       <div>
         <h2 class="ws-page-head__title">班级管理</h2>
@@ -83,7 +83,7 @@ onMounted(async () => {
 
     <el-drawer v-model="drawerOpen" :title="drawerClass?.name ?? '学生明细'" size="560px">
       <p v-if="drawerClass" class="drawer-sub">{{ drawerClass.school }} · 班主任 {{ drawerClass.teacherName }}</p>
-      <el-table v-loading="studentsLoading" :data="students" row-key="id">
+      <el-table v-ink-loading="studentsLoading" :data="students" row-key="id">
         <el-table-column prop="displayName" label="姓名" width="110" />
         <el-table-column prop="username" label="账号" min-width="150" show-overflow-tooltip />
         <el-table-column label="学习事件" width="100" align="center">

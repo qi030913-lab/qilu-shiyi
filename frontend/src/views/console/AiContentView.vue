@@ -92,7 +92,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div v-loading="loading">
+  <div v-ink-loading="loading">
     <header class="cs-page-head">
       <div>
         <h2 class="cs-page-head__title">AI 运营内容</h2>

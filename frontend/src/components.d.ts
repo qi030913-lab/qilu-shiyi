@@ -85,7 +85,4 @@ declare module 'vue' {
     WorksIcon: typeof import('./components/works/WorksIcon.vue')['default']
     WorkspaceLayout: typeof import('./components/layout/WorkspaceLayout.vue')['default']
   }
-  export interface GlobalDirectives {
-    vLoading: typeof import('element-plus/es')['ElLoadingDirective']
-  }
 }

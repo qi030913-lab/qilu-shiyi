@@ -187,7 +187,7 @@ onMounted(load)
         <el-button size="small" @click="load">刷新</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="rows" row-key="id">
+      <el-table v-ink-loading="loading" :data="rows" row-key="id">
         <el-table-column label="公告" min-width="280">
           <template #default="{ row }">
             <div class="ann-cell">

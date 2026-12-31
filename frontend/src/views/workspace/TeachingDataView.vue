@@ -335,7 +335,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-loading="loading">
+  <div v-ink-loading="loading">
     <header class="ws-page-head">
       <div>
         <h2 class="ws-page-head__title">教学数据</h2>
@@ -414,7 +414,7 @@ onMounted(async () => {
               <el-option v-for="s in classStudents" :key="s.id" :label="s.displayName" :value="s.id" />
             </el-select>
           </div>
-          <div v-loading="profileLoading">
+          <div v-ink-loading="profileLoading">
             <VChart v-if="profile" class="profile-chart" :option="profileOption" autoresize />
             <el-empty v-else description="选择学生后查看四档学习画像" :image-size="60" />
             <ul v-if="profile" class="profile-meta">

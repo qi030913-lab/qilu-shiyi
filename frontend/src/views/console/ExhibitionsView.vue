@@ -263,7 +263,7 @@ onMounted(() => {
         <el-button size="small" @click="load">刷新</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="exhibitions" row-key="id">
+      <el-table v-ink-loading="loading" :data="exhibitions" row-key="id">
         <el-table-column label="展览" min-width="260">
           <template #default="{ row }">
             <div class="ex-cell">
@@ -349,7 +349,7 @@ onMounted(() => {
 
     <!-- 展项编排 -->
     <el-dialog v-model="itemsVisible" :title="`展项编排 · ${itemExhibition?.title ?? ''}`" width="820px">
-      <el-table v-loading="itemsLoading" :data="items" row-key="id" size="small">
+      <el-table v-ink-loading="itemsLoading" :data="items" row-key="id" size="small">
         <el-table-column prop="sortOrder" label="排序" width="70" align="center" />
         <el-table-column prop="workTitle" label="作品" min-width="200" show-overflow-tooltip />
         <el-table-column label="类型" width="100">

@@ -176,7 +176,7 @@ onMounted(load)
     </header>
 
     <el-card shadow="never">
-      <el-table v-loading="loading" :data="rows" row-key="id">
+      <el-table v-ink-loading="loading" :data="rows" row-key="id">
         <el-table-column label="图片" width="130">
           <template #default="{ row }">
             <el-image

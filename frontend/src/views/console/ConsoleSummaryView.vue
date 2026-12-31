@@ -42,7 +42,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-loading="loading" class="cs-summary">
+  <div v-ink-loading="loading" class="cs-summary">
     <header class="cs-page-head">
       <div>
         <h2 class="cs-page-head__title">控制台首页</h2>

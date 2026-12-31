@@ -99,7 +99,7 @@ onMounted(load)
       </div>
 
       <el-table
-        v-loading="loading"
+        v-ink-loading="loading"
         :data="paged"
         row-key="id"
         :row-class-name="({ row }) => (row.isRead ? '' : 'row-unread')"

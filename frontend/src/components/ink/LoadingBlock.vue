@@ -1,7 +1,10 @@
 <script setup lang="ts">
-// 加载态：水墨圆环旋转 + 文案；可整页或嵌入区域。
+// 加载态：骨架屏（统一骨架体系）。可整页或嵌入区域。
 // minHeight 用于页面级骨架占位，使加载态与真实内容高度接近，
 // 避免数据到达后页脚大幅位移（CLS）。
+// text 仅作无障碍播报（视觉上纯骨架，与 InkSkeleton 同一 shimmer 视觉）。
+import InkSkeleton from './InkSkeleton.vue'
+
 withDefaults(
   defineProps<{
     text?: string
@@ -16,9 +19,15 @@ withDefaults(
   <div
     :class="['loading-block', { 'loading-block--fullscreen': fullscreen }]"
     :style="minHeight ? { minHeight } : undefined"
+    role="status"
+    :aria-label="text"
   >
-    <span class="loading-block__spinner" aria-hidden="true" />
-    <p class="loading-block__text">{{ text }}</p>
+    <div class="loading-block__lines" aria-hidden="true">
+      <InkSkeleton class="loading-block__title" height="20px" width="46%" radius="6px" />
+      <InkSkeleton height="14px" width="100%" radius="6px" />
+      <InkSkeleton height="14px" width="92%" radius="6px" />
+      <InkSkeleton height="14px" width="76%" radius="6px" />
+    </div>
   </div>
 </template>
 
@@ -29,9 +38,8 @@ withDefaults(
 .loading-block {
   @include flex-center;
   flex-direction: column;
-  gap: $sp-3;
   padding: $sp-12;
-  color: $color-ink-500;
+  width: 100%;
 
   &--fullscreen {
     position: fixed;
@@ -40,23 +48,15 @@ withDefaults(
     background: rgba(253, 251, 245, 0.85);
   }
 
-  &__spinner {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    border: 3px solid $color-primary-100;
-    border-top-color: $color-primary-600;
-    animation: ink-spin 0.8s linear infinite;
+  &__lines {
+    display: flex;
+    flex-direction: column;
+    gap: $sp-3;
+    width: min(560px, 100%);
   }
 
-  &__text {
-    font-size: $fs-sm;
-  }
-
-  @keyframes ink-spin {
-    to {
-      transform: rotate(360deg);
-    }
+  &__title {
+    margin-bottom: $sp-2;
   }
 }
 </style>

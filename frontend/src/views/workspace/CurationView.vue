@@ -326,7 +326,7 @@ onMounted(loadTasks)
           </div>
 
           <el-table
-            v-loading="loading"
+            v-ink-loading="loading"
             :data="tasks"
             row-key="id"
             @selection-change="(rows) => (selected = rows)"
@@ -396,7 +396,7 @@ onMounted(loadTasks)
             </el-select>
             <el-button size="small" :loading="claimLoading" @click="loadClaims">刷新</el-button>
           </div>
-          <div v-loading="claimLoading" class="claim-list">
+          <div v-ink-loading="claimLoading" class="claim-list">
             <div v-for="row in claims" :key="row.id" class="claim-row">
               <span
                 class="claim-row__thumb"
@@ -433,7 +433,7 @@ onMounted(loadTasks)
             </el-select>
             <el-button size="small" :loading="commentLoading" @click="loadComments">刷新</el-button>
           </div>
-          <el-table v-loading="commentLoading" :data="comments" row-key="id">
+          <el-table v-ink-loading="commentLoading" :data="comments" row-key="id">
             <el-table-column label="所属条目" min-width="180">
               <template #default="{ row }">
                 <p class="cell-title">{{ row.entryTitle }}</p>

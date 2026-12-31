@@ -120,7 +120,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div v-loading="loading" class="ws-dashboard">
+  <div v-ink-loading="loading" class="ws-dashboard">
     <header class="ws-page-head">
       <div>
         <h2 class="ws-page-head__title">工作台首页</h2>

@@ -237,7 +237,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div v-loading="loading" class="sl-page">
+  <div v-ink-loading="loading" class="sl-page">
     <header class="cs-page-head">
       <div>
         <h2 class="cs-page-head__title">站点装修</h2>

@@ -96,7 +96,7 @@ onMounted(load)
         <el-button size="small" @click="load">刷新</el-button>
       </div>
 
-      <el-table v-loading="loading" :data="keyword.trim() ? filteredWorks : works" row-key="id">
+      <el-table v-ink-loading="loading" :data="keyword.trim() ? filteredWorks : works" row-key="id">
         <el-table-column label="作品" min-width="260">
           <template #default="{ row }">
             <div class="work-cell">

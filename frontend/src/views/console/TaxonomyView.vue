@@ -291,7 +291,7 @@ onMounted(() => {
             <el-button size="small" type="primary" @click="openCategoryCreate">新建分类</el-button>
             <el-button size="small" @click="loadCategories">刷新</el-button>
           </div>
-          <el-table v-loading="categoryLoading" :data="categories" row-key="key" size="small">
+          <el-table v-ink-loading="categoryLoading" :data="categories" row-key="key" size="small">
             <el-table-column prop="key" label="键" width="130" />
             <el-table-column prop="label" label="分类名" width="140" />
             <el-table-column prop="subtitle" label="副标" min-width="180" show-overflow-tooltip>
@@ -332,7 +332,7 @@ onMounted(() => {
             <el-button size="small" type="primary" @click="openTagCreate">新建标签</el-button>
             <el-button size="small" @click="loadTags">刷新</el-button>
           </div>
-          <el-table v-loading="tagLoading" :data="tags" row-key="id" size="small">
+          <el-table v-ink-loading="tagLoading" :data="tags" row-key="id" size="small">
             <el-table-column prop="id" label="ID" width="90" />
             <el-table-column prop="name" label="标签名" min-width="200" />
             <el-table-column prop="usageCount" label="使用条目数（未软删）" width="180" align="center" />
@@ -351,7 +351,7 @@ onMounted(() => {
             <el-button size="small" type="primary" @click="openTopicCreate">新建专题</el-button>
             <el-button size="small" @click="loadTopics">刷新</el-button>
           </div>
-          <el-table v-loading="topicLoading" :data="topics" row-key="key" size="small">
+          <el-table v-ink-loading="topicLoading" :data="topics" row-key="key" size="small">
             <el-table-column prop="key" label="键" width="160" />
             <el-table-column prop="label" label="专题名" min-width="180" />
             <el-table-column prop="sortOrder" label="排序" width="90" align="center" />
