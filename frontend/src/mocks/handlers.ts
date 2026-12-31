@@ -472,7 +472,14 @@ mockRoute('POST', '/entries/:id/claims', (ctx) => {
   if (mockMyClaims.some((c) => c.entryId === id && (c.status === 'pending' || c.status === 'approved'))) {
     throw new MockHttpError(409, '你已认领该条目，请勿重复申请', 'claim_duplicate')
   }
+  const activeCount = mockMyClaims.filter((c) => c.status === 'pending' || c.status === 'approved').length
+  if (activeCount >= 3) {
+    throw new MockHttpError(409, '每人最多同时认领 3 条，请先完成已有认领', 'claim_limit_reached')
+  }
   const body = (ctx.body ?? {}) as { reason?: string }
+  if ((body.reason?.trim().length ?? 0) < 10) {
+    throw new MockHttpError(422, '请至少用 10 个字说明你的续写计划', 'invalid_reason')
+  }
   const claim: MockClaimItem = {
     id: Date.now(),
     entryId: id,

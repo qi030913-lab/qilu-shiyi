@@ -60,6 +60,8 @@ BOOLEAN_CHARS_RE = re.compile(r"[+\-><()~*\"@]+")
 CITATION_BASE = "https://www.qilusyi.cn/item"
 # 单条投稿最多挂载的图片数（与前端投稿页上传位数量一致）
 MAX_SUBMISSION_MEDIA = 6
+# 每人同时进行的认领上限（待处理 + 已通过），与认领页文案一致
+MAX_ACTIVE_CLAIMS = 3
 
 
 # ---------- 内部辅助 ----------
@@ -562,6 +564,11 @@ def create_claim(request, entry_id: int, payload: ClaimCreateIn):
     user: User = request.auth
     if user.role != "student":
         raise forbidden("仅学生身份可认领续写", "forbidden_role")
+    active_count = Claim.objects.filter(
+        claimant=user, status__in=(ClaimStatus.PENDING, ClaimStatus.APPROVED)
+    ).count()
+    if active_count >= MAX_ACTIVE_CLAIMS:
+        raise conflict(f"每人最多同时认领 {MAX_ACTIVE_CLAIMS} 条，请先完成已有认领", "claim_limit_reached")
     duplicate = Claim.objects.filter(
         entry=entry, claimant=user, status__in=(ClaimStatus.PENDING, ClaimStatus.APPROVED)
     ).exists()

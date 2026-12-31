@@ -190,7 +190,7 @@ def test_claim_moderation_closure(client, student_token, teacher_token):
     entry = Entry.objects.filter(status=EntryStatus.PUBLISHED).first()
     created = client.post(
         f"/entries/{entry.id}/claims",
-        json={"reason": "希望参与田野续写"},
+        json={"reason": "希望参与该条目的田野续写工作"},
         headers=auth(student_token),
     )
     assert created.status_code == 200
@@ -219,7 +219,7 @@ def test_claim_moderation_closure(client, student_token, teacher_token):
 def test_claim_reject_requires_reason(client, student_token, teacher_token):
     entry = Entry.objects.filter(status=EntryStatus.PUBLISHED).first()
     claim_id = client.post(
-        f"/entries/{entry.id}/claims", json={"reason": "再认领一条"}, headers=auth(student_token)
+        f"/entries/{entry.id}/claims", json={"reason": "再认领一条条目参与续写"}, headers=auth(student_token)
     ).json()["id"]
 
     bad = client.post(

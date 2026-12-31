@@ -160,4 +160,4 @@ class ClaimOut(Schema):
 
 
 class ClaimCreateIn(Schema):
-    reason: str = ""
+    reason: str = Field(..., min_length=10, max_length=500)

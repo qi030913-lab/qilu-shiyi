@@ -132,16 +132,16 @@ def test_claim_role_matrix_and_duplicate(client, student_token, teacher_token):
     url = f"/entries/{entry.id}/claims"
 
     # 匿名 401
-    assert client.post(url, json={"reason": "x"}).status_code == 401
+    assert client.post(url, json={"reason": "希望参与该条目的田野续写工作"}).status_code == 401
     # 教师不能认领 403
-    assert client.post(url, json={"reason": "x"}, headers=auth(teacher_token)).status_code == 403
+    assert client.post(url, json={"reason": "希望参与该条目的田野续写工作"}, headers=auth(teacher_token)).status_code == 403
 
     # 学生认领成功
-    ok = client.post(url, json={"reason": "想续写"}, headers=auth(student_token))
+    ok = client.post(url, json={"reason": "想参与这条条目的续写与资料补充"}, headers=auth(student_token))
     assert ok.status_code == 200
     assert ok.json()["status"] == "pending"
     # 重复认领 409
-    dup = client.post(url, json={"reason": "再申请"}, headers=auth(student_token))
+    dup = client.post(url, json={"reason": "再次申请参与该条目续写"}, headers=auth(student_token))
     assert dup.status_code == 409 and dup.json()["code"] == "claim_duplicate"
 
     # 学生只看自己的，教师看全部
@@ -150,3 +150,28 @@ def test_claim_role_matrix_and_duplicate(client, student_token, teacher_token):
     assert len(student_claims) == 1
     assert len(teacher_claims) >= len(student_claims)
     assert client.get("/claims").status_code == 401
+
+
+def test_claim_reason_required_and_active_limit(client, student_token):
+    entries = list(Entry.objects.filter(status="published").order_by("id")[:4])
+    assert len(entries) >= 4
+    # 理由过短 422
+    short = client.post(
+        f"/entries/{entries[0].id}/claims", json={"reason": "续写"}, headers=auth(student_token)
+    )
+    assert short.status_code == 422
+    # 连续认领 3 条成功
+    for e in entries[:3]:
+        ok = client.post(
+            f"/entries/{e.id}/claims",
+            json={"reason": "希望参与该条目的田野续写与资料补充"},
+            headers=auth(student_token),
+        )
+        assert ok.status_code == 200
+    # 第 4 条触发上限 409
+    limit = client.post(
+        f"/entries/{entries[3].id}/claims",
+        json={"reason": "希望参与该条目的田野续写与资料补充"},
+        headers=auth(student_token),
+    )
+    assert limit.status_code == 409 and limit.json()["code"] == "claim_limit_reached"
