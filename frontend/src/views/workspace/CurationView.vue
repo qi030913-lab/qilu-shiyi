@@ -16,6 +16,7 @@ import {
   requestReviewChanges,
 } from '@/api/workspace'
 import { formatDateTime } from '@/utils/format'
+import { usePagedList } from '@/composables/usePagedList'
 import {
   avatarTone,
   claimStatusMap,
@@ -40,40 +41,22 @@ function errorMessage(err: unknown): string {
 }
 
 // ---------- 审核队列 ----------
-const loading = ref(false)
-const tasks = ref<ReviewTask[]>([])
-const total = ref(0)
-const page = ref(1)
-const pageSize = ref(10)
 const targetType = ref('')
 const statusFilter = ref('')
+
+const { items: tasks, total, page, pageSize, loading, load: loadTasks, resetAndLoad } = usePagedList<ReviewTask>(
+  ({ page, pageSize }) =>
+    getReviewTasks({
+      page,
+      pageSize,
+      targetType: targetType.value || undefined,
+      status: statusFilter.value || undefined,
+    }),
+)
 const selected = ref<ReviewTask[]>([])
 const detail = ref<ReviewTaskDetail | null>(null)
 const drawerOpen = ref(false)
 const acting = ref(false)
-
-async function loadTasks() {
-  loading.value = true
-  try {
-    const resp = await getReviewTasks({
-      page: page.value,
-      pageSize: pageSize.value,
-      targetType: targetType.value || undefined,
-      status: statusFilter.value || undefined,
-    })
-    tasks.value = resp.items
-    total.value = resp.total
-  } catch (err) {
-    ElMessage.error(errorMessage(err))
-  } finally {
-    loading.value = false
-  }
-}
-
-function resetAndLoad() {
-  page.value = 1
-  loadTasks()
-}
 
 function isActionable(row: ReviewTask): boolean {
   return row.status === 'pending' || row.status === 'changes_requested'

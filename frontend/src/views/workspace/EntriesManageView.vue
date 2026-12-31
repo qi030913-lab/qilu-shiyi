@@ -4,16 +4,22 @@ import { onMounted, ref } from 'vue'
 import { listEntries } from '@/api/entry'
 import { featureEntry } from '@/api/workspace'
 import { formatCount } from '@/utils/format'
+import { usePagedList } from '@/composables/usePagedList'
 import { entryStatusMap, statusOf } from './status-maps'
 import type { EntryStatus, EntrySummary } from '@/types'
 
-const loading = ref(false)
-const entries = ref<EntrySummary[]>([])
-const total = ref(0)
-const page = ref(1)
-const pageSize = ref(10)
 const statusFilter = ref<EntryStatus | ''>('')
 const keyword = ref('')
+
+const { items: entries, total, page, pageSize, loading, load, resetAndLoad } = usePagedList<EntrySummary>(
+  ({ page, pageSize }) =>
+    listEntries({
+      page,
+      pageSize,
+      status: statusFilter.value || undefined,
+      keyword: keyword.value.trim() || undefined,
+    }),
+)
 
 // 公开 /entries 端点只返回可见条目（后端 _visible_queryset），草稿/待审核/驳回走审核中心，
 // 因此工作台这里仅提供可达的两个子集；清空即“全部可见条目”
@@ -21,24 +27,6 @@ const statusOptions: { label: string; value: EntryStatus }[] = [
   { label: '已发布', value: 'published' },
   { label: '精选', value: 'featured' },
 ]
-
-async function load() {
-  loading.value = true
-  try {
-    const resp = await listEntries({
-      page: page.value,
-      pageSize: pageSize.value,
-      status: statusFilter.value || undefined,
-      keyword: keyword.value.trim() || undefined,
-    })
-    entries.value = resp.items
-    total.value = resp.total
-  } catch (err) {
-    ElMessage.error((err as { message?: string })?.message ?? '条目列表加载失败')
-  } finally {
-    loading.value = false
-  }
-}
 
 function canFeature(row: EntrySummary): boolean {
   return row.status === 'published' || row.status === 'featured'
@@ -55,11 +43,6 @@ async function onFeatureChange(row: EntrySummary, next: boolean) {
     row.status = previousStatus
     ElMessage.error((err as { message?: string })?.message ?? '操作失败，已恢复原状态')
   }
-}
-
-function resetAndLoad() {
-  page.value = 1
-  load()
 }
 
 onMounted(load)

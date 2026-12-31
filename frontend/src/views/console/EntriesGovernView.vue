@@ -14,6 +14,7 @@ import {
   upsertCurationReview,
 } from '@/api/console'
 import { formatDateTime } from '@/utils/format'
+import { usePagedList } from '@/composables/usePagedList'
 import { entryStatusMap, statusOf } from '@/views/workspace/status-maps'
 import type {
   ConsoleCategory,
@@ -23,17 +24,24 @@ import type {
   EntryStatus,
 } from '@/types'
 
-const loading = ref(false)
-const entries = ref<ConsoleEntry[]>([])
-const total = ref(0)
-const page = ref(1)
-const pageSize = ref(10)
 const keyword = ref('')
 const statusFilter = ref<EntryStatus | ''>('')
 const categoryFilter = ref('')
 const includeDeleted = ref(false)
 const categories = ref<ConsoleCategory[]>([])
 const tagOptions = ref<ConsoleTag[]>([])
+
+const { items: entries, total, page, pageSize, loading, load, resetAndLoad } = usePagedList<ConsoleEntry>(
+  ({ page, pageSize }) =>
+    getGovernEntries({
+      page,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      status: statusFilter.value,
+      categoryKey: categoryFilter.value || undefined,
+      includeDeleted: includeDeleted.value,
+    }),
+)
 
 const statusOptions: Array<{ value: EntryStatus | ''; label: string }> = [
   { value: '', label: '全部状态' },
@@ -43,31 +51,6 @@ const statusOptions: Array<{ value: EntryStatus | ''; label: string }> = [
   { value: 'draft', label: entryStatusMap.draft.label },
   { value: 'rejected', label: entryStatusMap.rejected.label },
 ]
-
-async function load() {
-  loading.value = true
-  try {
-    const resp = await getGovernEntries({
-      page: page.value,
-      pageSize: pageSize.value,
-      keyword: keyword.value.trim() || undefined,
-      status: statusFilter.value,
-      categoryKey: categoryFilter.value || undefined,
-      includeDeleted: includeDeleted.value,
-    })
-    entries.value = resp.items
-    total.value = resp.total
-  } catch (err) {
-    ElMessage.error((err as { message?: string })?.message ?? '条目列表加载失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-function resetAndLoad() {
-  page.value = 1
-  load()
-}
 
 async function loadMeta() {
   const [cats, tags] = await Promise.all([getConsoleCategories(), getConsoleTags()])

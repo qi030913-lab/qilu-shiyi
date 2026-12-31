@@ -3,16 +3,23 @@
 import { onMounted, ref } from 'vue'
 import { getAuditLogs } from '@/api/console'
 import { formatDateTime } from '@/utils/format'
+import { usePagedList } from '@/composables/usePagedList'
 import type { AuditLog } from '@/types'
 
-const loading = ref(false)
-const logs = ref<AuditLog[]>([])
-const total = ref(0)
-const page = ref(1)
-const pageSize = ref(10)
 const action = ref('')
 const targetType = ref('')
 const actorId = ref('')
+
+const { items: logs, total, page, pageSize, loading, load, resetAndLoad } = usePagedList<AuditLog>(
+  ({ page, pageSize }) =>
+    getAuditLogs({
+      page,
+      pageSize,
+      action: action.value || undefined,
+      targetType: targetType.value || undefined,
+      actorId: actorId.value ? Number(actorId.value) : undefined,
+    }),
+)
 
 // 动作白名单仅做查询便利，后端 action 是自由字符串，输入框仍可自定义
 const actionOptions = [
@@ -73,30 +80,6 @@ const targetTypeOptions = [
   { value: 'banner', label: 'Banner' },
   { value: 'ai_content', label: 'AI 内容' },
 ]
-
-async function load() {
-  loading.value = true
-  try {
-    const resp = await getAuditLogs({
-      page: page.value,
-      pageSize: pageSize.value,
-      action: action.value || undefined,
-      targetType: targetType.value || undefined,
-      actorId: actorId.value ? Number(actorId.value) : undefined,
-    })
-    logs.value = resp.items
-    total.value = resp.total
-  } catch (err) {
-    ElMessage.error((err as { message?: string })?.message ?? '审计日志加载失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-function resetAndLoad() {
-  page.value = 1
-  load()
-}
 
 // 明细弹窗
 const detailVisible = ref(false)

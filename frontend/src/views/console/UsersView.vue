@@ -4,18 +4,25 @@ import { onMounted, reactive, ref } from 'vue'
 import { createConsoleUser, getConsoleUsers, updateConsoleUser } from '@/api/console'
 import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/utils/format'
+import { usePagedList } from '@/composables/usePagedList'
 import type { ConsoleUser, UserRole } from '@/types'
 
 const auth = useAuthStore()
 
-const loading = ref(false)
-const users = ref<ConsoleUser[]>([])
-const total = ref(0)
-const page = ref(1)
-const pageSize = ref(10)
 const roleFilter = ref<'' | UserRole>('')
 const statusFilter = ref<'' | 'active' | 'inactive'>('')
 const keyword = ref('')
+
+const { items: users, total, page, pageSize, loading, load, resetAndLoad } = usePagedList<ConsoleUser>(
+  ({ page, pageSize }) =>
+    getConsoleUsers({
+      page,
+      pageSize,
+      role: roleFilter.value,
+      status: statusFilter.value,
+      keyword: keyword.value.trim() || undefined,
+    }),
+)
 
 const roleTagType: Record<UserRole, 'danger' | 'warning' | 'info'> = {
   admin: 'danger',
@@ -32,30 +39,6 @@ const roleOptions: Array<{ value: UserRole; label: string }> = [
   { value: 'teacher', label: '教师' },
   { value: 'admin', label: '管理员' },
 ]
-
-async function load() {
-  loading.value = true
-  try {
-    const resp = await getConsoleUsers({
-      page: page.value,
-      pageSize: pageSize.value,
-      role: roleFilter.value,
-      status: statusFilter.value,
-      keyword: keyword.value.trim() || undefined,
-    })
-    users.value = resp.items
-    total.value = resp.total
-  } catch (err) {
-    ElMessage.error((err as { message?: string })?.message ?? '用户列表加载失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-function resetAndLoad() {
-  page.value = 1
-  load()
-}
 
 // ---------- 新建账号 ----------
 const createVisible = ref(false)

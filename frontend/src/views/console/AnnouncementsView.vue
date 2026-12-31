@@ -10,42 +10,25 @@ import {
   updateConsoleAnnouncement,
 } from '@/api/console'
 import { formatDateTime } from '@/utils/format'
+import { usePagedList } from '@/composables/usePagedList'
 import type { Announcement, AnnouncementStatus } from '@/types'
 
-const loading = ref(false)
-const rows = ref<Announcement[]>([])
-const total = ref(0)
-const page = ref(1)
-const pageSize = ref(10)
 const statusFilter = ref('')
 const keyword = ref('')
+
+const { items: rows, total, page, pageSize, loading, load, resetAndLoad } = usePagedList<Announcement>(
+  ({ page, pageSize }) =>
+    getConsoleAnnouncements({
+      page,
+      pageSize,
+      status: statusFilter.value || '',
+      keyword: keyword.value || undefined,
+    }),
+)
 
 const statusMeta: Record<AnnouncementStatus, { label: string; type: 'info' | 'success' }> = {
   draft: { label: '草稿', type: 'info' },
   published: { label: '已发布', type: 'success' },
-}
-
-async function load() {
-  loading.value = true
-  try {
-    const resp = await getConsoleAnnouncements({
-      page: page.value,
-      pageSize: pageSize.value,
-      status: statusFilter.value || '',
-      keyword: keyword.value || undefined,
-    })
-    rows.value = resp.items
-    total.value = resp.total
-  } catch (err) {
-    ElMessage.error((err as { message?: string })?.message ?? '公告列表加载失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-function resetAndLoad() {
-  page.value = 1
-  load()
 }
 
 // ---------- 新建 / 编辑 ----------

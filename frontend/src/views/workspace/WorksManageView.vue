@@ -4,35 +4,23 @@ import { computed, onMounted, ref } from 'vue'
 import { listWorks, type WorkTypeFilter } from '@/api/work'
 import { featureWork } from '@/api/workspace'
 import { formatCount } from '@/utils/format'
+import { usePagedList } from '@/composables/usePagedList'
 import { workTypeMap } from './status-maps'
 import type { Work } from '@/types'
 
-const loading = ref(false)
-const works = ref<Work[]>([])
-const total = ref(0)
-const page = ref(1)
-const pageSize = ref(10)
 const workType = ref<WorkTypeFilter>('all')
 const featuredOnly = ref(false)
 const keyword = ref('')
 
-async function load() {
-  loading.value = true
-  try {
-    const resp = await listWorks({
-      page: page.value,
-      pageSize: pageSize.value,
+const { items: works, total, page, pageSize, loading, load, resetAndLoad } = usePagedList<Work>(
+  ({ page, pageSize }) =>
+    listWorks({
+      page,
+      pageSize,
       workType: workType.value === 'all' ? undefined : workType.value,
       featured: featuredOnly.value || undefined,
-    })
-    works.value = resp.items
-    total.value = resp.total
-  } catch (err) {
-    ElMessage.error((err as { message?: string })?.message ?? '作品列表加载失败')
-  } finally {
-    loading.value = false
-  }
-}
+    }),
+)
 
 // 关键词仅做当前页客户端过滤（/works 端点暂无服务端 keyword 参数）；
 // computed 保证翻页拉到新 works 后过滤集自动同步
@@ -57,11 +45,6 @@ async function onFeatureChange(row: Work, next: boolean) {
     row.featured = previous // 回滚
     ElMessage.error((err as { message?: string })?.message ?? '操作失败，已恢复原状态')
   }
-}
-
-function resetAndLoad() {
-  page.value = 1
-  load()
 }
 
 onMounted(load)
