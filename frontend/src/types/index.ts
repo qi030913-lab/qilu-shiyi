@@ -142,6 +142,7 @@ export interface CommentItem {
   date: string
   content: string
   likes: number
+  userId?: number | null
 }
 
 export interface PlatformStat {

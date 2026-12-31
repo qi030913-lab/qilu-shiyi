@@ -14,6 +14,7 @@ import EntryMiniMap from '@/components/maps/EntryMiniMap.vue'
 import KnowledgeGraph, { type GraphNode } from '@/components/common/KnowledgeGraph.vue'
 import {
   createClaim,
+  deleteEntryComment,
   getEntry,
   getEntryComments,
   getEntryReview,
@@ -221,6 +222,21 @@ async function submitComment() {
     common.showToast((err as { message?: string }).message ?? '发布失败，请稍后重试', 'error')
   } finally {
     submitting.value = false
+  }
+}
+
+function canDeleteComment(c: CommentItem) {
+  if (!auth.isLoggedIn) return false
+  return c.userId === auth.user?.id || auth.role === 'teacher' || auth.role === 'admin'
+}
+
+async function onDeleteComment(commentId: number) {
+  try {
+    await deleteEntryComment(Number(route.params.id), commentId)
+    comments.value = comments.value.filter((c) => c.id !== commentId)
+    common.showToast('评论已删除', 'success')
+  } catch {
+    // 拦截器已提示
   }
 }
 
@@ -528,7 +544,14 @@ watch(
                     <p class="comment-item__text">{{ c.content }}</p>
                     <div class="comment-item__foot">
                       <span><InkIcon name="heart" :size="15" /> {{ c.likes }}</span>
-                      <span><InkIcon name="chat" :size="15" /> 回复</span>
+                      <button
+                        v-if="canDeleteComment(c)"
+                        type="button"
+                        class="comment-item__del"
+                        @click="onDeleteComment(c.id)"
+                      >
+                        <InkIcon name="close" :size="13" /> 删除
+                      </button>
                     </div>
                   </div>
                 </li>
@@ -609,7 +632,14 @@ watch(
                     <p class="comment-item__text">{{ c.content }}</p>
                     <div class="comment-item__foot">
                       <span><InkIcon name="heart" :size="15" /> {{ c.likes }}</span>
-                      <span><InkIcon name="chat" :size="15" /> 回复</span>
+                      <button
+                        v-if="canDeleteComment(c)"
+                        type="button"
+                        class="comment-item__del"
+                        @click="onDeleteComment(c.id)"
+                      >
+                        <InkIcon name="close" :size="13" /> 删除
+                      </button>
                     </div>
                   </div>
                 </li>
@@ -1358,6 +1388,15 @@ watch(
       &:hover { color: $color-cinnabar-500; }
     }
     svg { width: 15px; height: 15px; }
+  }
+
+  &__del {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: $color-ink-400;
+    transition: color $transition-base;
+    &:hover { color: $color-danger; }
   }
 }
 .comment-head {

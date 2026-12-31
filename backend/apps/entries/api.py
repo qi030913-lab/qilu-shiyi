@@ -293,18 +293,38 @@ def post_comment(request, entry_id: int, payload: CommentCreateIn):
     entry = _get_visible_entry(entry_id)
     if payload.type not in (CommentType.COMMENT, CommentType.CONTINUATION):
         raise ApiError(422, "评论类型仅支持 comment/continuation", "invalid_comment_type")
+    content = payload.content.strip()
+    if not content:
+        raise ApiError(422, "评论内容不能为空", "comment_required")
     user: User = request.auth
-    comment = Comment.objects.create(
-        entry=entry,
-        user=user,
-        author_name=user.display_name or user.username,
-        type=payload.type,
-        content=payload.content.strip(),
-        status=CommentStatus.VISIBLE,
-    )
-    entry.comment_count = entry.comments.filter(status=CommentStatus.VISIBLE).count()
-    entry.save(update_fields=["comment_count", "updated_at"])
+    with transaction.atomic():
+        comment = Comment.objects.create(
+            entry=entry,
+            user=user,
+            author_name=user.display_name or user.username,
+            type=payload.type,
+            content=content,
+            status=CommentStatus.VISIBLE,
+        )
+        entry.comment_count = entry.comments.filter(status=CommentStatus.VISIBLE).count()
+        entry.save(update_fields=["comment_count", "updated_at"])
     return _comment_out(comment)
+
+
+@router.delete("/entries/{entry_id}/comments/{comment_id}", auth=BearerAuth(), summary="删除本人评论（教师/管理员可治理任意评论）")
+def delete_comment(request, entry_id: int, comment_id: int):
+    entry = _get_visible_entry(entry_id)
+    comment = Comment.objects.filter(id=comment_id, entry_id=entry_id).first()
+    if comment is None:
+        raise not_found("评论不存在", "comment_not_found")
+    user: User = request.auth
+    if comment.user_id != user.id and user.role not in ("teacher", "admin"):
+        raise forbidden("只能删除本人评论", "forbidden")
+    with transaction.atomic():
+        comment.delete()
+        entry.comment_count = entry.comments.filter(status=CommentStatus.VISIBLE).count()
+        entry.save(update_fields=["comment_count", "updated_at"])
+    return {"id": comment_id, "deleted": True}
 
 
 def _comment_out(comment: Comment) -> dict:
@@ -318,6 +338,7 @@ def _comment_out(comment: Comment) -> dict:
         "content": comment.content,
         "likes": comment.like_count,
         "type": comment.type,
+        "userId": comment.user_id,
     }
 
 

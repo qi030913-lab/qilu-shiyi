@@ -5,6 +5,7 @@ import pytest
 from apps.accounts.models import User
 from apps.common.api_security import issue_token
 from apps.entries.models import Entry
+from apps.interaction.models import Comment
 from apps.reviews.models import ReviewTask
 
 pytestmark = pytest.mark.django_db
@@ -175,3 +176,26 @@ def test_claim_reason_required_and_active_limit(client, student_token):
         headers=auth(student_token),
     )
     assert limit.status_code == 409 and limit.json()["code"] == "claim_limit_reached"
+
+
+def test_comment_empty_rejected_and_delete_own(client, student_token):
+    entry = Entry.objects.filter(status="published").first()
+    url = f"/entries/{entry.id}/comments"
+    # 空内容 422
+    empty = client.post(url, json={"content": "   "}, headers=auth(student_token))
+    assert empty.status_code == 422 and empty.json()["code"] == "comment_required"
+
+    created = client.post(url, json={"content": "待删除的测试评论"}, headers=auth(student_token)).json()
+    cid = created["id"]
+    assert created["userId"] is not None
+    before = Entry.objects.get(id=entry.id).comment_count
+
+    # 匿名删除 401
+    assert client.delete(f"{url}/{cid}").status_code == 401
+    # 本人删除成功并联动计数
+    ok = client.delete(f"{url}/{cid}", headers=auth(student_token))
+    assert ok.status_code == 200 and ok.json()["deleted"] is True
+    assert Entry.objects.get(id=entry.id).comment_count == before - 1
+    assert not Comment.objects.filter(id=cid).exists()
+    # 重复删除 404
+    assert client.delete(f"{url}/{cid}", headers=auth(student_token)).status_code == 404

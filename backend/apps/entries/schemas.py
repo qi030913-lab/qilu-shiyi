@@ -124,10 +124,11 @@ class CommentOut(Schema):
     content: str
     likes: int
     type: str = "comment"
+    userId: int | None = None
 
 
 class CommentCreateIn(Schema):
-    content: str
+    content: str = Field(..., min_length=1, max_length=2000)
     type: str = "comment"
 
 

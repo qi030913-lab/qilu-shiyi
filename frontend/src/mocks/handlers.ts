@@ -380,15 +380,22 @@ mockRoute('POST', '/entries/:id/comments', (ctx) => {
   const id = Number(ctx.params.id)
   if (!mockEntries.some((e) => e.id === id)) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
   const body = (ctx.body ?? {}) as { content?: string; author?: string }
+  if (!body.content?.trim()) throw new MockHttpError(422, '评论内容不能为空', 'comment_required')
   return {
     id: Date.now(),
     entryId: id,
     author: body.author ?? '演示同学',
     role: '济南市历下区实验小学',
     date: new Date().toISOString().slice(0, 10),
-    content: body.content ?? '',
+    content: body.content.trim(),
     likes: 0,
+    userId: 1,
   }
+})
+
+mockRoute('DELETE', '/entries/:id/comments/:commentId', (ctx) => {
+  const commentId = Number(ctx.params.commentId)
+  return { id: commentId, deleted: true }
 })
 
 // 教师策展评语：按 id 确定性生成，保证刷新后内容稳定

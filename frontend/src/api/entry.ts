@@ -76,6 +76,9 @@ export const getEntryComments = (id: number) =>
 export const postEntryComment = (id: number, content: string) =>
   request<CommentItem>('POST', `/entries/${id}/comments`, undefined, { content })
 
+export const deleteEntryComment = (entryId: number, commentId: number) =>
+  request<{ id: number; deleted: boolean }>('DELETE', `/entries/${entryId}/comments/${commentId}`)
+
 export const getEntryReview = (id: number) =>
   request<CurationReview>('GET', `/entries/${id}/review`)
 
