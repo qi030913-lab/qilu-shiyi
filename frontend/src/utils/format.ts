@@ -24,3 +24,11 @@ export function formatDateTime(input: string | null | undefined): string {
   if (Number.isNaN(d.getTime())) return input
   return `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
+
+// ISO 时间 → 'YYYY-MM-DD HH:mm'，个人中心消息等需要完整日期的场景
+export function formatDateTimeFull(input: string | null | undefined): string {
+  if (!input) return ''
+  const d = new Date(input)
+  if (Number.isNaN(d.getTime())) return input
+  return `${formatDate(input)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+}

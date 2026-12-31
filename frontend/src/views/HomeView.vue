@@ -6,7 +6,8 @@ import { useEntryStore } from '@/stores/entry'
 import { useMapStore } from '@/stores/map'
 import { useSiteStore } from '@/stores/site'
 import { getPlatformStats, getLatestNews } from '@/api/stats'
-import { getRegionStats, getRegions, getRegionChildren, getRegionTowns, type RegionStat, type RegionTown } from '@/api/region'
+import { getRegionStats, getRegions, type RegionStat } from '@/api/region'
+import { useRegionCascade } from '@/composables/useRegionCascade'
 import { listEntries } from '@/api/entry'
 import { listWorks } from '@/api/work'
 import { categorySubtitles } from '@/constants/labels'
@@ -93,11 +94,15 @@ const cityAdcode = ref('')
 // 行政区四级联动（与条目页筛选面板同链路）：省 → 市 → 区县 → 乡镇/村
 const provinceCode = ref('370000')
 const districtCode = ref('')
-const homeDistricts = ref<Region[]>([])
-const districtsLoading = ref(false)
 const townName = ref('')
-const homeTowns = ref<RegionTown[]>([])
-const townsLoading = ref(false)
+const {
+  districts: homeDistricts,
+  towns: homeTowns,
+  districtsLoading,
+  loadDistricts: loadHomeDistricts,
+  loadTowns: loadHomeTowns,
+  townLabel,
+} = useRegionCascade()
 const statusKey = ref('all')
 const topic = ref('')
 const source = ref('')
@@ -232,49 +237,17 @@ function searchEntries() {
   router.push({ path: '/entries', query })
 }
 
-// 选定地市后懒加载下辖区县（与条目页 /regions/{adcode}/children 同源）
-async function loadHomeDistricts(adcode: string) {
-  if (!adcode) {
-    homeDistricts.value = []
-    return
-  }
-  districtsLoading.value = true
-  try {
-    homeDistricts.value = await getRegionChildren(Number(adcode))
-  } finally {
-    districtsLoading.value = false
-  }
-}
-
 watch(cityAdcode, (val) => {
   districtCode.value = ''
   void loadHomeDistricts(val)
 })
-
-// 乡镇/村下拉选项：选定区县后按区内条目原始地名聚合拉取（词表导入后仅换后端数据源）
-async function loadHomeTowns(adcode: string) {
-  if (!adcode) {
-    homeTowns.value = []
-    return
-  }
-  townsLoading.value = true
-  try {
-    homeTowns.value = await getRegionTowns(Number(adcode))
-  } finally {
-    townsLoading.value = false
-  }
-}
 
 watch(districtCode, (val) => {
   townName.value = ''
   void loadHomeTowns(val)
 })
 
-const homeTownLabel = computed(() => {
-  if (!districtCode.value) return '请先选区县'
-  if (townsLoading.value) return '乡镇加载中…'
-  return homeTowns.value.length ? '全部乡镇/村' : '暂无乡镇/村数据'
-})
+const homeTownLabel = computed(() => townLabel(districtCode.value))
 
 function onHomeProvinceChange() {
   cityAdcode.value = ''

@@ -17,6 +17,7 @@ import {
 } from '@/api/workspace'
 import { formatDateTime } from '@/utils/format'
 import { usePagedList } from '@/composables/usePagedList'
+import { errorMessage } from '@/utils/error'
 import {
   avatarTone,
   claimStatusMap,
@@ -35,10 +36,6 @@ import type {
 
 // ---------- 通用 ----------
 const activeTab = ref<'review' | 'claim' | 'comment'>('review')
-
-function errorMessage(err: unknown): string {
-  return (err as { message?: string })?.message ?? '操作失败，请稍后再试'
-}
 
 // ---------- 审核队列 ----------
 const targetType = ref('')

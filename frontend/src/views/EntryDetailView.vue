@@ -26,6 +26,7 @@ import {
 } from '@/api/entry'
 import { apaCitation, gbCitation } from '@/utils/citation'
 import { visualOf } from '@/utils/categoryVisual'
+import { avatarTone } from '@/utils/avatar'
 import { useCommonStore } from '@/stores/common'
 import { useAuthStore } from '@/stores/auth'
 import type { CommentItem, EntryDetail, EntrySummary } from '@/types'
@@ -112,14 +113,7 @@ const locCardVisible = ref(false)
 const introText = computed(() => paragraphs.value[0] || entry.value?.summary || '')
 const mediaCount = computed(() => entry.value?.mediaList.length || mediaPlaceholders.length)
 
-// 姓氏字牌底色：与静态高保真版 avatarTone 同哈希同色板
-const AVATAR_TONES = ['#2f6d96', '#358a7a', '#b98a48', '#c8402f', '#7a5ca8', '#4d88ae', '#a93226', '#2a6f62']
-function avatarTone(name: string): string {
-  let h = 0
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
-  return AVATAR_TONES[h % AVATAR_TONES.length]
-}
-
+// 姓氏字牌底色统一走 utils/avatar
 async function load(id: number) {
   loading.value = true
   try {

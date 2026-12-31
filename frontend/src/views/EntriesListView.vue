@@ -12,7 +12,8 @@ import CategoryCover from '@/components/common/CategoryCover.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
 import InkPagination from '@/components/ink/InkPagination.vue'
 import { listEntries } from '@/api/entry'
-import { getRegionChildren, getRegions, getRegionTowns, type RegionTown } from '@/api/region'
+import { getRegions } from '@/api/region'
+import { useRegionCascade } from '@/composables/useRegionCascade'
 import { categorySubtitles } from '@/constants/labels'
 import { visualOf } from '@/utils/categoryVisual'
 import { useEntryStore } from '@/stores/entry'
@@ -61,10 +62,13 @@ const draftCategory = ref('')
 const draftTag = ref('')
 const provinces = ref<Region[]>([])
 const cities = ref<Region[]>([])
-const districts = ref<Region[]>([])
-const districtsLoading = ref(false)
-const draftTowns = ref<RegionTown[]>([])
-const townsLoading = ref(false)
+const {
+  districts,
+  towns: draftTowns,
+  loadDistricts: loadDraftDistricts,
+  loadTowns: loadDraftTowns,
+  townLabel,
+} = useRegionCascade()
 
 // ---- 列表数据 ----
 const items = ref<EntrySummary[]>([])
@@ -143,20 +147,6 @@ function openDrawer() {
   drawerOpen.value = true
 }
 
-// 区县下拉懒加载：选定地市后拉取下辖区县（后端 /regions/{adcode}/children）
-async function loadDraftDistricts(cityAdcode: string) {
-  if (!cityAdcode) {
-    districts.value = []
-    return
-  }
-  districtsLoading.value = true
-  try {
-    districts.value = await getRegionChildren(Number(cityAdcode))
-  } finally {
-    districtsLoading.value = false
-  }
-}
-
 function onDraftProvinceChange() {
   draftCity.value = ''
   draftDistrict.value = ''
@@ -169,30 +159,12 @@ function onDraftCityChange() {
   void loadDraftDistricts(draftCity.value)
 }
 
-// 乡镇/村下拉选项：选定区县后按区内条目原始地名聚合拉取（词表导入后仅换后端数据源）
-async function loadDraftTowns(districtAdcode: string) {
-  if (!districtAdcode) {
-    draftTowns.value = []
-    return
-  }
-  townsLoading.value = true
-  try {
-    draftTowns.value = await getRegionTowns(Number(districtAdcode))
-  } finally {
-    townsLoading.value = false
-  }
-}
-
 watch(draftDistrict, (val) => {
   draftTown.value = ''
   void loadDraftTowns(val)
 })
 
-const draftTownLabel = computed(() => {
-  if (!draftDistrict.value) return '请先选区县'
-  if (townsLoading.value) return '乡镇加载中…'
-  return draftTowns.value.length ? '全部乡镇/村' : '暂无乡镇/村数据'
-})
+const draftTownLabel = computed(() => townLabel(draftDistrict.value))
 
 function applyDrawer() {
   cityCode.value = draftCity.value

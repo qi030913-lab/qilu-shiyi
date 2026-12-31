@@ -24,6 +24,7 @@ import {
   cloneDefaultLayout,
 } from '@/constants/siteLayout'
 import { formatDateTime } from '@/utils/format'
+import { errorMessage } from '@/utils/error'
 import type {
   ApiError,
   LayoutSectionItem,
@@ -98,10 +99,6 @@ async function load() {
   } finally {
     loading.value = false
   }
-}
-
-function errorMessage(err: unknown, fallback: string): string {
-  return (err as ApiError)?.message ?? fallback
 }
 
 // ---------- 拖拽：只 splice 数组并把 sort 重排为下标，DOM 由 Vue 回收 ----------

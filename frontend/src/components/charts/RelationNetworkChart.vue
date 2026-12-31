@@ -18,13 +18,8 @@ const NODE_POS = [
 const positions = computed(() => props.data.nodes.map((_, i) => NODE_POS[i % NODE_POS.length]))
 const hubLines = computed(() => props.data.center.name.split('\n'))
 
-// 头像字牌兜底色：与 WorkCard 同源的姓氏哈希色板
-const AVATAR_TONES = ['#2f6d96', '#358a7a', '#b98a48', '#c8402f', '#7a5ca8', '#4d88ae', '#a93226', '#2a6f62']
-function toneOf(name: string): string {
-  let h = 0
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
-  return AVATAR_TONES[h % AVATAR_TONES.length]
-}
+// 头像字牌兜底色：统一走 utils/avatar
+import { avatarTone as toneOf } from '@/utils/avatar'
 </script>
 
 <template>

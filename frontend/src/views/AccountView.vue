@@ -22,6 +22,7 @@ import {
   markNotificationRead,
 } from '@/api/profile'
 import { withdrawEntry } from '@/api/entry'
+import { formatDateTimeFull as formatDateTime } from '@/utils/format'
 import type {
   EntryStatus,
   EntrySummary,
@@ -166,11 +167,6 @@ async function onWithdraw(id: number) {
   } catch {
     // 拦截器已提示
   }
-}
-
-function formatDateTime(iso: string): string {
-  if (!iso) return ''
-  return `${iso.slice(0, 10)} ${iso.slice(11, 16)}`
 }
 
 function scrollToPanel(id: string) {

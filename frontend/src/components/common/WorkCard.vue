@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import type { Work } from '@/types'
 import InkIcon from './InkIcon.vue'
 import { workTypeLabels } from '@/constants/labels'
+import { avatarTone } from '@/utils/avatar'
 
 const typeIcon: Record<Work['workType'], string> = {
   image_text: 'doc',
@@ -28,13 +29,6 @@ const coverReady = ref(false)
 function onImgRef(el: unknown) {
   const img = el as HTMLImageElement | null
   if (img?.complete && img.naturalWidth > 0) coverReady.value = true
-}
-
-const AVATAR_TONES = ['#2f6d96', '#358a7a', '#b98a48', '#c8402f', '#7a5ca8', '#4d88ae', '#a93226', '#2a6f62']
-function avatarTone(name: string): string {
-  let h = 0
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
-  return AVATAR_TONES[h % AVATAR_TONES.length]
 }
 </script>
 
