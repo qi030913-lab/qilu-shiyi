@@ -141,6 +141,14 @@ async function onSubmit() {
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+.auth-form {
+  // 填满统一高度的卡身，内容垂直居中，与登录页视觉对齐
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .field {
   display: block;
   margin-bottom: $sp-4;

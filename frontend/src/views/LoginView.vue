@@ -44,11 +44,6 @@ async function onSubmit() {
   }
 }
 
-function fillDemo() {
-  username.value = 'demo_student_01'
-  password.value = 'demo123456'
-  errors.value = {}
-}
 </script>
 
 <template>
@@ -107,11 +102,6 @@ function fillDemo() {
         还没有账号？
         <RouterLink :to="{ path: '/register', query: redirect !== '/' ? { redirect } : {} }">立即注册</RouterLink>
       </p>
-
-      <div class="demo-tip">
-        <p><InkIcon name="spark" :size="14" /> 演示环境：JWT 鉴权，账号由 seed_demo 工厂创建</p>
-        <button type="button" class="link-btn" @click="fillDemo">一键填入演示账号 demo_student_01</button>
-      </div>
     </form>
   </AuthShell>
 </template>
@@ -148,6 +138,12 @@ function fillDemo() {
 }
 
 .auth-form {
+  // 填满统一高度的卡身，内容垂直居中，与注册页视觉对齐
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
   &__row {
     @include flex-between;
     margin-bottom: $sp-5;
@@ -179,28 +175,5 @@ function fillDemo() {
 .link-btn {
   color: $color-primary-600;
   font-size: $fs-sm;
-}
-
-.demo-tip {
-  margin-top: $sp-6;
-  padding: $sp-4;
-  border-radius: $radius-base;
-  background: $color-ochre-50;
-  font-size: $fs-xs;
-  color: $color-ochre-700;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: $sp-3;
-  flex-wrap: wrap;
-
-  p {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .link-btn {
-    font-size: $fs-xs;
-  }
 }
 </style>

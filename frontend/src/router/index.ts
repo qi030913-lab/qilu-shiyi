@@ -5,6 +5,7 @@ import {
   type RouteRecordRaw,
 } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useCommonStore } from '@/stores/common'
 
 // 公开布局嵌套：头部/页脚/移动底栏由 DefaultLayout 统一承载
 const routes: RouteRecordRaw[] = [
@@ -250,12 +251,14 @@ const router = createRouter({
   },
 })
 
-// 教师守卫：无令牌回登录页并带 redirect；刷新后 user 未恢复时先拉 /users/me；
-// 已登录但角色不足（学生）不放行，回到首页。导出供单测直接驱动。
+// 教师守卫：无令牌先弹「请先登录」提示，再跳独立登录页并带 redirect；刷新后 user 未恢复时
+// 先拉 /users/me；已登录但角色不足（学生）不放行，回到首页。导出供单测直接驱动。
 export async function teacherGuard(to: RouteLocationNormalized) {
   if (!to.matched.some((record) => record.meta.requiresTeacher)) return true
   const auth = useAuthStore()
+  const common = useCommonStore()
   if (!auth.token) {
+    common.showToast('请先登录', 'info')
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (!auth.user) {
@@ -263,6 +266,7 @@ export async function teacherGuard(to: RouteLocationNormalized) {
       await auth.fetchMe()
     } catch {
       auth.logout()
+      common.showToast('登录已失效，请先重新登录', 'info')
       return { name: 'login', query: { redirect: to.fullPath } }
     }
   }
@@ -272,12 +276,14 @@ export async function teacherGuard(to: RouteLocationNormalized) {
   return true
 }
 
-// 管理员守卫：/console 仅 role=admin 可达。无令牌回登录页带 redirect；
+// 管理员守卫：/console 仅 role=admin 可达。无令牌先弹「请先登录」提示再回登录页带 redirect；
 // 已登录但角色不足（学生/教师）落地 403 页而非首页，明确「无权访问」语义。导出供单测驱动。
 export async function adminGuard(to: RouteLocationNormalized) {
   if (!to.matched.some((record) => record.meta.requiresAdmin)) return true
   const auth = useAuthStore()
+  const common = useCommonStore()
   if (!auth.token) {
+    common.showToast('请先登录', 'info')
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (!auth.user) {
@@ -285,6 +291,7 @@ export async function adminGuard(to: RouteLocationNormalized) {
       await auth.fetchMe()
     } catch {
       auth.logout()
+      common.showToast('登录已失效，请先重新登录', 'info')
       return { name: 'login', query: { redirect: to.fullPath } }
     }
   }
