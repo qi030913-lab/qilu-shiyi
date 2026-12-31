@@ -371,9 +371,11 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           </div>
         </div>
 
-        <InkButton block class="home-filter__btn" @click="searchEntries">
-          <InkIcon name="search" :size="17" /> 搜索条目
-        </InkButton>
+        <div class="home-filter__actions">
+          <InkButton block class="home-filter__btn" @click="searchEntries">
+            <InkIcon name="search" :size="17" /> 搜索条目
+          </InkButton>
+        </div>
       </aside>
 
       <!-- 中：青绿山水地图（远山云海舞台 + 茶金边界 + 白色市名 + 点景插画） -->
@@ -738,11 +740,14 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 }
 
 .home-filter {
-  align-self: start;
+  align-self: stretch;
   position: sticky;
   top: calc(#{$header-height} + 14px);
   padding: 0 0 18px;
   overflow: hidden;
+  // 纵向弹性布局：卡片撑满整行高度（与地图/右栏底边对齐），条件组均分剩余空间，搜索按钮沉底
+  display: flex;
+  flex-direction: column;
 
   &__tabs {
     display: grid;
@@ -772,7 +777,13 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     }
   }
 
-  &__body { padding: 16px 16px 0; }
+  &__body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 16px 0;
+  }
 
   &__group + &__group { margin-top: 18px; }
 
@@ -824,25 +835,34 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 
   &__chips {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  // 外层负责左右留白，按钮 is-block 的 width:100% 只撑满内层，避免与外边距叠加后右侧溢出
+  &__actions {
+    padding: 18px 16px 0;
   }
 
   &__btn {
-    margin: 18px 16px 0;
-    width: calc(100% - 32px);
+    width: 100%;
   }
 }
 
 .home-chip {
+  // 侧栏定宽内整组等分一行：不折行、不溢出，文字居中（各选项字数相同，观感仍与自适应宽度一致）
   display: inline-flex;
   align-items: center;
-  padding: 5px 12px;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 5px 0;
   border-radius: $radius-pill;
   border: 1px solid rgba(31, 85, 122, 0.2);
   background: #fff;
   color: $color-ink-700;
   font-size: 12.5px;
+  white-space: nowrap;
   cursor: pointer;
   transition: all $transition-base;
 
