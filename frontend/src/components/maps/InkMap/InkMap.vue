@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// 水墨地图容器：五层视觉（CSS 纹理/区域填充/墨晕边界/标记气泡/SVG 装饰）+ 三级下钻
-import { watch } from 'vue'
+// 水墨地图容器：六层视觉（CSS 纹理/地形贴图+泡沫+厚度/区域填充/墨晕边界/标记气泡/SVG 装饰）+ 三级下钻
+import { computed, useId, watch } from 'vue'
 import { VChart } from '../echarts'
 import { useMapStore, type MapMode } from '@/stores/map'
 import LoadingBlock from '@/components/ink/LoadingBlock.vue'
 import InkMapDecor from './InkMapDecor.vue'
 import { useInkMap, type InkMapEmit } from './useInkMap'
+import terrainTexture from '@/assets/images/map/terrain-texture.jpg'
 import type { MapMarker } from './layers/scatter'
 import type { RegionStat } from '@/api/region'
 import type { GeoFeatureProps } from './geoLoader'
@@ -44,10 +45,14 @@ const emit = defineEmits<{
 }>()
 
 const mapStore = useMapStore()
-const { chartRef, loading, currentGeo, option, handleClick, resize, getInstance } = useInkMap(
+const uid = useId()
+const { chartRef, loading, currentGeo, option, terrainOutline, handleClick, resize, getInstance, refreshTerrainThrottled } = useInkMap(
   props,
   emit as InkMapEmit,
 )
+
+// 地形贴图层仅首页省域档（landmarks）启用；下钻后回到常规水墨档
+const terrainOn = computed(() => props.landmarks && mapStore.level === 'province' && !!terrainOutline.value)
 
 watch(
   () => mapStore.breadcrumb,
@@ -86,6 +91,52 @@ defineExpose({
     <div class="ink-map__stage">
       <!-- 第①层：CSS 宣纸纹理 + 水墨晕染底 -->
       <div class="ink-map__texture" />
+      <!-- 第②④层：SVG 地形贴图 + 近岸泡沫 + 图块厚度（像素路径来自 ECharts 投影，仅首页省域档） -->
+      <svg v-if="terrainOn" class="ink-map__terrain" aria-hidden="true">
+        <defs>
+          <clipPath :id="`${uid}-clip`"><path :d="terrainOutline" /></clipPath>
+          <filter :id="`${uid}-soft`" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.2" />
+          </filter>
+          <filter :id="`${uid}-foam-lg`" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="9" />
+          </filter>
+          <filter :id="`${uid}-foam-md`" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="4" />
+          </filter>
+          <filter :id="`${uid}-foam-sm`" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="1.6" />
+          </filter>
+          <radialGradient :id="`${uid}-edge`" cx="48%" cy="45%" r="62%">
+            <stop offset="0%" stop-color="#1d4f47" stop-opacity="0" />
+            <stop offset="72%" stop-color="#1d4f47" stop-opacity="0" />
+            <stop offset="100%" stop-color="#173a35" stop-opacity="0.26" />
+          </radialGradient>
+        </defs>
+        <!-- 图块厚度：深色底垫向下偏移，陆地浮出海面 -->
+        <g :filter="`url(#${uid}-soft)`" transform="translate(0 9)" opacity="0.5">
+          <path :d="terrainOutline" fill="#1d4f5e" />
+        </g>
+        <g transform="translate(0 4)" opacity="0.35">
+          <path :d="terrainOutline" fill="#173e4c" />
+        </g>
+        <!-- 近岸泡沫：三层白晕，内部边界随后被贴图盖住，只露海岸 -->
+        <path :d="terrainOutline" fill="none" stroke="#ffffff" stroke-width="20" opacity="0.16" :filter="`url(#${uid}-foam-lg)`" stroke-linejoin="round" />
+        <path :d="terrainOutline" fill="none" stroke="#ffffff" stroke-width="11" opacity="0.3" :filter="`url(#${uid}-foam-md)`" stroke-linejoin="round" />
+        <path :d="terrainOutline" fill="none" stroke="#ffffff" stroke-width="5" opacity="0.55" :filter="`url(#${uid}-foam-sm)`" stroke-linejoin="round" />
+        <!-- 地形贴图：clipPath 裁成省域形状 -->
+        <image
+          :href="terrainTexture"
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          preserveAspectRatio="xMidYMid slice"
+          :clip-path="`url(#${uid}-clip)`"
+        />
+        <!-- 边缘压暗：增强浮起立体感 -->
+        <rect x="0" y="0" width="100%" height="100%" :fill="`url(#${uid}-edge)`" :clip-path="`url(#${uid}-clip)`" />
+      </svg>
       <VChart
         v-if="currentGeo"
         :key="mapStore.currentAdcode"
@@ -94,6 +145,8 @@ defineExpose({
         :option="option"
         autoresize
         @click="handleClick"
+        @georoam="refreshTerrainThrottled"
+        @resize="refreshTerrainThrottled"
       />
       <LoadingBlock v-if="loading" text="边界加载中…" />
       <InkMapDecor v-if="showDecor" />
@@ -171,6 +224,16 @@ defineExpose({
     z-index: 1;
   }
 
+  // 第②④层：地形贴图 / 泡沫 / 厚度，垫在 ECharts 画布之下
+  &__terrain {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
   // 悬浮模式（首页）：去掉全部纸卡 chrome，透明 ECharts 画布直接落在外部山水背景上
   &--bare {
     background: transparent;
@@ -194,8 +257,10 @@ defineExpose({
     }
 
     // drop-shadow 跟随 canvas alpha，只给省域形状/标记投影，而非矩形框
+    // 双层投影：大范围深影负责"悬空"，小范围浅影收紧底部
     .ink-map__stage {
-      filter: drop-shadow(0 16px 26px rgba(31, 85, 122, 0.22));
+      filter: drop-shadow(0 22px 32px rgba(23, 62, 92, 0.34))
+        drop-shadow(0 4px 10px rgba(23, 62, 92, 0.16));
     }
   }
 

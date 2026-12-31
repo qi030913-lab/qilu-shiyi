@@ -1,10 +1,12 @@
 // InkMap 大脑：GeoJSON 懒加载、三级下钻状态机、option 装配、事件分发
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { EChartsOption } from 'echarts'
+import type { EChartsType } from 'echarts/core'
 import { useMapStore, type MapMode } from '@/stores/map'
 import { getRegionDetailStats, type RegionStat } from '@/api/region'
 import { featureIndex, loadMap, type GeoFeatureProps, type GeoJson } from './geoLoader'
 import { buildGeoLayer } from './layers/geo'
+import { buildTerrainPaths } from './layers/terrain'
 import { buildBubbleSeries, buildMarkerSeries, type MapMarker } from './layers/scatter'
 import { buildLandmarkSeries, landmarkCities, loadCentroids, type CentroidMap } from './layers/landmarks'
 import { inkTooltip } from './inkTheme'
@@ -101,7 +103,9 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
   const option = computed<EChartsOption>(() => {
     // 边界未注册前不下发 geo option，避免 ECharts "map not exists" 竞态白屏
     if (!geoReady.value) return {} as unknown as EChartsOption
-    const geo = buildGeoLayer(geoAdcode.value, props.pageStyle)
+    // 首页省域档：区块近乎透明，让下方 SVG 地形贴图层透出（⑤透明交互层）
+    const textureMode = props.landmarks && mapStore.level === 'province'
+    const geo = buildGeoLayer(geoAdcode.value, props.pageStyle, textureMode)
     const useLandmarks =
       props.landmarks && mapStore.level === 'province' && Object.keys(centroids.value).length > 0
 
@@ -198,8 +202,69 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
     chartRef.value?.dispatchAction({ type: 'geoSelect', geoIndex: 0, name })
   }
 
+  // ---------- 地形贴图层（首页省域档专属） ----------
+  // ECharts 投影出的像素路径：SVG 泡沫/厚度/裁剪贴图与 geo 边界像素级对齐
+  const terrainOutline = ref('')
+  let terrainRaf = 0
+
+  function resolveChart() {
+    // vue-echarts 走 expose()，模板 ref 上没有 $el，直接取暴露的 chart 实例
+    const comp = chartRef.value as { chart?: EChartsType } | null | undefined
+    const inst = comp?.chart
+    return inst && !inst.isDisposed() ? inst : null
+  }
+
+  function refreshTerrain(retry = 0) {
+    if (!props.landmarks || mapStore.level !== 'province' || !currentGeo.value) {
+      terrainOutline.value = ''
+      return
+    }
+    const inst = resolveChart()
+    if (!inst) {
+      if (retry < 8) requestAnimationFrame(() => refreshTerrain(retry + 1))
+      return
+    }
+    const outline = buildTerrainPaths(inst, currentGeo.value).outline
+    terrainOutline.value = outline
+    // vue-echarts 在 post-flush 阶段才 setOption，首刷可能扑空：逐帧重试直到坐标可用
+    if (!outline && retry < 8) requestAnimationFrame(() => refreshTerrain(retry + 1))
+  }
+
+  /** roam/缩放/尺寸变化高频触发：rAF 节流 */
+  function refreshTerrainThrottled() {
+    if (terrainRaf) return
+    terrainRaf = requestAnimationFrame(() => {
+      terrainRaf = 0
+      refreshTerrain()
+    })
+  }
+
+  // geoReady / 层级变化后，延后到下一帧再取像素坐标（等 VChart 应用新 option）
+  watch([geoReady, () => mapStore.level], () => {
+    if (!geoReady.value) return
+    void nextTick(() => requestAnimationFrame(() => refreshTerrain()))
+  }, { flush: 'post' })
+
+  // ---------- 容器 API ----------
+
   function resize() {
     chartRef.value?.resize()
+    refreshTerrain()
+  }
+
+  // 布局稳定后强制重算画布：ECharts 若在图片/字体加载、栅格列宽变化前初始化，
+  // 画布会沿用陈旧尺寸，省域整体错位到容器一角（表现为大块空白）
+  function recalibrate() {
+    if (!geoReady.value) return
+    resolveChart()?.resize()
+    refreshTerrain()
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('load', recalibrate, { once: true })
+    // 字体就绪会改变文字排版与容器高度，再校准一次
+    document.fonts?.ready.then(recalibrate).catch(() => {})
+    onUnmounted(() => window.removeEventListener('load', recalibrate))
   }
 
   function getInstance() {
@@ -207,6 +272,10 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
   }
 
   watch(geoAdcode, loadLevel, { immediate: true })
+
+  onUnmounted(() => {
+    if (terrainRaf) cancelAnimationFrame(terrainRaf)
+  })
 
   return {
     chartRef,
@@ -216,5 +285,8 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
     handleClick,
     resize,
     getInstance,
+    terrainOutline,
+    refreshTerrain,
+    refreshTerrainThrottled,
   }
 }

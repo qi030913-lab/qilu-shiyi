@@ -43,8 +43,9 @@ export const inkTooltip = {
 } as const
 
 /** geo 组件：茶金发光边界 + 统一青绿区块（对齐静态高保真版首页/地图页原型）
- *  pageStyle=true 走地图页档：暗绿市名 + 白描影 + 浅苔绿区块 */
-export function buildGeoOption(mapName: string, pageStyle = false): GeoComponentOption {
+ *  pageStyle=true 走地图页档：暗绿市名 + 白描影 + 浅苔绿区块
+ *  textureMode=true 走贴图档（首页省域 + SVG 地形贴图）：区块近乎透明 + 细白市界，交互层悬空在贴图之上 */
+export function buildGeoOption(mapName: string, pageStyle = false, textureMode = false): GeoComponentOption {
   return {
     map: mapName,
     roam: true,
@@ -61,28 +62,42 @@ export function buildGeoOption(mapName: string, pageStyle = false): GeoComponent
       textShadowColor: pageStyle ? 'rgba(255,255,255,0.95)' : 'rgba(21,58,52,0.65)',
       textShadowBlur: pageStyle ? 5 : 4,
     },
-    itemStyle: {
-      // 统一底色：所有区域同色，不按条目数分档
-      areaColor: regionFillBase(pageStyle),
-      borderColor: 'rgba(185,138,72,0.9)',
-      borderWidth: 1.4,
-      shadowColor: 'rgba(185,138,72,0.45)',
-      shadowBlur: 8,
-      shadowOffsetY: 3,
-    },
+    itemStyle: textureMode
+      ? {
+          areaColor: 'rgba(118, 166, 130, 0.16)',
+          borderColor: 'rgba(255,255,255,0.65)',
+          borderWidth: 1,
+        }
+      : {
+          // 统一底色：所有区域同色，不按条目数分档
+          areaColor: regionFillBase(pageStyle),
+          borderColor: 'rgba(185,138,72,0.9)',
+          borderWidth: 1.4,
+          shadowColor: 'rgba(185,138,72,0.45)',
+          shadowBlur: 8,
+          shadowOffsetY: 3,
+        },
     emphasis: {
       label: { show: true, fontWeight: 800, color: '#163d36' },
-      itemStyle: {
-        areaColor: 'rgba(38,105,92,0.82)',
-        borderColor: 'rgba(185,138,72,1)',
-        borderWidth: 1.8,
-        shadowColor: 'rgba(185,138,72,0.55)',
-        shadowBlur: 14,
-      },
+      itemStyle: textureMode
+        ? {
+            areaColor: 'rgba(255,255,255,0.24)',
+            borderColor: 'rgba(255,255,255,0.95)',
+            borderWidth: 1.4,
+          }
+        : {
+            areaColor: 'rgba(38,105,92,0.82)',
+            borderColor: 'rgba(185,138,72,1)',
+            borderWidth: 1.8,
+            shadowColor: 'rgba(185,138,72,0.55)',
+            shadowBlur: 14,
+          },
     },
     select: {
       label: { color: '#163d36', fontWeight: 800 },
-      itemStyle: { areaColor: 'rgba(38,105,92,0.82)' },
+      itemStyle: {
+        areaColor: textureMode ? 'rgba(255,255,255,0.24)' : 'rgba(38,105,92,0.82)',
+      },
     },
   } as GeoComponentOption
 }
