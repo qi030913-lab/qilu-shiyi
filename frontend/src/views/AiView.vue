@@ -169,7 +169,7 @@ function shuffleGroup() {
         <div
           v-for="cap in capabilities"
           :key="cap.key"
-          class="ai-cap"
+          class="ai-cap ink-fade-in"
           :class="{ 'ai-cap--soon': capSoon(cap) }"
         >
           <span class="ai-cap__icon" :class="`ai-cap__icon--${capTone(cap)}`">
@@ -215,7 +215,7 @@ function shuffleGroup() {
                 <InkSkeleton height="14px" :width="i % 2 ? '78%' : '62%'" />
               </li>
             </template>
-            <li v-for="q in currentGroup?.questions ?? []" :key="q">
+            <li v-for="q in currentGroup?.questions ?? []" :key="q" class="ink-fade-in">
               <button type="button" @click="ask(q)">
                 <span class="s-icon"><InkIcon name="chat" :size="16" /></span>
                 <span class="s-text">{{ q }}</span>

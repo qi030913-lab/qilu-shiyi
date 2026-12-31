@@ -246,7 +246,7 @@ function resetForm() {
       </div>
 
       <template v-else>
-        <form class="submit-grid" @submit.prevent="onSubmit">
+        <form class="submit-grid ink-fade-in" @submit.prevent="onSubmit">
           <!-- 主表单 -->
           <div class="card form-card">
             <h2 class="form-card__title"><InkIcon name="doc" :size="18" /> 条目信息</h2>

@@ -281,7 +281,7 @@ onMounted(() => load(Number(route.params.id)))
         </div>
       </div>
     </div>
-    <div v-else-if="entry" class="container entry-wrap">
+    <div v-else-if="entry" class="container entry-wrap ink-fade-in">
       <!-- 面包屑（components.css breadcrumb；移动端让位给 Hero 顶部返回钮） -->
       <nav class="breadcrumb entry-breadcrumb" aria-label="面包屑">
         <RouterLink to="/" aria-label="首页"><InkIcon name="home" :size="15" /></RouterLink>

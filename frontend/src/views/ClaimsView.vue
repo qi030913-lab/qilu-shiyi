@@ -90,7 +90,7 @@ async function claim(entry: EntrySummary) {
       </div>
       <EmptyState v-else-if="!entries.length" text="暂无可认领的开放条目" hint="新的田野素材正在整理中，稍后再来看看" />
 
-      <div v-else class="claims-list">
+      <div v-else class="claims-list ink-fade-in">
         <div v-for="entry in entries" :key="entry.id" class="claims-row">
           <EntryCard :entry="entry" variant="row" />
           <div class="claims-row__action">

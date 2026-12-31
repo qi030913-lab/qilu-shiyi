@@ -304,7 +304,7 @@ onMounted(async () => {
         </template>
       </EmptyState>
 
-      <div v-else class="list-feed">
+      <div v-else class="list-feed ink-fade-in">
         <EntryCard v-for="entry in items" :key="entry.id" :entry="entry" variant="row" />
       </div>
 

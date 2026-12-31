@@ -280,7 +280,7 @@ function logout() {
 
       <template v-else>
         <!-- 资料卡 -->
-        <section class="card profile-card">
+        <section class="card profile-card ink-fade-in">
           <div class="profile-card__main">
             <span class="profile-card__avatar brush-title">{{ avatarText }}</span>
             <div class="profile-card__info">

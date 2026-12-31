@@ -466,7 +466,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
                 <InkSkeleton height="18px" width="48%" />
               </div>
             </template>
-            <div v-for="s in stats" :key="s.key" class="home-stat">
+            <div v-for="s in stats" :key="s.key" class="home-stat ink-fade-in">
               <p class="home-stat__value">{{ s.value }}</p>
               <p class="home-stat__label">{{ s.label }}</p>
             </div>
@@ -485,7 +485,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
               <InkSkeleton height="21px" :width="i % 2 ? '72%' : '58%'" />
             </li>
           </ul>
-          <ul v-else class="home-news">
+          <ul v-else class="home-news ink-fade-in">
             <li v-for="n in news" :key="n.id">
               <span class="home-news__dot" :class="dotClass[n.dot] ?? 'dot--primary'" />
               <span class="home-news__title">{{ n.title }}</span>
@@ -551,10 +551,10 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           <WorkCardSkeleton v-for="i in stripPageSize" :key="`strip-wskel-${i}`" />
         </template>
       </div>
-      <div v-else-if="stripKind === 'entries' && list.items.length" class="home-strip__grid">
+      <div v-else-if="stripKind === 'entries' && list.items.length" class="home-strip__grid ink-fade-in">
         <EntryCard v-for="entry in list.items" :key="entry.id" :entry="entry" variant="home" />
       </div>
-      <div v-else-if="stripKind === 'works' && works.length" class="home-strip__grid">
+      <div v-else-if="stripKind === 'works' && works.length" class="home-strip__grid ink-fade-in">
         <WorkCard v-for="work in works" :key="work.id" :work="work" />
       </div>
       <EmptyState

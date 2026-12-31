@@ -84,7 +84,7 @@ if (keyword.value) doSearch()
           hint="试试更短的关键词，或从热门搜索开始"
         />
 
-        <div v-if="items.length" class="search-list">
+        <div v-if="items.length" class="search-list ink-fade-in">
           <EntryCard v-for="entry in items" :key="entry.id" :entry="entry" variant="row" />
         </div>
 

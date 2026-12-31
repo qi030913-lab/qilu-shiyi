@@ -256,7 +256,7 @@ function publish() {
 
       <template v-else>
         <!-- 六指标 -->
-        <section class="works-stats" aria-label="学生成果数据">
+        <section class="works-stats ink-fade-in" aria-label="学生成果数据">
           <article v-for="s in stats" :key="s.key" class="stat-card">
             <span class="stat-card__ico"><WorksIcon :name="statIcons[s.key] ?? 'doc'" :size="24" /></span>
             <div class="stat-card__txt">
@@ -279,7 +279,7 @@ function publish() {
           </InkButton>
         </section>
 
-        <div class="works-grid">
+        <div class="works-grid ink-fade-in">
           <!-- 左：优秀作品展 -->
           <section class="panel works-gallery">
             <div class="panel__head">
@@ -307,7 +307,7 @@ function publish() {
             <div v-if="loading" class="work-grid" aria-hidden="true">
               <WorkCardSkeleton v-for="i in 6" :key="`grid-skel-${i}`" />
             </div>
-            <div v-else-if="works.length" class="work-grid">
+            <div v-else-if="works.length" class="work-grid ink-fade-in">
               <WorkCard v-for="work in works" :key="work.id" :work="work" />
             </div>
             <p v-else class="work-empty">该类型作品征集中，期待你的第一份投稿。</p>
