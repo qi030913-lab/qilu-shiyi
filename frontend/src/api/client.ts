@@ -22,6 +22,7 @@ export async function request<T>(
   url: string,
   params?: Record<string, unknown>,
   data?: unknown,
+  opts?: { silentError?: boolean },
 ): Promise<T> {
   if (useMock) {
     try {
@@ -35,5 +36,5 @@ export async function request<T>(
     }
   }
   // 响应拦截器已解包 response.data，此处泛型双参仅为对齐 axios 签名
-  return http.request<T, T>({ method, url, params, data }) as Promise<T>
+  return http.request<T, T>({ method, url, params, data, silentError: opts?.silentError }) as Promise<T>
 }

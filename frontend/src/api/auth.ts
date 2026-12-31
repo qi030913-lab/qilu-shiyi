@@ -12,4 +12,5 @@ export const login = (username: string, password: string) =>
 export const register = (payload: { username: string; password: string; role?: string }) =>
   request<AuthResult>('POST', '/auth/register', undefined, payload)
 
-export const fetchMe = () => request<User>('GET', '/users/me')
+// 守卫/会话恢复自行提示失效，静默拦截器 toast 避免重复
+export const fetchMe = () => request<User>('GET', '/users/me', undefined, undefined, { silentError: true })
