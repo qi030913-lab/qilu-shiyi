@@ -1,5 +1,5 @@
 // 第④层（首页专用）：齐鲁点景插画——预抠白透明 PNG 居中于市质心，市名挂在图标下方
-import type { ScatterSeriesOption } from 'echarts/charts'
+import type { EffectScatterSeriesOption, ScatterSeriesOption } from 'echarts/charts'
 import hall from '@/assets/images/landmarks/landmark-hall.png'
 import skyline from '@/assets/images/landmarks/landmark-skyline.png'
 import redPavilion from '@/assets/images/landmarks/landmark-red-pavilion.png'
@@ -101,5 +101,51 @@ export function buildLandmarkSeries(centroids: CentroidMap, narrow: boolean): Sc
       textShadowBlur: 4,
     },
     z: 4,
+  }
+}
+
+/** 卫星档夜光城市：琥珀色脉冲光点挂全部地市质心（半径随条目数），市名白字压深色描影 */
+export function buildNightSeries(
+  centroids: CentroidMap,
+  counts: Record<string, number>,
+  narrow: boolean,
+): EffectScatterSeriesOption {
+  const values = Object.values(counts)
+  const maxCount = Math.max(1, ...values)
+  const data = Object.entries(centroids).map(([city, center]) => ({
+    name: city,
+    // [lng, lat, count]：symbolSize/label 回调按 val[2] 取条目数
+    value: [center[0], center[1], counts[city] ?? 0],
+  }))
+
+  return {
+    name: '夜光城市',
+    type: 'effectScatter',
+    coordinateSystem: 'geo',
+    data: data as EffectScatterSeriesOption['data'],
+    // 纯装饰：光点热区会压住 geo 区域点击，silent 后事件穿透
+    silent: true,
+    symbolSize: (val) => {
+      const ratio = (val[2] as number) / maxCount
+      return (narrow ? 7 : 10) + Math.sqrt(Math.max(0, ratio)) * 22
+    },
+    rippleEffect: { brushType: 'stroke', scale: 2.6, period: 3.6 },
+    itemStyle: {
+      color: 'rgba(255, 205, 122, 0.95)',
+      shadowBlur: 16,
+      shadowColor: 'rgba(255, 178, 80, 0.85)',
+    },
+    label: {
+      show: true,
+      position: 'bottom',
+      distance: narrow ? 4 : 6,
+      formatter: (p: { name?: string }) => (p.name ?? '').replace(/市$/, ''),
+      color: '#f4fbff',
+      fontSize: narrow ? 9.5 : 12.5,
+      fontWeight: 700,
+      textShadowColor: 'rgba(4, 26, 44, 0.88)',
+      textShadowBlur: 5,
+    },
+    z: 5,
   }
 }

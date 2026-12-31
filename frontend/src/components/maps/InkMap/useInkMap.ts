@@ -8,7 +8,8 @@ import { featureIndex, loadMap, type GeoFeatureProps, type GeoJson } from './geo
 import { buildGeoLayer } from './layers/geo'
 import { buildTerrainPaths } from './layers/terrain'
 import { buildBubbleSeries, buildMarkerSeries, type MapMarker } from './layers/scatter'
-import { buildLandmarkSeries, landmarkCities, loadCentroids, type CentroidMap } from './layers/landmarks'
+import { buildLandmarkSeries, buildNightSeries, landmarkCities, loadCentroids, type CentroidMap } from './layers/landmarks'
+import { SATELLITE_TEXTURE_SIZE, satelliteMatrix } from './layers/satellite'
 import { inkTooltip } from './inkTheme'
 
 export interface InkMapProps {
@@ -18,6 +19,8 @@ export interface InkMapProps {
   readonly?: boolean
   landmarks?: boolean
   pageStyle?: boolean
+  /** 卫星图层（仅首页省域档生效）：真实影像垫底 + 夜光城市 */
+  satellite?: boolean
 }
 
 export interface InkMapEvents {
@@ -105,20 +108,30 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
     if (!geoReady.value) return {} as unknown as EChartsOption
     // 首页省域档：区块近乎透明，让下方 SVG 地形贴图层透出（⑤透明交互层）
     const textureMode = props.landmarks && mapStore.level === 'province'
-    const geo = buildGeoLayer(geoAdcode.value, props.pageStyle, textureMode)
+    // 卫星档是贴图档变体：真实影像垫底，边界/市名换深色描影
+    const satelliteOn = textureMode && !!props.satellite
+    const geo = buildGeoLayer(geoAdcode.value, props.pageStyle, textureMode, satelliteOn)
     const useLandmarks =
       props.landmarks && mapStore.level === 'province' && Object.keys(centroids.value).length > 0
 
     if (useLandmarks) {
-      // 区块已统一底色，regions 只负责隐藏点景城市的 geo 市名（交给插画下方标签）；
-      // emphasis/select 也必须关掉，否则悬停时 geo 的 emphasis.label.show=true 会把市名重新画出来，
-      // 与 scatter 的白色市名重叠（例如济宁：插画后方出现深色"济宁"+ 下方白色"济宁"）
-      geo.regions = [...landmarkCities(centroids.value, narrow.value)].map((name) => ({
-        name,
-        label: { show: false },
-        emphasis: { label: { show: false } },
-        select: { label: { show: false } },
-      }))
+      if (satelliteOn) {
+        // 卫星档：夜光城市系列自带全部市名标签，geo 市名整体关闭，否则每个城市出现两份名字；
+        // emphasis/select 也一并关闭，防止悬停时 geo 又把市名画回来
+        geo.label = { ...(geo.label as Record<string, unknown>), show: false }
+        geo.emphasis = { ...geo.emphasis, label: { show: false } }
+        geo.select = { ...geo.select, label: { show: false } }
+      } else {
+        // 区块已统一底色，regions 只负责隐藏点景城市的 geo 市名（交给插画下方标签）；
+        // emphasis/select 也必须关掉，否则悬停时 geo 的 emphasis.label.show=true 会把市名重新画出来，
+        // 与 scatter 的白色市名重叠（例如济宁：插画后方出现深色"济宁"+ 下方白色"济宁"）
+        geo.regions = [...landmarkCities(centroids.value, narrow.value)].map((name) => ({
+          name,
+          label: { show: false },
+          emphasis: { label: { show: false } },
+          select: { label: { show: false } },
+        }))
+      }
     }
 
     return {
@@ -137,7 +150,15 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
       },
       geo,
       series: useLandmarks
-        ? [buildLandmarkSeries(centroids.value, narrow.value)]
+        ? satelliteOn
+          ? [
+              buildNightSeries(
+                centroids.value,
+                Object.fromEntries(activeStats.value.map((s) => [s.name, s.entryCount])),
+                narrow.value,
+              ),
+            ]
+          : [buildLandmarkSeries(centroids.value, narrow.value)]
         : props.mode === 'bubble'
           ? [
               buildBubbleSeries(
@@ -205,6 +226,8 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
   // ---------- 地形贴图层（首页省域档专属） ----------
   // ECharts 投影出的像素路径：SVG 泡沫/厚度/裁剪贴图与 geo 边界像素级对齐
   const terrainOutline = ref('')
+  // 卫星影像的仿射矩阵（SVG transform），与 outline 同帧刷新保证对齐
+  const satMatrix = ref('')
   let terrainRaf = 0
 
   function resolveChart() {
@@ -217,6 +240,7 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
   function refreshTerrain(retry = 0) {
     if (!props.landmarks || mapStore.level !== 'province' || !currentGeo.value) {
       terrainOutline.value = ''
+      satMatrix.value = ''
       return
     }
     const inst = resolveChart()
@@ -226,6 +250,9 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
     }
     const outline = buildTerrainPaths(inst, currentGeo.value).outline
     terrainOutline.value = outline
+    // 卫星档开着才算矩阵；普通贴图档保持空串，避免白算
+    satMatrix.value =
+      outline && props.satellite ? satelliteMatrix(inst, SATELLITE_TEXTURE_SIZE.width, SATELLITE_TEXTURE_SIZE.height) : ''
     // vue-echarts 在 post-flush 阶段才 setOption，首刷可能扑空：逐帧重试直到坐标可用
     if (!outline && retry < 8) requestAnimationFrame(() => refreshTerrain(retry + 1))
   }
@@ -241,6 +268,12 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
 
   // geoReady / 层级变化后，延后到下一帧再取像素坐标（等 VChart 应用新 option）
   watch([geoReady, () => mapStore.level], () => {
+    if (!geoReady.value) return
+    void nextTick(() => requestAnimationFrame(() => refreshTerrain()))
+  }, { flush: 'post' })
+
+  // 切换卫星档：satMatrix 只在 props.satellite 为真时计算，必须重算一次才能点亮卫星层
+  watch(() => props.satellite, () => {
     if (!geoReady.value) return
     void nextTick(() => requestAnimationFrame(() => refreshTerrain()))
   }, { flush: 'post' })
@@ -286,6 +319,7 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
     resize,
     getInstance,
     terrainOutline,
+    satMatrix,
     refreshTerrain,
     refreshTerrainThrottled,
   }

@@ -7,6 +7,8 @@ import LoadingBlock from '@/components/ink/LoadingBlock.vue'
 import InkMapDecor from './InkMapDecor.vue'
 import { useInkMap, type InkMapEmit } from './useInkMap'
 import terrainTexture from '@/assets/images/map/terrain-texture.jpg'
+import satelliteTexture from '@/assets/images/map/satellite-texture.jpg'
+import { SATELLITE_TEXTURE_SIZE } from './layers/satellite'
 import type { MapMarker } from './layers/scatter'
 import type { RegionStat } from '@/api/region'
 import type { GeoFeatureProps } from './geoLoader'
@@ -25,6 +27,8 @@ const props = withDefaults(
     landmarks?: boolean
     // 地图页档：暗绿市名 + 白描影 + 浅苔绿区块 + 半透气泡
     pageStyle?: boolean
+    // 卫星图层：真实影像裁成省域形状 + 深海光晕 + 夜光城市（仅首页省域档生效）
+    satellite?: boolean
   }>(),
   {
     mode: 'bubble',
@@ -34,6 +38,7 @@ const props = withDefaults(
     bare: false,
     landmarks: false,
     pageStyle: false,
+    satellite: false,
   },
 )
 
@@ -46,13 +51,15 @@ const emit = defineEmits<{
 
 const mapStore = useMapStore()
 const uid = useId()
-const { chartRef, loading, currentGeo, option, terrainOutline, handleClick, resize, getInstance, refreshTerrainThrottled } = useInkMap(
+const { chartRef, loading, currentGeo, option, terrainOutline, satMatrix, handleClick, resize, getInstance, refreshTerrainThrottled } = useInkMap(
   props,
   emit as InkMapEmit,
 )
 
 // 地形贴图层仅首页省域档（landmarks）启用；下钻后回到常规水墨档
 const terrainOn = computed(() => props.landmarks && mapStore.level === 'province' && !!terrainOutline.value)
+// 卫星层与地形层互斥淡入淡出：outline 就绪 + 矩阵可用后才点亮，避免半途闪空
+const satelliteOn = computed(() => terrainOn.value && props.satellite && !!satMatrix.value)
 
 watch(
   () => mapStore.breadcrumb,
@@ -92,7 +99,7 @@ defineExpose({
       <!-- 第①层：CSS 宣纸纹理 + 水墨晕染底 -->
       <div class="ink-map__texture" />
       <!-- 第②④层：SVG 地形贴图 + 近岸泡沫 + 图块厚度（像素路径来自 ECharts 投影，仅首页省域档） -->
-      <svg v-if="terrainOn" class="ink-map__terrain" aria-hidden="true">
+      <svg v-if="terrainOn" class="ink-map__terrain" :class="{ 'is-dim': satelliteOn }" aria-hidden="true">
         <defs>
           <clipPath :id="`${uid}-clip`"><path :d="terrainOutline" /></clipPath>
           <filter :id="`${uid}-soft`" x="-30%" y="-30%" width="160%" height="160%">
@@ -136,6 +143,64 @@ defineExpose({
         />
         <!-- 边缘压暗：增强浮起立体感 -->
         <rect x="0" y="0" width="100%" height="100%" :fill="`url(#${uid}-edge)`" :clip-path="`url(#${uid}-clip)`" />
+      </svg>
+      <!-- 卫星层：真实影像裁成省域形状 + 深海光晕 + 青碧海岸 + 缓移云雾，与地形层交叉淡入淡出 -->
+      <svg v-if="terrainOn" class="ink-map__satellite" :class="{ 'is-on': satelliteOn }" aria-hidden="true">
+        <defs>
+          <clipPath :id="`${uid}-sat-clip`"><path :d="terrainOutline" /></clipPath>
+          <filter :id="`${uid}-sat-soft`" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="2.2" />
+          </filter>
+          <filter :id="`${uid}-sat-halo-lg`" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="9" />
+          </filter>
+          <filter :id="`${uid}-sat-halo-md`" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="4" />
+          </filter>
+          <filter :id="`${uid}-sat-rim`" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="1.6" />
+          </filter>
+          <radialGradient :id="`${uid}-sat-edge`" cx="48%" cy="45%" r="62%">
+            <stop offset="0%" stop-color="#04202f" stop-opacity="0" />
+            <stop offset="70%" stop-color="#04202f" stop-opacity="0" />
+            <stop offset="100%" stop-color="#031521" stop-opacity="0.42" />
+          </radialGradient>
+        </defs>
+        <!-- 深海光晕：三层暗蓝晕圈，省域浮在夜色海面上（盖过水墨白泡沫） -->
+        <path :d="terrainOutline" fill="none" stroke="#062a45" stroke-width="30" opacity="0.5" :filter="`url(#${uid}-sat-halo-lg)`" stroke-linejoin="round" />
+        <path :d="terrainOutline" fill="none" stroke="#0a3a5c" stroke-width="15" opacity="0.55" :filter="`url(#${uid}-sat-halo-md)`" stroke-linejoin="round" />
+        <path :d="terrainOutline" fill="none" stroke="#0f4a70" stroke-width="6" opacity="0.55" :filter="`url(#${uid}-sat-soft)`" stroke-linejoin="round" />
+        <!-- 悬浮厚度（夜色版） -->
+        <g :filter="`url(#${uid}-sat-soft)`" transform="translate(0 12)" opacity="0.55">
+          <path :d="terrainOutline" fill="#041d33" />
+        </g>
+        <g transform="translate(0 6)" opacity="0.38">
+          <path :d="terrainOutline" fill="#052a44" />
+        </g>
+        <!-- 真实卫星影像：等经纬重采样，仿射矩阵对齐 ECharts 投影，clipPath 裁成省域形状 -->
+        <g :clip-path="`url(#${uid}-sat-clip)`">
+          <image
+            :href="satelliteTexture"
+            :transform="satMatrix"
+            :width="SATELLITE_TEXTURE_SIZE.width"
+            :height="SATELLITE_TEXTURE_SIZE.height"
+            preserveAspectRatio="xMidYMid meet"
+          />
+          <!-- 边缘压暗（夜色版） -->
+          <rect x="0" y="0" width="100%" height="100%" :fill="`url(#${uid}-sat-edge)`" />
+          <!-- 云雾缓移 -->
+          <g class="ink-map__sat-clouds">
+            <g class="ink-map__sat-cloud-a">
+              <ellipse cx="45%" cy="30%" rx="170" ry="30" fill="#ffffff" opacity="0.18" :filter="`url(#${uid}-sat-halo-lg)`" />
+            </g>
+            <g class="ink-map__sat-cloud-b">
+              <ellipse cx="68%" cy="62%" rx="130" ry="24" fill="#ffffff" opacity="0.14" :filter="`url(#${uid}-sat-halo-lg)`" />
+            </g>
+          </g>
+        </g>
+        <!-- 青碧海岸发光 + 白亮收边（替代水墨泡沫） -->
+        <path :d="terrainOutline" fill="none" stroke="#2ee8c8" stroke-width="3.2" opacity="0.7" :filter="`url(#${uid}-sat-rim)`" stroke-linejoin="round" />
+        <path :d="terrainOutline" fill="none" stroke="#d9fff2" stroke-width="1.3" opacity="0.9" stroke-linejoin="round" />
       </svg>
       <VChart
         v-if="currentGeo"
@@ -232,6 +297,39 @@ defineExpose({
     width: 100%;
     height: 100%;
     pointer-events: none;
+    transition: opacity 0.85s ease;
+
+    // 卫星档点亮时整层淡出，让位给夜色卫星栈
+    &.is-dim { opacity: 0; }
+  }
+
+  // 卫星层：与地形层同深度（DOM 序在其后，自然覆盖），交叉淡入淡出
+  &__satellite {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.85s ease;
+
+    &.is-on { opacity: 1; }
+  }
+
+  &__sat-clouds {
+    @keyframes sat-cloud-drift {
+      from { transform: translateX(-46px); }
+      to { transform: translateX(46px); }
+    }
+  }
+
+  &__sat-cloud-a {
+    animation: sat-cloud-drift 26s ease-in-out infinite alternate;
+  }
+
+  &__sat-cloud-b {
+    animation: sat-cloud-drift 34s ease-in-out infinite alternate-reverse;
   }
 
   // 悬浮模式（首页）：去掉全部纸卡 chrome，透明 ECharts 画布直接落在外部山水背景上

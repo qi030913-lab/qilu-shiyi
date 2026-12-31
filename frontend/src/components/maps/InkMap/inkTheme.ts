@@ -44,8 +44,15 @@ export const inkTooltip = {
 
 /** geo 组件：茶金发光边界 + 统一青绿区块（对齐静态高保真版首页/地图页原型）
  *  pageStyle=true 走地图页档：暗绿市名 + 白描影 + 浅苔绿区块
- *  textureMode=true 走贴图档（首页省域 + SVG 地形贴图）：区块近乎透明 + 细白市界，交互层悬空在贴图之上 */
-export function buildGeoOption(mapName: string, pageStyle = false, textureMode = false): GeoComponentOption {
+ *  textureMode=true 走贴图档（首页省域 + SVG 地形贴图）：区块近乎透明 + 细白市界，交互层悬空在贴图之上
+ *  satelliteMode=true 走卫星档（贴图档变体，SVG 卫星影像垫底）：区块透底 + 亮白市界 + 深色描影市名 */
+export function buildGeoOption(
+  mapName: string,
+  pageStyle = false,
+  textureMode = false,
+  satelliteMode = false,
+): GeoComponentOption {
+  const satTexture = textureMode && satelliteMode
   return {
     map: mapName,
     roam: true,
@@ -59,14 +66,14 @@ export function buildGeoOption(mapName: string, pageStyle = false, textureMode =
       fontWeight: 700,
       fontFamily: fontFamily.sans,
       formatter: (p: { name: string }) => p.name.replace(/市$/, ''),
-      textShadowColor: pageStyle ? 'rgba(255,255,255,0.95)' : 'rgba(21,58,52,0.65)',
-      textShadowBlur: pageStyle ? 5 : 4,
+      textShadowColor: satTexture ? 'rgba(4, 26, 44, 0.9)' : pageStyle ? 'rgba(255,255,255,0.95)' : 'rgba(21,58,52,0.65)',
+      textShadowBlur: satTexture ? 6 : pageStyle ? 5 : 4,
     },
     itemStyle: textureMode
       ? {
-          areaColor: 'rgba(118, 166, 130, 0.16)',
-          borderColor: 'rgba(255,255,255,0.65)',
-          borderWidth: 1,
+          areaColor: satTexture ? 'rgba(16, 48, 60, 0.08)' : 'rgba(118, 166, 130, 0.16)',
+          borderColor: satTexture ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.65)',
+          borderWidth: satTexture ? 1.2 : 1,
         }
       : {
           // 统一底色：所有区域同色，不按条目数分档

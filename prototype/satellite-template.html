@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>齐鲁拾遗 · 首页地图卫星图层原型</title>
+<style>
+  :root {
+    --ink-900: #163d36;
+    --card-bg: rgba(255, 255, 255, 0.82);
+    --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-brush: "STKaiti", "KaiTi", "STXingkai", "KaiTi_GB2312", serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { font-family: var(--font-sans); }
+
+  /* ============ 海面舞台（与首页全局山水底一致的氛围） ============ */
+  .stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background:
+      radial-gradient(1100px 560px at 72% 18%, rgba(255, 255, 255, 0.34), transparent 62%),
+      radial-gradient(900px 520px at 14% 78%, rgba(140, 205, 220, 0.40), transparent 65%),
+      radial-gradient(700px 420px at 45% 50%, rgba(255, 255, 255, 0.14), transparent 70%),
+      linear-gradient(160deg, #a8d8e2 0%, #7cc0d6 28%, #55a6c2 62%, #3c8cab 100%);
+    transition: background 0.9s ease;
+  }
+  .stage.is-satellite {
+    background:
+      radial-gradient(1200px 640px at 72% 18%, rgba(120, 200, 220, 0.16), transparent 62%),
+      radial-gradient(900px 520px at 14% 78%, rgba(30, 90, 130, 0.35), transparent 65%),
+      linear-gradient(160deg, #7fb3cc 0%, #4f86a8 30%, #2c5a7e 66%, #173a55 100%);
+  }
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='180'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.16' stroke-width='2'%3E%3Cpath d='M0 30 Q 32 18 65 30 T 130 30 T 195 30 T 260 30'/%3E%3Cpath d='M0 90 Q 32 78 65 90 T 130 90 T 195 90 T 260 90'/%3E%3Cpath d='M0 150 Q 32 138 65 150 T 130 150 T 195 150 T 260 150'/%3E%3C/g%3E%3C/svg%3E");
+    opacity: 0.55;
+    mix-blend-mode: soft-light;
+  }
+  .map-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  svg#map { width: 100%; height: 100%; display: block; }
+
+  /* ============ 模式切换（对照首页右下角 地图/卫星 胶囊） ============ */
+  .mode-toggle {
+    position: absolute;
+    bottom: 30px;
+    right: 350px;
+    z-index: 20;
+    background: var(--card-bg);
+    border-radius: 999px;
+    padding: 5px;
+    display: flex;
+    box-shadow: 0 8px 22px rgba(21, 58, 90, 0.2);
+    font-size: 13px;
+    overflow: hidden;
+  }
+  .mode-toggle span { padding: 7px 22px; border-radius: 999px; color: #41565f; cursor: pointer; transition: all .25s; }
+  .mode-toggle span.on { background: linear-gradient(140deg, #2f6d96, #1f557a); color: #fff; font-weight: 600; }
+
+  /* ============ 题字（卫星档换墨色） ============ */
+  .slogan {
+    position: absolute;
+    right: 345px;
+    bottom: 105px;
+    z-index: 15;
+    display: flex;
+    gap: 14px;
+    transform: rotate(-6deg);
+    font-family: var(--font-brush);
+    pointer-events: none;
+  }
+  .slogan .col {
+    writing-mode: vertical-rl;
+    font-size: 40px;
+    letter-spacing: 12px;
+    color: #1d4f47;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.9), 0 0 14px rgba(255, 255, 255, 0.7);
+    -webkit-text-stroke: 3px rgba(255, 255, 255, 0.85);
+    paint-order: stroke fill;
+    font-weight: 700;
+    transition: color .8s;
+  }
+  .stage.is-satellite .slogan .col {
+    color: #eaf6ff;
+    text-shadow: 0 0 10px rgba(10, 40, 66, 0.9), 0 2px 8px rgba(6, 26, 44, 0.8);
+    -webkit-text-stroke: 3px rgba(10, 42, 66, 0.55);
+  }
+  .seal {
+    position: absolute;
+    right: 268px;
+    bottom: 250px;
+    z-index: 15;
+    writing-mode: vertical-rl;
+    background: rgba(200, 64, 47, 0.92);
+    color: #fff7ec;
+    font-family: var(--font-brush);
+    font-size: 15px;
+    letter-spacing: 5px;
+    padding: 9px 5px;
+    border-radius: 6px;
+    box-shadow: 0 3px 10px rgba(140, 42, 33, 0.4);
+    pointer-events: none;
+  }
+  .caption {
+    position: absolute;
+    left: 50%;
+    top: 12px;
+    transform: translateX(-50%);
+    z-index: 25;
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-shadow: 0 1px 4px rgba(20, 60, 90, 0.5);
+  }
+  .credit {
+    position: absolute;
+    left: 18px;
+    bottom: 14px;
+    z-index: 20;
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.75);
+    letter-spacing: 0.4px;
+    text-shadow: 0 1px 3px rgba(20, 60, 90, 0.4);
+  }
+
+  /* ============ tooltip ============ */
+  .tooltip {
+    position: fixed;
+    z-index: 30;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #234b43;
+    box-shadow: 0 8px 24px rgba(23, 60, 80, 0.25);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity .15s, transform .15s;
+    white-space: nowrap;
+  }
+  .tooltip.show { opacity: 1; transform: translateY(0); }
+  .tooltip b { font-size: 14px; color: #1a4563; }
+  .tooltip .sub { color: #788991; margin-top: 2px; }
+
+  /* ============ 卫星档动画 ============ */
+  @keyframes nightPulse {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+  }
+  .night-halo { animation: nightPulse 3.2s ease-in-out infinite; }
+  @keyframes cloudDrift {
+    from { transform: translateX(-46px); }
+    to   { transform: translateX(46px); }
+  }
+  .cloud-a { animation: cloudDrift 26s ease-in-out infinite alternate; }
+  .cloud-b { animation: cloudDrift 34s ease-in-out infinite alternate-reverse; }
+
+  /* ============ 模式交叉淡入淡出 ============ */
+  #inkMap, #satMap { transition: opacity 0.85s ease; }
+  #satMap { opacity: 0; pointer-events: none; }
+  .stage.is-satellite #satMap { opacity: 1; pointer-events: auto; }
+  .stage.is-satellite #inkMap { opacity: 0; pointer-events: none; }
+
+  .city-hit { fill: transparent; cursor: pointer; transition: fill .18s; }
+  .city-hit:hover { fill: rgba(255, 255, 255, 0.14); }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="map-wrap">
+    <svg id="map" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid meet"></svg>
+  </div>
+
+  <div class="caption">首页地图 · 卫星图层原型（点击右下角切换 地图 / 卫星）</div>
+
+  <div class="mode-toggle" id="toggle">
+    <span class="on" data-mode="map">地图</span>
+    <span data-mode="satellite">卫星</span>
+  </div>
+  <div class="slogan"><div class="col">一图阅齐鲁</div><div class="col">拾遗见山河</div></div>
+  <div class="seal">齐鲁拾遗</div>
+  <div class="credit">卫星影像 © Esri World Imagery · Maxar</div>
+  <div class="tooltip" id="tooltip"></div>
+</div>
+
+<script>
+/* ---------- 内联投影：线性经纬 + x 压缩 0.75（与 ECharts geo 默认投影同构） ---------- */
+const GEO = /*__GEO__*/null;
+const CENTROIDS = /*__CENTROIDS__*/null;
+const TEX = "__TEX__";
+const SAT = "__SAT__";
+const SAT_BOUNDS = /*__SAT_BOUNDS__*/null;
+const IMG = /*__IMGS__*/null;
+
+const MOCK_COUNT = {
+  "济南市": 214, "青岛市": 186, "淄博市": 88, "枣庄市": 54, "东营市": 39,
+  "烟台市": 121, "潍坊市": 96, "济宁市": 133, "泰安市": 102, "威海市": 47,
+  "日照市": 38, "临沂市": 108, "德州市": 61, "聊城市": 57, "滨州市": 42, "菏泽市": 74
+};
+
+const LANDMARKS = [
+  { city: "济南市", img: "hall" },
+  { city: "烟台市", img: "skyline" },
+  { city: "青岛市", img: "redPavilion" },
+  { city: "泰安市", img: "temple" },
+  { city: "济宁市", img: "statue" },
+  { city: "临沂市", img: "courtyard" },
+  { city: "日照市", img: "village" }
+];
+const LANDMARK_CITIES = new Set(LANDMARKS.map(l => l.city));
+
+const W = 1440, H = 820;
+const svg = document.getElementById("map");
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(n);
+  return n;
+}
+
+/* 线性经纬投影（x 压缩 0.75 对齐 ECharts aspectScale） */
+const AX = 0.75;
+let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+for (const f of GEO.features) {
+  for (const poly of f.geometry.coordinates) {
+    for (const ring of poly) {
+      for (const [lon, lat] of ring) {
+        const px = lon * AX, py = -lat;
+        if (px < x0) x0 = px; if (px > x1) x1 = px;
+        if (py < y0) y0 = py; if (py > y1) y1 = py;
+      }
+    }
+  }
+}
+const EXT = [[330, 80], [1160, 790]];
+const k = Math.min((EXT[1][0] - EXT[0][0]) / (x1 - x0), (EXT[1][1] - EXT[0][1]) / (y1 - y0));
+const tx = EXT[0][0] + ((EXT[1][0] - EXT[0][0]) - (x1 - x0) * k) / 2 - x0 * k;
+const ty = EXT[0][1] + ((EXT[1][1] - EXT[0][1]) - (y1 - y0) * k) / 2 - y0 * k;
+const px = (lon) => lon * AX * k + tx;
+const py = (lat) => -lat * k + ty;
+function pathOf(feature) {
+  let d = "";
+  for (const poly of feature.geometry.coordinates) {
+    for (const ring of poly) {
+      for (let i = 0; i < ring.length; i++) {
+        d += (i === 0 ? "M" : "L") + px(ring[i][0]).toFixed(1) + " " + py(ring[i][1]).toFixed(1);
+      }
+      d += "Z";
+    }
+  }
+  return d;
+}
+const allCityPaths = GEO.features.map(pathOf).join(" ");
+const centroidOf = {};
+for (const c of CENTROIDS) centroidOf[c.name] = c.centroid || c.center;
+const cityNameOf = (f) => f.properties.name.replace(/市$/, "");
+
+/* ============ defs ============ */
+const defs = el("defs", {});
+function blurFilter(id, dev) {
+  const f = el("filter", { id, x: "-40%", y: "-40%", width: "180%", height: "180%" }, defs);
+  el("feGaussianBlur", { stdDeviation: dev }, f);
+}
+blurFilter("foam-1", 9);
+blurFilter("foam-2", 4);
+blurFilter("foam-3", 1.6);
+const landClip = el("clipPath", { id: "land-clip" }, defs);
+el("path", { d: allCityPaths }, landClip);
+
+/* ============ ① 水墨地图档（现状质感，作为切换基线） ============ */
+const inkMap = el("g", { id: "inkMap" });
+{
+  const thick = el("g", { filter: "url(#foam-3)", transform: "translate(0 10)", opacity: 0.55 }, inkMap);
+  el("path", { d: allCityPaths, fill: "#1d4f5e" }, thick);
+  const thick2 = el("g", { transform: "translate(0 5)", opacity: 0.4 }, inkMap);
+  el("path", { d: allCityPaths, fill: "#173e4c" }, thick2);
+
+  const foam = el("g", {}, inkMap);
+  for (const s of [{ w: 22, o: 0.16, f: "url(#foam-1)" }, { w: 12, o: 0.30, f: "url(#foam-2)" }, { w: 5, o: 0.55, f: "url(#foam-3)" }]) {
+    el("path", { d: allCityPaths, fill: "none", stroke: "#ffffff", "stroke-width": s.w, opacity: s.o, filter: s.f, "stroke-linejoin": "round" }, foam);
+  }
+
+  const land = el("g", {}, inkMap);
+  el("path", { d: allCityPaths, fill: "#8fbf9a" }, land);
+  el("g", { transform: "translate(0 865) scale(1 -1)" }, land).appendChild(el("image", {
+    href: TEX, x: 330, y: 60, width: 830, height: 745,
+    preserveAspectRatio: "xMidYMid slice", "clip-path": "url(#land-clip)"
+  }));
+  const tint = el("g", { "clip-path": "url(#land-clip)" }, land);
+  for (const s of [
+    { cx: 1010, cy: 340, rx: 150, ry: 70, o: 0.30 }, { cx: 1080, cy: 300, rx: 110, ry: 55, o: 0.24 },
+    { cx: 430, cy: 580, rx: 150, ry: 75, o: 0.22 }, { cx: 300, cy: 420, rx: 120, ry: 60, o: 0.18 }
+  ]) {
+    el("ellipse", { cx: s.cx, cy: s.cy, rx: s.rx, ry: s.ry, fill: "#4f9d6e", opacity: s.o, filter: "url(#foam-1)" }, tint);
+  }
+  const edgeShade = el("radialGradient", { id: "edge-shade", cx: "48%", cy: "45%", r: "62%" }, defs);
+  el("stop", { offset: "0%", "stop-color": "#1d4f47", "stop-opacity": 0 }, edgeShade);
+  el("stop", { offset: "72%", "stop-color": "#1d4f47", "stop-opacity": 0 }, edgeShade);
+  el("stop", { offset: "100%", "stop-color": "#173a35", "stop-opacity": 0.28 }, edgeShade);
+  el("rect", { x: 0, y: 0, width: W, height: H, fill: "url(#edge-shade)", "clip-path": "url(#land-clip)" }, land);
+
+  const borders = el("g", {}, inkMap);
+  for (const f of GEO.features) {
+    el("path", { d: pathOf(f), fill: "none", stroke: "rgba(255,255,255,0.55)", "stroke-width": 0.9 }, borders);
+  }
+  el("path", { d: allCityPaths, fill: "none", stroke: "rgba(255,255,255,0.75)", "stroke-width": 1.6 }, borders);
+
+  const marks = el("g", {}, inkMap);
+  for (const f of GEO.features) {
+    const name = f.properties.name;
+    const c = centroidOf[name];
+    if (!c) continue;
+    const cx = px(c[0]), cy = py(c[1]);
+    const lm = LANDMARKS.find(l => l.city === name);
+    if (lm) {
+      const g = el("g", {}, marks);
+      el("ellipse", { cx, cy: cy + 16, rx: 34, ry: 9, fill: "rgba(255,255,255,0.45)", filter: "url(#foam-2)" }, g);
+      const img = el("image", { href: IMG[lm.img], x: cx - 34, y: cy - 52, width: 68, height: 68 }, g);
+      img.style.filter = "drop-shadow(0 4px 8px rgba(20,50,60,0.4))";
+      el("text", { x: cx, y: cy + 34, "font-size": "14.5", fill: "#ffffff", "paint-order": "stroke",
+        stroke: "rgba(23,74,66,0.75)", "stroke-width": 3.5, "text-anchor": "middle", "letter-spacing": "1",
+        "font-family": "var(--font-sans)", "font-weight": 700 }, g).textContent = cityNameOf(f);
+    } else {
+      el("text", { x: cx, y: cy + 5, "font-size": 15, fill: "#fdfdf6", "paint-order": "stroke",
+        stroke: "rgba(23,74,66,0.72)", "stroke-width": 3.5, "text-anchor": "middle",
+        "font-family": "var(--font-sans)", "font-weight": 700 }, marks).textContent = cityNameOf(f);
+    }
+  }
+}
+
+/* ============ ② 卫星档：深海光晕 + 真实影像 + 夜光城市 ============ */
+const satMap = el("g", { id: "satMap" });
+{
+  /* 深海光晕：三层暗蓝晕圈垫底，省域浮在夜色海面上 */
+  const halo = el("g", {}, satMap);
+  el("path", { d: allCityPaths, fill: "none", stroke: "#062a45", "stroke-width": 30, opacity: 0.5, filter: "url(#foam-1)", "stroke-linejoin": "round" }, halo);
+  el("path", { d: allCityPaths, fill: "none", stroke: "#0a3a5c", "stroke-width": 15, opacity: 0.55, filter: "url(#foam-2)", "stroke-linejoin": "round" }, halo);
+  el("path", { d: allCityPaths, fill: "none", stroke: "#0f4a70", "stroke-width": 6, opacity: 0.55, filter: "url(#foam-3)", "stroke-linejoin": "round" }, halo);
+
+  /* 悬浮厚度（夜色） */
+  const thick = el("g", { filter: "url(#foam-3)", transform: "translate(0 12)", opacity: 0.55 }, satMap);
+  el("path", { d: allCityPaths, fill: "#041d33" }, thick);
+  const thick2 = el("g", { transform: "translate(0 6)", opacity: 0.38 }, satMap);
+  el("path", { d: allCityPaths, fill: "#052a44" }, thick2);
+
+  /* 真实卫星影像：等经纬重采样后按地理范围精确铺放，clipPath 裁成省域形状 */
+  const west = px(SAT_BOUNDS.west), eastX = px(SAT_BOUNDS.east);
+  const northY = py(SAT_BOUNDS.north), southY = py(SAT_BOUNDS.south);
+  const land = el("g", {}, satMap);
+  el("path", { d: allCityPaths, fill: "#0c2d3e" }, land);
+  el("image", {
+    href: SAT, x: west, y: northY,
+    width: eastX - west, height: southY - northY,
+    preserveAspectRatio: "xMidYMid slice", "clip-path": "url(#land-clip)"
+  }, land);
+
+  /* 边缘压暗（夜色版） */
+  const edgeNavy = el("radialGradient", { id: "edge-navy", cx: "48%", cy: "45%", r: "62%" }, defs);
+  el("stop", { offset: "0%", "stop-color": "#04202f", "stop-opacity": 0 }, edgeNavy);
+  el("stop", { offset: "70%", "stop-color": "#04202f", "stop-opacity": 0 }, edgeNavy);
+  el("stop", { offset: "100%", "stop-color": "#031521", "stop-opacity": 0.42 }, edgeNavy);
+  el("rect", { x: 0, y: 0, width: W, height: H, fill: "url(#edge-navy)", "clip-path": "url(#land-clip)" }, land);
+
+  /* 云雾缓移（clipped） */
+  const clouds = el("g", { "clip-path": "url(#land-clip)", opacity: 0.5 }, land);
+  const ca = el("g", { class: "cloud-a" }, clouds);
+  el("ellipse", { cx: 640, cy: 265, rx: 170, ry: 30, fill: "#ffffff", opacity: 0.20, filter: "url(#foam-1)" }, ca);
+  const cb = el("g", { class: "cloud-b" }, clouds);
+  el("ellipse", { cx: 900, cy: 500, rx: 130, ry: 24, fill: "#ffffff", opacity: 0.16, filter: "url(#foam-1)" }, cb);
+
+  /* 市界细线 */
+  const borders = el("g", {}, satMap);
+  for (const f of GEO.features) {
+    el("path", { d: pathOf(f), fill: "none", stroke: "rgba(255,255,255,0.40)", "stroke-width": 0.9 }, borders);
+  }
+
+  /* 海岸发光：青碧外缘 + 白亮收边（替代水墨泡沫） */
+  const rim = el("g", {}, satMap);
+  el("path", { d: allCityPaths, fill: "none", stroke: "#2ee8c8", "stroke-width": 3.2, opacity: 0.7, filter: "url(#foam-3)", "stroke-linejoin": "round" }, rim);
+  el("path", { d: allCityPaths, fill: "none", stroke: "#d9fff2", "stroke-width": 1.3, opacity: 0.9, "stroke-linejoin": "round" }, rim);
+
+  /* 夜光城市：琥珀色脉冲光点（半径随条目数） + 白色市名 */
+  const nightGlow = el("radialGradient", { id: "night-glow" }, defs);
+  el("stop", { offset: "0%", "stop-color": "#ffd98c", "stop-opacity": 0.95 }, nightGlow);
+  el("stop", { offset: "45%", "stop-color": "#ffb45e", "stop-opacity": 0.5 }, nightGlow);
+  el("stop", { offset: "100%", "stop-color": "#ff9d3c", "stop-opacity": 0 }, nightGlow);
+  const lights = el("g", {}, satMap);
+  GEO.features.forEach((f, i) => {
+    const name = f.properties.name;
+    const c = centroidOf[name];
+    if (!c) return;
+    const cx = px(c[0]), cy = py(c[1]);
+    const r = 7 + Math.sqrt((MOCK_COUNT[name] || 20) / 214) * 17;
+    const g = el("g", {}, lights);
+    const haloC = el("circle", { cx, cy, r, fill: "url(#night-glow)", class: "night-halo" }, g);
+    haloC.style.animationDelay = (i * 0.37 % 3.2) + "s";
+    el("circle", { cx, cy, r: 2.6, fill: "#fff3d0" }, g);
+    el("text", { x: cx, y: cy + r + 14, "font-size": 14.5, fill: "#f4fbff", "paint-order": "stroke",
+      stroke: "rgba(5,26,44,0.85)", "stroke-width": 3.6, "text-anchor": "middle",
+      "font-family": "var(--font-sans)", "font-weight": 700, "letter-spacing": "1" }, g).textContent = cityNameOf(f);
+  });
+}
+
+/* ============ 交互：hover + tooltip（两档通用） ============ */
+const hits = el("g", {});
+const tooltip = document.getElementById("tooltip");
+const stage = document.getElementById("stage");
+for (const f of GEO.features) {
+  const p = el("path", { d: pathOf(f), class: "city-hit" }, hits);
+  p.addEventListener("mousemove", (e) => {
+    const name = f.properties.name;
+    tooltip.innerHTML = `<b>${name}</b><div class="sub">文化条目 ${MOCK_COUNT[name] || 0} 条</div>`;
+    tooltip.style.left = Math.min(e.clientX + 14, innerWidth - 190) + "px";
+    tooltip.style.top = (e.clientY + 14) + "px";
+    tooltip.classList.add("show");
+  });
+  p.addEventListener("mouseleave", () => tooltip.classList.remove("show"));
+}
+
+/* ============ 切换 ============ */
+document.getElementById("toggle").addEventListener("click", (e) => {
+  const mode = e.target.dataset && e.target.dataset.mode;
+  if (!mode) return;
+  for (const s of document.querySelectorAll("#toggle span")) s.classList.toggle("on", s === e.target);
+  stage.classList.toggle("is-satellite", mode === "satellite");
+});
+</script>
+</body>
+</html>

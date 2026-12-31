@@ -7,6 +7,7 @@ export function buildGeoLayer(
   adcode: number,
   pageStyle = false,
   textureMode = false,
+  satelliteMode = false,
 ): GeoComponentOption {
-  return buildGeoOption(mapName(adcode), pageStyle, textureMode)
+  return buildGeoOption(mapName(adcode), pageStyle, textureMode, satelliteMode)
 }

@@ -4,7 +4,6 @@ import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useEntryStore } from '@/stores/entry'
 import { useMapStore } from '@/stores/map'
-import { useCommonStore } from '@/stores/common'
 import { useSiteStore } from '@/stores/site'
 import { getPlatformStats, getLatestNews } from '@/api/stats'
 import { getRegionStats, getRegions, getRegionChildren, getRegionTowns, type RegionStat, type RegionTown } from '@/api/region'
@@ -35,7 +34,6 @@ import type { MapMarker } from '@/components/maps/InkMap/layers/scatter'
 import type { NewsItem, PlatformStat, Region, Work } from '@/types'
 
 const router = useRouter()
-const common = useCommonStore()
 const entryStore = useEntryStore()
 const mapStore = useMapStore()
 const { categories, list, loading } = storeToRefs(entryStore)
@@ -215,11 +213,8 @@ async function switchTab(key: string) {
 }
 
 function chooseLayer(layer: 'map' | 'satellite') {
-  if (layer === 'satellite') {
-    common.showToast('卫星图层即将上线，敬请期待', 'info')
-    return
-  }
-  mapLayer.value = 'map'
+  // 卫星档由 InkMap 的 satellite 层承接：真实影像裁成省域形状 + 深海光晕 + 夜光城市
+  mapLayer.value = layer
 }
 
 function searchEntries() {
@@ -484,8 +479,12 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
         </div>
       </aside>
 
-      <!-- 中：青绿山水地图（远山云海舞台 + 茶金边界 + 白色市名 + 点景插画） -->
-      <div v-show="boardBlocks.map" class="home-map">
+      <!-- 中：青绿山水地图（远山云海舞台 + 茶金边界 + 白色市名 + 点景插画；卫星档切换真实影像） -->
+      <div
+        v-show="boardBlocks.map"
+        class="home-map"
+        :class="{ 'home-map--satellite': mapLayer === 'satellite' }"
+      >
         <LoadingBlock v-if="mapLoading" text="正在铺陈水墨地图…" :min-height="`${mapHeight}px`" />
         <template v-else>
           <InkMap
@@ -496,6 +495,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
             :region-stats="regionStats"
             :height="mapHeight"
             :show-decor="false"
+            :satellite="mapLayer === 'satellite'"
             class="home-map__chart"
           />
           <div class="home-map__compass" aria-hidden="true">
@@ -1033,6 +1033,18 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
   min-height: 648px;
   padding: 0;
   // 不再 overflow:hidden：让省域的悬空投影能探出区块边界
+
+  // 卫星档：题字换浅色，压住夜色卫星影像周边的深海光晕
+  &--satellite {
+    .home-map__poem {
+      color: rgba(234, 246, 255, 0.92);
+      text-shadow: 0 1px 12px rgba(6, 30, 50, 0.85);
+    }
+    .home-map__sea {
+      color: rgba(234, 246, 255, 0.92);
+      text-shadow: 0 1px 12px rgba(6, 30, 50, 0.85);
+    }
+  }
 
   &__chart {
     position: relative;
