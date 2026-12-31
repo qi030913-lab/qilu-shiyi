@@ -6,8 +6,8 @@ import InkInput from '@/components/ink/InkInput.vue'
 import InkButton from '@/components/ink/InkButton.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import EntryCard from '@/components/common/EntryCard.vue'
+import EntryCardSkeleton from '@/components/common/EntryCardSkeleton.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
-import LoadingBlock from '@/components/ink/LoadingBlock.vue'
 import { listEntries } from '@/api/entry'
 import type { EntrySummary } from '@/types'
 
@@ -65,7 +65,10 @@ if (keyword.value) doSearch()
         <button v-for="kw in hotKeywords" :key="kw" class="hot-chip" @click="doSearch(kw)">{{ kw }}</button>
       </div>
 
-      <LoadingBlock v-if="loading" text="正在翻找乡野遗珍…" min-height="320px" />
+      <!-- 搜索结果骨架：与真实 row 大卡同构，条数 = 请求 pageSize(12) -->
+      <div v-if="loading" class="search-list" aria-hidden="true">
+        <EntryCardSkeleton v-for="i in 12" :key="`search-skel-${i}`" variant="row" />
+      </div>
 
       <template v-else>
         <div v-if="searched" class="search-result-head">

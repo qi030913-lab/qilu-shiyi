@@ -7,9 +7,9 @@ import InkButton from '@/components/ink/InkButton.vue'
 import InkInput from '@/components/ink/InkInput.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import EntryCard from '@/components/common/EntryCard.vue'
+import EntryCardSkeleton from '@/components/common/EntryCardSkeleton.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
-import LoadingBlock from '@/components/ink/LoadingBlock.vue'
 import { listEntries } from '@/api/entry'
 import { getRegions } from '@/api/region'
 import { categorySubtitles } from '@/constants/labels'
@@ -290,8 +290,10 @@ onMounted(async () => {
         <span class="list-count">共 <b>{{ total }}</b> 条文化条目</span>
       </div>
 
-      <!-- 条目大卡流 -->
-      <LoadingBlock v-if="loading" text="正在检索条目…" min-height="420px" />
+      <!-- 条目大卡流：骨架与真实 row 大卡同构，条数 = pageSize -->
+      <div v-if="loading" class="list-feed" aria-hidden="true">
+        <EntryCardSkeleton v-for="i in pageSize" :key="`entry-skel-${i}`" variant="row" />
+      </div>
       <EmptyState
         v-else-if="!items.length"
         text="没有找到符合条件的文化条目"

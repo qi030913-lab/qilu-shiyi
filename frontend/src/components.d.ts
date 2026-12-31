@@ -56,6 +56,7 @@ declare module 'vue' {
     ElUpload: typeof import('element-plus/es')['ElUpload']
     EmptyState: typeof import('./components/ink/EmptyState.vue')['default']
     EntryCard: typeof import('./components/common/EntryCard.vue')['default']
+    EntryCardSkeleton: typeof import('./components/common/EntryCardSkeleton.vue')['default']
     EntryMiniMap: typeof import('./components/maps/EntryMiniMap.vue')['default']
     FilterDrawer: typeof import('./components/layout/FilterDrawer.vue')['default']
     GrowthLineChart: typeof import('./components/charts/GrowthLineChart.vue')['default']
@@ -82,6 +83,7 @@ declare module 'vue' {
     SourceDonut: typeof import('./components/charts/SourceDonut.vue')['default']
     StatCard: typeof import('./components/common/StatCard.vue')['default']
     WorkCard: typeof import('./components/common/WorkCard.vue')['default']
+    WorkCardSkeleton: typeof import('./components/common/WorkCardSkeleton.vue')['default']
     WorksIcon: typeof import('./components/works/WorksIcon.vue')['default']
     WorkspaceLayout: typeof import('./components/layout/WorkspaceLayout.vue')['default']
   }

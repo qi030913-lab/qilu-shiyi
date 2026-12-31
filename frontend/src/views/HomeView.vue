@@ -23,7 +23,9 @@ import InkTabs, { type TabItem } from '@/components/ink/InkTabs.vue'
 import InkButton from '@/components/ink/InkButton.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import EntryCard from '@/components/common/EntryCard.vue'
+import EntryCardSkeleton from '@/components/common/EntryCardSkeleton.vue'
 import WorkCard from '@/components/common/WorkCard.vue'
+import WorkCardSkeleton from '@/components/common/WorkCardSkeleton.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
 import BannerCarousel from '@/components/siteops/BannerCarousel.vue'
 import LoadingBlock from '@/components/ink/LoadingBlock.vue'
@@ -459,8 +461,9 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           <div class="home-stats">
             <template v-if="railLoading">
               <div v-for="i in 4" :key="`stat-skel-${i}`" class="home-stat home-stat--skeleton">
-                <InkSkeleton height="26px" width="72%" />
-                <InkSkeleton height="13px" width="48%" />
+                <!-- 19px×1.2 ≈ 23px 数值行 + 2px 间距 + 11.5px×1.6 ≈ 18px 标签行，对齐真实行高 -->
+                <InkSkeleton height="23px" width="72%" />
+                <InkSkeleton height="18px" width="48%" />
               </div>
             </template>
             <div v-for="s in stats" :key="s.key" class="home-stat">
@@ -476,9 +479,10 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
             <RouterLink to="/about" class="home-rail__more">查看更多</RouterLink>
           </div>
           <ul v-if="railLoading" class="home-news">
-            <li v-for="i in 4" :key="`news-skel-${i}`" class="home-news--skeleton">
+            <!-- 占位条数与行高须与后端 /news（最多 5 条）及真实 li（13px × 1.6 行高 ≈ 21px）对齐，避免加载前后卡片高度跳动 -->
+            <li v-for="i in 5" :key="`news-skel-${i}`" class="home-news--skeleton">
               <InkSkeleton width="8px" height="8px" radius="50%" />
-              <InkSkeleton height="14px" :width="i % 2 ? '72%' : '58%'" />
+              <InkSkeleton height="21px" :width="i % 2 ? '72%' : '58%'" />
             </li>
           </ul>
           <ul v-else class="home-news">
@@ -538,7 +542,15 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
         </RouterLink>
       </div>
 
-      <LoadingBlock v-if="loading || worksLoading" text="加载中…" />
+      <!-- 分区骨架：与真实条带卡同构（entries→home 变体 / works→作品卡），条数 = stripPageSize -->
+      <div v-if="loading || worksLoading" class="home-strip__grid" aria-hidden="true">
+        <template v-if="stripKind === 'entries'">
+          <EntryCardSkeleton v-for="i in stripPageSize" :key="`strip-eskel-${i}`" variant="home" />
+        </template>
+        <template v-else>
+          <WorkCardSkeleton v-for="i in stripPageSize" :key="`strip-wskel-${i}`" />
+        </template>
+      </div>
       <div v-else-if="stripKind === 'entries' && list.items.length" class="home-strip__grid">
         <EntryCard v-for="entry in list.items" :key="entry.id" :entry="entry" variant="home" />
       </div>
@@ -1106,8 +1118,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding-top: 2px;
+    gap: 2px;
   }
 
   &__value {
@@ -1136,7 +1147,8 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     align-items: center;
     gap: 9px;
     min-width: 0;
-    padding: 9px 4px;
+    // 与真实 li 的 padding 一致（真实行 = 8px + 13px×1.6 行高 + 8px ≈ 36.8px）
+    padding: 8px 4px;
     cursor: default;
 
     &:hover { background: none; }

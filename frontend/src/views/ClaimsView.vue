@@ -6,8 +6,8 @@ import PageHero from '@/components/ink/PageHero.vue'
 import InkButton from '@/components/ink/InkButton.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import EntryCard from '@/components/common/EntryCard.vue'
+import EntryCardSkeleton from '@/components/common/EntryCardSkeleton.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
-import LoadingBlock from '@/components/ink/LoadingBlock.vue'
 import { createClaim, listClaims, listEntries } from '@/api/entry'
 import { useAuthStore } from '@/stores/auth'
 import { useCommonStore } from '@/stores/common'
@@ -84,7 +84,10 @@ async function claim(entry: EntrySummary) {
         <p>共 {{ entries.length }} 条可认领素材，先到先得，一人可同时认领 3 条</p>
       </header>
 
-      <LoadingBlock v-if="loading" text="正在整理待认领素材…" min-height="360px" />
+      <!-- 认领列表骨架：与真实 row 大卡同构，条数 = 请求 pageSize(12) -->
+      <div v-if="loading" class="claims-list" aria-hidden="true">
+        <EntryCardSkeleton v-for="i in 12" :key="`claim-skel-${i}`" variant="row" />
+      </div>
       <EmptyState v-else-if="!entries.length" text="暂无可认领的开放条目" hint="新的田野素材正在整理中，稍后再来看看" />
 
       <div v-else class="claims-list">
