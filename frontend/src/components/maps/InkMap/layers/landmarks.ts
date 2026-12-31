@@ -18,8 +18,6 @@ interface LandmarkDef {
   name: string
   img: string
   desk?: boolean
-  size?: number
-  sizeMobile?: number
   labelPos?: { desk?: string; mobile?: string }
 }
 
@@ -29,8 +27,8 @@ const HOME_LANDMARKS: LandmarkDef[] = [
   { city: '青岛市', name: '海上红阁', img: redPavilion },
   { city: '泰安市', name: '泰山古寺', img: temple, desk: true, labelPos: { desk: 'right' } },
   { city: '济宁市', name: '先贤石像', img: statue },
-  { city: '临沂市', name: '沂蒙院落', img: courtyard, size: 50, sizeMobile: 19 },
-  { city: '日照市', name: '胶东石屋', img: village, size: 50, sizeMobile: 19 },
+  { city: '临沂市', name: '沂蒙院落', img: courtyard },
+  { city: '日照市', name: '胶东石屋', img: village },
   { city: '滨州市', name: '河畔小亭', img: pavilion, desk: false, labelPos: { mobile: 'top' } },
   { city: '淄博市', name: '龙山黑陶', img: pottery, desk: false },
   { city: '烟台市', name: '烟台灯塔', img: lighthouse, desk: false, labelPos: { mobile: 'top' } },
@@ -78,8 +76,6 @@ export function buildLandmarkSeries(centroids: CentroidMap, narrow: boolean): Sc
       value: centroids[lm.city].slice(),
       symbol: `image://${lm.img}`,
     }
-    const pointSize = narrow ? lm.sizeMobile : lm.size
-    if (pointSize) item.symbolSize = pointSize
     const labelPos = narrow ? lm.labelPos?.mobile : lm.labelPos?.desk
     if (labelPos) item.label = { position: labelPos }
     return item

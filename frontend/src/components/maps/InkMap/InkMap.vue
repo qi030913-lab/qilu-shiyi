@@ -3,7 +3,6 @@
 import { watch } from 'vue'
 import { VChart } from '../echarts'
 import { useMapStore, type MapMode } from '@/stores/map'
-import { inkMapPalette } from '@/styles/tokens'
 import LoadingBlock from '@/components/ink/LoadingBlock.vue'
 import InkMapDecor from './InkMapDecor.vue'
 import { useInkMap, type InkMapEmit } from './useInkMap'
@@ -82,11 +81,6 @@ defineExpose({
           <span v-if="i < mapStore.breadcrumb.length - 1" class="ink-map__crumb-sep">/</span>
         </template>
       </nav>
-      <div v-if="mode === 'bubble'" class="ink-map__legend">
-        <span>少</span>
-        <i v-for="(c, i) in inkMapPalette.bubble" :key="i" :style="{ background: c }" />
-        <span>多</span>
-      </div>
     </div>
 
     <div class="ink-map__stage">
@@ -150,20 +144,6 @@ defineExpose({
     &-sep {
       color: $color-ink-400;
       font-size: $fs-xs;
-    }
-  }
-
-  &__legend {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    font-size: $fs-xs;
-    color: $color-ink-500;
-
-    i {
-      width: 14px;
-      height: 10px;
-      border-radius: 2px;
     }
   }
 

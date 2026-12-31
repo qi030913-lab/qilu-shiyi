@@ -1,9 +1,8 @@
 // 水墨地图主题：所有色值取自 tokens.inkMapPalette，五层视觉中的②③④层在此收口
 import { inkMapPalette, fontFamily } from '@/styles/tokens'
 import type { GeoComponentOption } from 'echarts/components'
-import type { RegionStat } from '@/api/region'
 
-/** 密度色阶：浅青绿 → 深墨青，模拟墨色浓淡（替代 visualMap，配合自定义 HTML 图例） */
+/** 密度色阶：浅青绿 → 深墨青（气泡用；区块底色已改为统一单色，不再按条目密度着色） */
 const DENSITY_STOPS = inkMapPalette.bubble
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -24,22 +23,13 @@ export function regionFill(ratio: number, alpha = 0.38): string {
   return `rgba(${r},${g},${b},${alpha})`
 }
 
-/** 青绿山水档区块填充：浅苔绿 → 深青玉，弱化数值色差，对齐静态高保真版 qlMapTheme.regionFill */
-export function landscapeFill(ratio: number): string {
-  const t = Math.max(0, Math.min(1, ratio)) * 0.55
-  const r = Math.round(112 - t * 58)
-  const g = Math.round(160 - t * 52)
-  const b = Math.round(138 - t * 40)
-  return `rgba(${r}, ${g}, ${b}, ${0.86 + t * 0.1})`
-}
+/** 统一区块底色：首页档（青绿山水）/ 地图页档（浅苔绿半透，让舞台远山透出） */
+const REGION_FILL_LANDSCAPE = 'rgba(112, 160, 138, 0.86)'
+const REGION_FILL_PAGE = 'rgba(201, 226, 201, 0.62)'
 
-/** 地图页档区块填充：更浅的苔绿半透，让舞台远山透出（qlMapTheme.regionColor 非卫星档） */
-export function pageRegionFill(ratio: number): string {
-  const t = Math.max(0, Math.min(1, ratio))
-  const r = Math.round(201 - t * 118)
-  const g = Math.round(226 - t * 72)
-  const b = Math.round(201 - t * 61)
-  return `rgba(${r}, ${g}, ${b}, ${0.62 + t * 0.26})`
+/** 区块统一底色：所有行政区同色，不随条目密度变化（避免济南/泰安等条目集中区出现深色斑块） */
+export function regionFillBase(pageStyle = false): string {
+  return pageStyle ? REGION_FILL_PAGE : REGION_FILL_LANDSCAPE
 }
 
 export const inkTooltip = {
@@ -52,14 +42,9 @@ export const inkTooltip = {
   extraCssText: 'border-radius:10px;box-shadow:0 8px 24px rgba(28,43,51,.14);',
 } as const
 
-/** geo 组件：茶金发光边界 + 青绿区块（对齐静态高保真版首页/地图页原型）
+/** geo 组件：茶金发光边界 + 统一青绿区块（对齐静态高保真版首页/地图页原型）
  *  pageStyle=true 走地图页档：暗绿市名 + 白描影 + 浅苔绿区块 */
-export function buildGeoOption(
-  mapName: string,
-  stats: RegionStat[],
-  maxCount: number,
-  pageStyle = false,
-): GeoComponentOption {
+export function buildGeoOption(mapName: string, pageStyle = false): GeoComponentOption {
   return {
     map: mapName,
     roam: true,
@@ -77,7 +62,8 @@ export function buildGeoOption(
       textShadowBlur: pageStyle ? 5 : 4,
     },
     itemStyle: {
-      areaColor: inkMapPalette.regionFill,
+      // 统一底色：所有区域同色，不按条目数分档
+      areaColor: regionFillBase(pageStyle),
       borderColor: 'rgba(185,138,72,0.9)',
       borderWidth: 1.4,
       shadowColor: 'rgba(185,138,72,0.45)',
@@ -98,14 +84,5 @@ export function buildGeoOption(
       label: { color: '#163d36', fontWeight: 800 },
       itemStyle: { areaColor: 'rgba(38,105,92,0.82)' },
     },
-    // 第②层：按条目密度逐区着色（青绿山水色阶）
-    regions: stats.map((s) => ({
-      name: s.name,
-      itemStyle: {
-        areaColor: (pageStyle ? pageRegionFill : landscapeFill)(
-          maxCount ? s.entryCount / maxCount : 0,
-        ),
-      },
-    })),
   } as GeoComponentOption
 }

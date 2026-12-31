@@ -101,15 +101,20 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
   const option = computed<EChartsOption>(() => {
     // 边界未注册前不下发 geo option，避免 ECharts "map not exists" 竞态白屏
     if (!geoReady.value) return {} as unknown as EChartsOption
-    const geo = buildGeoLayer(geoAdcode.value, activeStats.value, props.pageStyle)
+    const geo = buildGeoLayer(geoAdcode.value, props.pageStyle)
     const useLandmarks =
       props.landmarks && mapStore.level === 'province' && Object.keys(centroids.value).length > 0
 
     if (useLandmarks) {
-      const hidden = landmarkCities(centroids.value, narrow.value)
-      geo.regions = (geo.regions ?? []).map((r) =>
-        hidden.has(r.name ?? '') ? { ...r, label: { show: false } } : r,
-      )
+      // 区块已统一底色，regions 只负责隐藏点景城市的 geo 市名（交给插画下方标签）；
+      // emphasis/select 也必须关掉，否则悬停时 geo 的 emphasis.label.show=true 会把市名重新画出来，
+      // 与 scatter 的白色市名重叠（例如济宁：插画后方出现深色"济宁"+ 下方白色"济宁"）
+      geo.regions = [...landmarkCities(centroids.value, narrow.value)].map((name) => ({
+        name,
+        label: { show: false },
+        emphasis: { label: { show: false } },
+        select: { label: { show: false } },
+      }))
     }
 
     return {
