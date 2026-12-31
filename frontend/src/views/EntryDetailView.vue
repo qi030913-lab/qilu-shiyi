@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import InkTabs, { type TabItem } from '@/components/ink/InkTabs.vue'
 import InkButton from '@/components/ink/InkButton.vue'
@@ -138,6 +138,7 @@ async function load(id: number) {
     nearby.value = near.items.filter((e) => e.id !== id).slice(0, 5)
     favored.value = false
     tab.value = 'detail'
+    poolOffset.value = 0
   } finally {
     loading.value = false
   }
@@ -224,6 +225,14 @@ async function submitComment() {
 }
 
 onMounted(() => load(Number(route.params.id)))
+
+// 同路由组件复用（相关条目/附近推荐互跳）时 params 变化但不会重新挂载，需主动重载
+watch(
+  () => route.params.id,
+  (id) => {
+    if (id) load(Number(id))
+  },
+)
 </script>
 
 <template>

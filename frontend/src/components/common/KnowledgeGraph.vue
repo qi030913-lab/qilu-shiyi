@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // 相关知识图谱：CSS 放射布局 + SVG 连线（PC），移动端回落横向节点链
+import { computed } from 'vue'
 import InkIcon from './InkIcon.vue'
 
 export interface GraphNode {
@@ -22,7 +23,9 @@ const slots = [
   { x: 12, y: 50 },
 ]
 
-const positioned = props.nodes.slice(0, 5).map((n, i) => ({ ...n, ...slots[i] }))
+const positioned = computed(() =>
+  props.nodes.slice(0, 5).map((n, i) => ({ ...n, ...slots[i] })),
+)
 </script>
 
 <template>
@@ -62,10 +65,16 @@ const positioned = props.nodes.slice(0, 5).map((n, i) => ({ ...n, ...slots[i] })
     <!-- 移动端横向链 -->
     <div class="kgraph__chain">
       <span class="kgraph__center kgraph__center--chain">{{ center }}</span>
-      <RouterLink v-for="(n, i) in positioned" :key="i" :to="n.to ?? '#'" class="kgraph__chain-node">
+      <component
+        :is="n.to ? 'RouterLink' : 'span'"
+        v-for="(n, i) in positioned"
+        :key="i"
+        :to="n.to"
+        class="kgraph__chain-node"
+      >
         <strong>{{ n.name }}</strong>
         <em>（{{ n.kind }}）</em>
-      </RouterLink>
+      </component>
     </div>
   </div>
 </template>
