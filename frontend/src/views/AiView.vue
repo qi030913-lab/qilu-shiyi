@@ -166,6 +166,7 @@ function shuffleGroup() {
             </span>
           </div>
         </template>
+        <p v-else-if="!capabilities.length" class="ai-empty-line ai-empty-line--caps">暂无数据</p>
         <div
           v-for="cap in capabilities"
           :key="cap.key"
@@ -222,6 +223,7 @@ function shuffleGroup() {
                 <span class="s-arrow"><InkIcon name="arrowRight" :size="14" /></span>
               </button>
             </li>
+            <li v-if="!pageLoading && !(currentGroup?.questions ?? []).length" class="ai-empty-line ai-empty-line--questions">暂无推荐问题</li>
           </ul>
           <div class="suggest-tip">
             <p>不确定问什么？</p>
@@ -594,6 +596,33 @@ function shuffleGroup() {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
+}
+
+// 接口无数据时的轻量空态行（能力卡网格 / 建议问题列表共用）
+// min-height 对齐有数据时的高度：能力卡 = 46px 图标 + 18px×2 内边距 ≈ 82px；建议列表 = 5×(32+9×2) + 4×4 ≈ 266px
+.ai-empty-line {
+  padding: 14px 0;
+  text-align: center;
+  font-size: 13px;
+  color: $color-ink-400;
+  letter-spacing: 0.06em;
+
+  .suggest-list & { list-style: none; }
+
+  &--caps {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 82px;
+  }
+
+  &--questions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 266px;
+  }
 }
 .ai-cap--skeleton {
   cursor: default;

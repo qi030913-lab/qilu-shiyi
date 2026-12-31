@@ -346,6 +346,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
           </div>
         </div>
       </template>
+      <p v-else-if="!categories.length" class="home-cats__empty">暂无分类数据</p>
       <RouterLink
         v-for="cat in categories"
         :key="cat.key"
@@ -544,6 +545,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
                 <InkSkeleton height="18px" width="48%" />
               </div>
             </template>
+            <p v-else-if="!stats.length" class="home-rail__empty home-rail__empty--stats">暂无数据</p>
             <div v-for="s in stats" :key="s.key" class="home-stat ink-fade-in">
               <p class="home-stat__value">{{ s.value }}</p>
               <p class="home-stat__label">{{ s.label }}</p>
@@ -563,7 +565,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
               <InkSkeleton height="21px" :width="i % 2 ? '72%' : '58%'" />
             </li>
           </ul>
-          <ul v-else class="home-news ink-fade-in">
+          <ul v-else-if="news.length" class="home-news ink-fade-in">
             <li v-for="n in news" :key="n.id">
               <span class="home-news__dot" :class="dotClass[n.dot] ?? 'dot--primary'" />
               <span class="home-news__title">{{ n.title }}</span>
@@ -571,6 +573,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
               <span class="home-news__date home-news__date--short">{{ n.date.slice(5) }}</span>
             </li>
           </ul>
+          <p v-else class="home-rail__empty home-rail__empty--news">暂无动态</p>
         </div>
 
         <!-- rail 为纵向 flex：统计/动态固定 10/20，AI 横幅取分区序号*10，拖到最前时可物理上移；双显隐闸：分区开关 + 自身开关 -->
@@ -1191,6 +1194,39 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
       text-decoration: underline;
     }
   }
+}
+
+// 接口无数据/后端未启动时的轻量空态（右栏卡片内）
+// 通过 min-height 与有数据时等高：统计区 = 2 行(23+2+18) + 行距 14 ≈ 100px；动态 = 5 行 36.8 + 4×4 ≈ 200px
+.home-rail__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: $color-ink-400;
+  letter-spacing: 0.06em;
+
+  &--stats {
+    min-height: 100px;
+  }
+
+  &--news {
+    min-height: 200px;
+  }
+}
+
+.home-cats__empty {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  text-align: center;
+  font-size: 13px;
+  color: $color-ink-400;
+  letter-spacing: 0.06em;
 }
 
 // 平台数据：桌面纯数字卡（对照原型 齐鲁拾遗3.jpg）

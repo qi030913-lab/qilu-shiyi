@@ -265,6 +265,7 @@ function publish() {
               <div class="stat-card__sub">{{ s.sub }}</div>
             </div>
           </article>
+          <p v-if="!stats.length" class="work-empty works-stats__empty">暂无数据</p>
         </section>
 
         <!-- 发布横幅：机器人插画 + 文案 + 发布钮（仅移动显示，桌面发布入口在页头） -->
@@ -376,6 +377,7 @@ function publish() {
               </div>
               <p class="panel__sub">从学习到创作，看见每一位学生的成长轨迹。</p>
               <GrowthLineChart v-if="curve" :data="curve" />
+              <p v-else class="work-empty panel-empty-chart panel-empty-chart--growth">暂无数据</p>
             </section>
 
             <section class="panel panel--network">
@@ -388,6 +390,7 @@ function publish() {
               </div>
               <p class="panel__sub">因一个故事相遇，在续写中产生更多连接。</p>
               <RelationNetworkChart v-if="network" :data="network" />
+              <p v-else class="work-empty panel-empty-chart panel-empty-chart--network">暂无数据</p>
             </section>
           </div>
         </div>
@@ -509,6 +512,36 @@ function publish() {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 18px;
+
+  &__empty {
+    grid-column: 1 / -1;
+    padding: 16px 0;
+  }
+}
+
+// 图表面板空态：与有数据时图表高度一致（268/282px，移动端同图表断点缩小），保证三栏卡片对齐
+.panel-empty-chart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &--growth {
+    min-height: 268px;
+  }
+
+  &--network {
+    min-height: 282px;
+  }
+
+  @media (max-width: 860px) {
+    &--growth {
+      min-height: 168px;
+    }
+
+    &--network {
+      min-height: 120px;
+    }
+  }
 }
 
 /* ---------- 首载整页骨架：结构/尺寸对齐真实版式 ---------- */
