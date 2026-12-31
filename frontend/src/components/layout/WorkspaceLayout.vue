@@ -31,13 +31,14 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/workspace/messages', label: '消息通知', icon: 'bell' },
 ]
 
-// 顶栏主导航（对照参考站 common.js NAV_ITEMS，指向既有前台路由）
+// 顶栏主导航（对照前台 mainNav，教师登录后同样可见「教师策展」入口）
 const FRONT_NAV = [
   { path: '/', label: '首页' },
   { path: '/map', label: '文化地图' },
   { path: '/entries', label: '文化条目' },
   { path: '/works', label: '学生成果' },
   { path: '/ai', label: 'AI助手' },
+  { path: '/workspace', label: '教师策展' },
   { path: '/about', label: '关于我们' },
 ]
 
@@ -109,7 +110,7 @@ function openMessages() {
               v-for="item in FRONT_NAV"
               :key="item.path"
               :to="item.path"
-              :class="{ 'is-active': route.path === item.path }"
+              :class="{ 'is-active': route.path === item.path || (item.path === '/workspace' && route.path.startsWith('/workspace')) }"
             >
               {{ item.label }}
             </RouterLink>
@@ -433,12 +434,15 @@ function openMessages() {
   display: grid;
   grid-template-columns: 204px 1fr;
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
+  // 应用外壳：左右两栏统一固定为一屏高度，右侧内容在栏内滚动，页面不再整体滚动
+  height: calc(100vh - #{$header-height} - 48px); // 48 = teacher-wrap 上下内边距之和
 }
 
 .teacher-side {
-  position: sticky;
-  top: calc(#{$header-height} + 14px);
+  // 高度由外壳等高拉伸对齐（与右侧一致），诗词与退出按钮钉底
+  display: flex;
+  flex-direction: column;
   background: rgba(255, 254, 251, 0.95);
   border: $border-light;
   border-radius: $radius-lg;
@@ -476,7 +480,8 @@ function openMessages() {
   }
 
   &__motto {
-    margin-top: 16px;
+    // 诗词与退出按钮钉在侧栏底部，撑满等高后的剩余空间
+    margin-top: auto;
     padding-top: 16px;
     border-top: $border-light;
     font-family: $font-brush;
@@ -520,9 +525,13 @@ function openMessages() {
 
 .teacher-main {
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 18px;
+  // 右侧内容区内部滚动，高度与左侧侧栏一致（外壳固定）
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 // ---------- 抽屉菜单 ----------
@@ -699,14 +708,14 @@ function openMessages() {
     padding: 2px 9px;
   }
 
-  // 外壳展平：侧栏隐藏，主区单列
+  // 外壳展平：侧栏隐藏，主区单列，恢复整页滚动
   .teacher-wrap {
     width: calc(100% - 24px);
     padding-inline: 0;
     padding-top: 12px;
   }
-  .teacher-shell { display: block; min-width: 0; }
+  .teacher-shell { display: block; min-width: 0; height: auto; }
   .teacher-side { display: none; }
-  .teacher-main { gap: 12px; }
+  .teacher-main { gap: 12px; overflow: visible; }
 }
 </style>

@@ -201,11 +201,18 @@ onMounted(async () => {
   display: grid;
   grid-template-columns: 1.55fr 1.25fr;
   gap: 18px;
-  align-items: start;
+  // 两卡等高：grid 默认 stretch，面板纵向 flex 让曲线图撑满剩余高度
+  align-items: stretch;
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+  }
 }
 
 .usage-chart {
-  height: 260px;
+  flex: 1;
+  min-height: 260px;
   width: 100%;
 }
 
@@ -215,6 +222,6 @@ onMounted(async () => {
 
 @media (max-width: 860px) {
   .dash-cols { gap: 12px; }
-  .usage-chart { height: 220px; }
+  .usage-chart { min-height: 220px; }
 }
 </style>
