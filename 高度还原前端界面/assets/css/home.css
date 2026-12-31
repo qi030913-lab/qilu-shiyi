@@ -311,11 +311,13 @@
 .stat-item__value { font-size: 19px; font-weight: 800; color: var(--ink-900); line-height: 1.2; }
 .stat-item__label { font-size: 11.5px; color: var(--ink-500); margin-top: 2px; }
 
-.news-list { display: grid; gap: 4px; }
+/* 显式单列并允许收缩：隐式 auto 列会按 nowrap 标题的最大内容宽度撑出卡片 */
+.news-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .news-item {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-width: 0;
   padding: 8px 4px;
   border-radius: var(--radius-sm);
   transition: background-color var(--transition-base);

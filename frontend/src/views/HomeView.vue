@@ -1126,13 +1126,16 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 }
 
 .home-news {
+  // 显式单列并允许收缩：隐式 auto 列会按 nowrap 标题的最大内容宽度撑出卡片
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 
   li.home-news--skeleton {
     display: flex;
     align-items: center;
     gap: 9px;
+    min-width: 0;
     padding: 9px 4px;
     cursor: default;
 
@@ -1143,6 +1146,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
     display: flex;
     align-items: center;
     gap: 9px;
+    min-width: 0;
     padding: 8px 4px;
     border-radius: $radius-sm;
     transition: background-color $transition-base;
