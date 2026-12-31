@@ -718,7 +718,8 @@ function shuffleGroup() {
   display: grid;
   grid-template-columns: 292px minmax(0, 1fr) 312px;
   gap: 18px;
-  align-items: start;
+  // 三栏等高拉伸：左栏与右栏底边对齐，多余空间由各栏内部吸收
+  align-items: stretch;
   margin-top: 20px;
 
   > * {
@@ -729,6 +730,9 @@ function shuffleGroup() {
 // ---------- 左栏：提问建议 ----------
 .ai-side {
   padding: 18px 16px;
+  // 等高拉伸后转为纵向 flex，让建议列表吸收多余高度
+  display: flex;
+  flex-direction: column;
 }
 .ai-side__head {
   margin-bottom: 12px;
@@ -762,6 +766,7 @@ function shuffleGroup() {
 }
 
 .suggest-list {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -892,8 +897,13 @@ function shuffleGroup() {
 // ---------- 中栏：对话区 ----------
 .ai-chat {
   padding: 22px 24px 18px;
+  // 等高拉伸后转为纵向 flex，对话流占满剩余高度、输入区贴底
+  display: flex;
+  flex-direction: column;
 }
 .chat-thread {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 20px;
