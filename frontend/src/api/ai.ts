@@ -3,6 +3,7 @@ import type {
   AiCapability,
   AiConversation,
   AiConversationDetail,
+  AiMessage,
   AiMessageResult,
   SuggestedQuestion,
 } from '@/types'
@@ -16,6 +17,10 @@ export const sendAiMessage = (content: string, conversationId?: number | null) =
 
 export const getSuggestedQuestions = () =>
   request<SuggestedQuestion[]>('GET', '/ai/suggestions')
+
+// 有用/无用反馈：仅登录用户的持久化消息（id>0）可落库
+export const setAiMessageFeedback = (id: number, feedback: '' | 'up' | 'down') =>
+  request<AiMessage>('PATCH', `/ai/messages/${id}/feedback`, undefined, { feedback })
 
 export const getAiCapabilities = () => request<AiCapability[]>('GET', '/ai/capabilities')
 

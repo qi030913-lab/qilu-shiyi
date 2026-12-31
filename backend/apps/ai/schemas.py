@@ -29,6 +29,7 @@ class AiMessage(Schema):
     content: str
     citations: list[AiCitation]
     createdAt: str
+    feedback: str = ""
 
 
 class AiMessageResult(Schema):
@@ -42,6 +43,10 @@ class AiMessageResult(Schema):
 class AiMessageIn(Schema):
     content: str
     conversationId: int | None = None
+
+
+class AiMessageFeedbackIn(Schema):
+    feedback: str  # "" / up / down
 
 
 class AiConversationCreateIn(Schema):

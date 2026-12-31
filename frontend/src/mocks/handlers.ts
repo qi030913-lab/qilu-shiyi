@@ -1540,6 +1540,22 @@ mockRoute('DELETE', '/ai/conversations/:id', (ctx) => {
   return { id, deleted: true }
 })
 
+mockRoute('PATCH', '/ai/messages/:id/feedback', (ctx) => {
+  const id = Number(ctx.params.id)
+  const body = (ctx.body ?? {}) as { feedback?: string }
+  if (!['', 'up', 'down'].includes(body.feedback ?? '')) {
+    throw new MockHttpError(422, '反馈仅支持 up/down/空', 'invalid_feedback')
+  }
+  for (const conv of mockAiConversations) {
+    const msg = conv.messages.find((m) => m.id === id && m.role === 'assistant')
+    if (msg) {
+      msg.feedback = (body.feedback ?? '') as '' | 'up' | 'down'
+      return msg
+    }
+  }
+  throw new MockHttpError(404, '消息不存在', 'message_not_found')
+})
+
 // ---- 个人中心与通知（阶段 6：与 Ninja /users/me/*、/notifications* 同构）----
 function pageFromQuery<T>(items: T[], ctx: MockContext): PageResult<T> {
   const page = Number(ctx.query.get('page') ?? 1)

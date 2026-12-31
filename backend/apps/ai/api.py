@@ -84,6 +84,7 @@ def _message_out(message: AiMessage) -> ai_schemas.AiMessage:
             for citation in message.citations.all()
         ],
         createdAt=iso(message.created_at),
+        feedback=message.feedback,
     )
 
 
@@ -277,3 +278,22 @@ def delete_conversation(request, conversation_id: int):
     conv_id = conv.id
     conv.delete()
     return ai_schemas.AiConversationDeletedOut(id=conv_id, deleted=True)
+
+
+@router.patch(
+    "/ai/messages/{message_id}/feedback",
+    response=ai_schemas.AiMessage,
+    auth=BearerAuth(),
+    summary="标记回答有用/无用（仅本人会话消息）",
+)
+def message_feedback(request, message_id: int, payload: ai_schemas.AiMessageFeedbackIn):
+    if payload.feedback not in ("", "up", "down"):
+        raise ApiError(422, "反馈仅支持 up/down/空", "invalid_feedback")
+    message = AiMessage.objects.filter(id=message_id, role="assistant").first()
+    if message is None:
+        raise not_found("消息不存在", "message_not_found")
+    if message.conversation.user_id != request.auth.id:
+        raise ApiError(403, "只能反馈自己的会话消息", "forbidden")
+    message.feedback = payload.feedback
+    message.save(update_fields=["feedback", "updated_at"])
+    return _message_out(message)

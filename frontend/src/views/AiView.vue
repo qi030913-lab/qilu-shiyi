@@ -9,14 +9,16 @@ import CategoryCover from '@/components/common/CategoryCover.vue'
 import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import { useAiStore } from '@/stores/ai'
 import { useAuthStore } from '@/stores/auth'
+import { useCommonStore } from '@/stores/common'
 import { getAiCapabilities, getSuggestedQuestions } from '@/api/ai'
 import { listEntries } from '@/api/entry'
-import type { AiCapability, EntrySummary, SuggestedQuestion } from '@/types'
+import type { AiCapability, AiMessage, EntrySummary, SuggestedQuestion } from '@/types'
 import robotMascot from '@/assets/images/ai/robot-mascot.jpeg'
 import springBaotu from '@/assets/images/ai/spring-baotu.jpeg'
 
 const aiStore = useAiStore()
 const authStore = useAuthStore()
+const common = useCommonStore()
 const { messages, sending, conversations, conversationId } = storeToRefs(aiStore)
 
 const groups = ref<SuggestedQuestion[]>([])
@@ -122,6 +124,32 @@ async function ask(content?: string) {
   if (authStore.isLoggedIn) await aiStore.refreshConversations()
   await nextTick()
   threadRef.value?.scrollTo({ top: threadRef.value.scrollHeight, behavior: 'smooth' })
+}
+
+// 欢迎语之外的助手消息才显示操作按钮（匿名回复 id 为 0 但非首条，仍可重新回答/复制引用）
+function canAct(m: AiMessage) {
+  return m.role === 'assistant' && messages.value.indexOf(m) > 0
+}
+
+async function onRegenerate() {
+  await aiStore.regenerate()
+  if (authStore.isLoggedIn) await aiStore.refreshConversations()
+  await nextTick()
+  threadRef.value?.scrollTo({ top: threadRef.value.scrollHeight, behavior: 'smooth' })
+}
+
+async function copyCitations(m: AiMessage) {
+  if (!m.citations?.length) {
+    common.showToast('该回答暂无引用条目', 'info')
+    return
+  }
+  const text = m.citations.map((c) => `《${c.title}》（${c.regionName}）`).join('；')
+  try {
+    await navigator.clipboard.writeText(`参考条目：${text}`)
+    common.showToast('引用已复制到剪贴板', 'success')
+  } catch {
+    common.showToast('复制失败，请手动选择引用文本', 'error')
+  }
 }
 
 async function openConv(id: number) {
@@ -272,14 +300,34 @@ function shuffleGroup() {
                       《{{ c.title }}》 · {{ c.regionName }}
                     </RouterLink>
                   </div>
-                  <div v-if="m.id !== 0" class="chat-actions">
-                    <button class="chat-act" type="button" title="有用" aria-label="有用">
+                  <div v-if="canAct(m)" class="chat-actions">
+                    <button
+                      class="chat-act"
+                      :class="{ 'is-on': m.feedback === 'up' }"
+                      type="button"
+                      title="有用"
+                      aria-label="有用"
+                      @click="aiStore.setFeedback(m, 'up')"
+                    >
                       <InkIcon name="heart" :size="17" />
                     </button>
-                    <button class="chat-act" type="button" title="重新回答" aria-label="重新回答">
+                    <button
+                      class="chat-act"
+                      type="button"
+                      title="重新回答"
+                      aria-label="重新回答"
+                      :disabled="sending"
+                      @click="onRegenerate"
+                    >
                       <InkIcon name="refresh" :size="17" />
                     </button>
-                    <button class="chat-act" type="button" title="引用" aria-label="引用">
+                    <button
+                      class="chat-act"
+                      type="button"
+                      title="复制引用"
+                      aria-label="复制引用"
+                      @click="copyCitations(m)"
+                    >
                       <InkIcon name="quote" :size="17" />
                     </button>
                   </div>
@@ -308,21 +356,13 @@ function shuffleGroup() {
               @keydown.enter.exact.prevent="ask()"
             />
             <div class="chat-input__bar">
-              <button class="chat-tool" type="button" title="上传图片（即将支持）" aria-label="上传图片">
-                <InkIcon name="image" :size="19" />
-              </button>
-              <button class="chat-tool" type="button" title="语音输入（即将支持）" aria-label="语音输入">
-                <InkIcon name="audio" :size="19" />
-              </button>
               <InkButton class="chat-send" :disabled="sending || !input.trim()" @click="ask()">
                 <InkIcon name="send" :size="16" /> 发送
               </InkButton>
             </div>
           </div>
           <div class="chat-modes">
-            <span class="mode-chip is-on"><InkIcon name="spark" :size="15" />深度思考</span>
-            <span class="mode-chip is-on"><InkIcon name="refresh" :size="15" />联网搜索</span>
-            <span class="mode-chip mode-chip--muted"><InkIcon name="image" :size="15" />上传图片（即将支持以图搜图）</span>
+            <span class="mode-chip mode-chip--muted"><InkIcon name="image" :size="15" />以图搜图（二期上线）</span>
             <button class="mode-chip mode-chip--clear" type="button" @click="aiStore.clear()">
               <InkIcon name="close" :size="13" />清空对话
             </button>
@@ -1023,6 +1063,14 @@ function shuffleGroup() {
   &:hover {
     background: $color-primary-50;
     color: $color-primary-700;
+  }
+  &.is-on {
+    background: $color-primary-50;
+    color: $color-primary-700;
+  }
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 }
 

@@ -124,6 +124,7 @@ export interface AiMessage {
   content: string
   citations?: AiCitation[]
   createdAt: string
+  feedback?: '' | 'up' | 'down'
 }
 
 export interface AiCitation {

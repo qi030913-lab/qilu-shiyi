@@ -195,3 +195,41 @@ def test_mock_citations_reference_visible_entries(client):
     resp = client.post("/ai/conversations/messages", json={"content": "泰山"}).json()
     citations = resp["message"]["citations"]
     assert citations and all(item["entryId"] > 0 and item["title"] for item in citations)
+
+
+def test_message_feedback_owner_only_and_validated(client, student_token, teacher_token):
+    sent = client.post(
+        "/ai/conversations/messages", json={"content": QUESTION}, headers=auth(student_token)
+    ).json()
+    msg_id = sent["message"]["id"]
+    assert msg_id > 0
+
+    ok = client.patch(
+        f"/ai/messages/{msg_id}/feedback", json={"feedback": "up"}, headers=auth(student_token)
+    )
+    assert ok.status_code == 200 and ok.json()["feedback"] == "up"
+    assert AiMessage.objects.get(id=msg_id).feedback == "up"
+
+    # 取消反馈
+    clear = client.patch(
+        f"/ai/messages/{msg_id}/feedback", json={"feedback": ""}, headers=auth(student_token)
+    )
+    assert clear.status_code == 200 and clear.json()["feedback"] == ""
+
+    # 非法取值 422
+    bad = client.patch(
+        f"/ai/messages/{msg_id}/feedback", json={"feedback": "maybe"}, headers=auth(student_token)
+    )
+    assert bad.status_code == 422 and bad.json()["code"] == "invalid_feedback"
+
+    # 他人消息 403
+    other = client.patch(
+        f"/ai/messages/{msg_id}/feedback", json={"feedback": "up"}, headers=auth(teacher_token)
+    )
+    assert other.status_code == 403
+
+    # 匿名占位消息（id 0）不存在 404
+    missing = client.patch(
+        "/ai/messages/0/feedback", json={"feedback": "up"}, headers=auth(student_token)
+    )
+    assert missing.status_code == 404

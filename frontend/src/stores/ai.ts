@@ -5,6 +5,7 @@ import {
   getAiConversation,
   listAiConversations,
   sendAiMessage,
+  setAiMessageFeedback,
 } from '@/api/ai'
 import type { AiConversation, AiMessage } from '@/types'
 
@@ -48,6 +49,43 @@ export const useAiStore = defineStore('ai', () => {
     }
   }
 
+  /** 重新回答：丢弃最后一个用户问题之后的应答，用同一问题再问一次 */
+  async function regenerate() {
+    if (sending.value) return
+    let lastUserIdx = -1
+    for (let i = messages.value.length - 1; i >= 0; i--) {
+      if (messages.value[i].role === 'user') {
+        lastUserIdx = i
+        break
+      }
+    }
+    if (lastUserIdx < 0) return
+    const question = messages.value[lastUserIdx].content
+    messages.value = messages.value.slice(0, lastUserIdx + 1)
+    sending.value = true
+    try {
+      const result = await sendAiMessage(question, conversationId.value)
+      conversationId.value = result.conversationId
+      mode.value = result.mode
+      messages.value.push(result.message)
+    } finally {
+      sending.value = false
+    }
+  }
+
+  /** 有用/无用反馈：再点同一值取消；登录持久化消息落库，匿名仅本地态 */
+  async function setFeedback(message: AiMessage, value: 'up' | 'down') {
+    const next = message.feedback === value ? '' : value
+    message.feedback = next
+    if (message.id > 0) {
+      try {
+        await setAiMessageFeedback(message.id, next)
+      } catch {
+        message.feedback = next === '' ? value : ''
+      }
+    }
+  }
+
   /** 清空对话 = 回到欢迎态并断开当前会话，下一次提问开启新会话 */
   function clear() {
     messages.value = [WELCOME]
@@ -79,6 +117,8 @@ export const useAiStore = defineStore('ai', () => {
     conversations,
     hasActiveConversation,
     ask,
+    regenerate,
+    setFeedback,
     clear,
     refreshConversations,
     openConversation,
