@@ -3,6 +3,8 @@
 Swagger / Redoc 由 Ninja 内置提供：/api/v1/docs、/api/v1/redoc。
 """
 
+import logging
+
 from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.utils import timezone
@@ -10,6 +12,8 @@ from ninja import NinjaAPI, Schema
 from ninja.errors import HttpError, ValidationError
 
 from apps.common.api_errors import ApiError
+
+logger = logging.getLogger("apps.api")
 
 api = NinjaAPI(
     title="齐鲁拾遗 API",
@@ -80,6 +84,17 @@ def handle_validation(request, exc: ValidationError):
         request,
         _error_body("validation_error", "请求参数不合法", detail=exc.errors),
         status=422,
+    )
+
+
+@api.exception_handler(Exception)
+def handle_unexpected(request, exc: Exception):
+    # 未预期异常（DataError/IntegrityError 等）统一 JSON 500，避免泄漏 HTML 调试页
+    logger.exception("未预期异常: %s", exc)
+    return api.create_response(
+        request,
+        _error_body("internal_error", "服务器内部错误，请稍后重试"),
+        status=500,
     )
 
 

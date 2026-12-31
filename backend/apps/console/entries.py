@@ -112,20 +112,20 @@ def console_update_entry(request, entry_id: int, payload: ConsoleEntryUpdateIn):
             entry.category = category
             update_fields.append("category")
 
-    if data.get("tags") is not None:
-        # 全量替换：去重保序、限 10 枚，与学生投稿口径一致
-        names = list(dict.fromkeys(name.strip() for name in data["tags"] if name.strip()))[:MAX_TAGS_PER_ENTRY]
-        old_names = list(entry.entry_tags.values_list("tag__name", flat=True))
-        if names != old_names:
-            new_tags = [Tag.objects.get_or_create(name=name)[0] for name in names]
-            EntryTag.objects.filter(entry=entry).exclude(tag__in=new_tags).delete()
-            existing = set(entry.entry_tags.values_list("tag_id", flat=True))
-            for tag in new_tags:
-                if tag.id not in existing:
-                    EntryTag.objects.create(entry=entry, tag=tag)
-            changes["tags"] = {"from": old_names, "to": names}
-
     with transaction.atomic():
+        if data.get("tags") is not None:
+            # 全量替换：去重保序、限 10 枚，与学生投稿口径一致
+            names = list(dict.fromkeys(name.strip() for name in data["tags"] if name.strip()))[:MAX_TAGS_PER_ENTRY]
+            old_names = list(entry.entry_tags.values_list("tag__name", flat=True))
+            if names != old_names:
+                new_tags = [Tag.objects.get_or_create(name=name)[0] for name in names]
+                EntryTag.objects.filter(entry=entry).exclude(tag__in=new_tags).delete()
+                existing = set(entry.entry_tags.values_list("tag_id", flat=True))
+                for tag in new_tags:
+                    if tag.id not in existing:
+                        EntryTag.objects.create(entry=entry, tag=tag)
+                changes["tags"] = {"from": old_names, "to": names}
+
         if update_fields:
             entry.save(update_fields=[*update_fields, "updated_at"])
         # 媒体为追加挂载：复用投稿链路的未知 id/超量/归属校验，管理员可代挂任意素材

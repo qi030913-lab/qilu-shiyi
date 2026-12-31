@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 from django.conf import settings
 
-from apps.common.choices import EntryStatus
+from apps.common.choices import VISIBLE_ENTRY_STATUSES
 from apps.entries.models import Entry
 
 CJK_RE = re.compile(r"[一-鿿]")
@@ -34,12 +34,18 @@ class AiReply:
     mode: str = "mock"
 
 
+# 引用候选池上限：按浏览量取头部，避免条目规模增长后每问全表载入内存（二期接 Qdrant 向量检索）
+CITATION_CANDIDATE_CAP = 200
+
+
 def retrieve_citations(question: str, limit: int = 3) -> list[Entry]:
     """关键词检索：标题包含 → 标签命中 → 单字兜底；无命中回退热门条目。"""
     entries = list(
         Entry.objects.filter(
-            status__in=(EntryStatus.PUBLISHED, EntryStatus.FEATURED), deleted_at__isnull=True
-        ).prefetch_related("tags")
+            status__in=VISIBLE_ENTRY_STATUSES, deleted_at__isnull=True
+        )
+        .prefetch_related("tags")
+        .order_by("-view_count")[:CITATION_CANDIDATE_CAP]
     )
     all_tags = {tag.name for e in entries for tag in e.tags.all()}
 

@@ -577,14 +577,17 @@ def save_draft(user, incoming_tree: dict) -> tuple[SiteLayout, list[dict]]:
 
 def publish_layout(user, expected_version: int) -> tuple[SiteLayout, dict]:
     """单事务发布：draft → published、version+1、失效公开缓存；版本不符 409。"""
-    layout = _get_layout()
-    if expected_version != layout.version:
-        raise conflict(
-            f"装修树版本已过期（当前 v{layout.version}，提交基于 v{expected_version}），请刷新后重试",
-            "layout_version_conflict",
-        )
-    old_published = deepcopy(layout.published)
     with transaction.atomic():
+        # 行锁串行化并发发布：版本检查与写入同事务，杜绝乐观锁竞态
+        layout = SiteLayout.objects.select_for_update().filter(id=SITE_LAYOUT_ID).first()
+        if layout is None:
+            layout = _get_layout()
+        if expected_version != layout.version:
+            raise conflict(
+                f"装修树版本已过期（当前 v{layout.version}，提交基于 v{expected_version}），请刷新后重试",
+                "layout_version_conflict",
+            )
+        old_published = deepcopy(layout.published)
         layout.published = deepcopy(layout.draft)
         layout.version += 1
         layout.published_by = user

@@ -221,6 +221,13 @@ def list_entries(
     summary="附近条目（MBR 信封粗筛走 SPATIAL 索引 + ST_Distance_Sphere 精筛）",
 )
 def nearby_entries(request, lng: float, lat: float, radius: int = 50000, limit: int = 20):
+    # 边界守卫：非法坐标/超大半径会致 math 域错误或全表扫，统一 422 拒绝
+    if not (-180 <= lng <= 180 and -90 <= lat <= 90):
+        raise ApiError(422, "经纬度超出合法范围", "invalid_coordinates")
+    if not (1 <= radius <= 200000):
+        raise ApiError(422, "半径需在 1~200000 米之间", "invalid_radius")
+    if not (1 <= limit <= 100):
+        raise ApiError(422, "limit 需在 1~100 之间", "invalid_limit")
     # 轴序约定见 geo 迁移 0002：查询点必须显式 axis-order=long-lat，否则 MySQL 8.4 报 3732
     point = "ST_GeomFromText(%s, 4326, 'axis-order=long-lat')"
     wkt = f"POINT({lng} {lat})"
@@ -356,21 +363,22 @@ def toggle_favorite(request, entry_id: int):
 
 def _toggle_marker(user: User, entry_id: int, model) -> dict:
     entry = _get_visible_entry(entry_id)
-    existing = model.objects.filter(user=user, entry=entry).first()
-    if existing:
-        existing.delete()
-        active = False
-    else:
-        model.objects.create(user=user, entry=entry)
-        active = True
-    if model is Like:
-        entry.like_count = entry.likes.count()
-        entry.save(update_fields=["like_count", "updated_at"])
-        count = entry.like_count
-    else:
-        entry.favorite_count = entry.favorites.count()
-        entry.save(update_fields=["favorite_count", "updated_at"])
-        count = entry.favorite_count
+    # get_or_create 内部兜底唯一约束竞态：并发双击不再撞 IntegrityError 500
+    with transaction.atomic():
+        _, created = model.objects.get_or_create(user=user, entry=entry)
+        if created:
+            active = True
+        else:
+            model.objects.filter(user=user, entry=entry).delete()
+            active = False
+        if model is Like:
+            entry.like_count = entry.likes.count()
+            entry.save(update_fields=["like_count", "updated_at"])
+            count = entry.like_count
+        else:
+            entry.favorite_count = entry.favorites.count()
+            entry.save(update_fields=["favorite_count", "updated_at"])
+            count = entry.favorite_count
     return {"active": active, "count": count}
 
 

@@ -152,6 +152,15 @@ def test_nearby_uses_spatial_index(client):
     assert all(row["geoPrecision"] != "town" for row in rows)  # 乡镇吸附点不进 nearby
 
 
+def test_nearby_rejects_out_of_bounds_params(client):
+    assert client.get("/entries/nearby?lng=999&lat=36&radius=1000").status_code == 422
+    assert client.get("/entries/nearby?lng=117&lat=999&radius=1000").status_code == 422
+    assert client.get("/entries/nearby?lng=117&lat=36&radius=0").status_code == 422
+    assert client.get("/entries/nearby?lng=117&lat=36&radius=99999999").status_code == 422
+    assert client.get("/entries/nearby?lng=117&lat=36&limit=0").status_code == 422
+    assert client.get("/entries/nearby?lng=117&lat=36&limit=9999").status_code == 422
+
+
 def test_comments_public_read(client):
     entry_id = client.get("/entries?pageSize=1").json()["items"][0]["id"]
     rows = client.get(f"/entries/{entry_id}/comments").json()

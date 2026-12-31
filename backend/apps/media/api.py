@@ -57,7 +57,7 @@ def upload_media(request, file: UploadedFile = File(...)):
 
     try:
         meta = validate_image_blob(blob, file.name)
-    except (Image.UnidentifiedImageError, OSError, ValueError) as exc:
+    except (Image.UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:
         raise ApiError(422, "文件不是有效的图片或已损坏，请重新选择", "invalid_image") from exc
 
     if meta["pil_format"] not in UPLOADABLE_FORMATS:

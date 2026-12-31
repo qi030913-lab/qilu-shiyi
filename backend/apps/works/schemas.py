@@ -22,7 +22,7 @@ class WorkOut(Schema):
 
     @staticmethod
     def from_work(work) -> WorkOut:
-        cover_link = work.media_list.filter(is_cover=True).first()
+        cover_link = next((link for link in work.media_list.all() if link.is_cover), None)
         return WorkOut(
             id=work.id,
             title=work.title,

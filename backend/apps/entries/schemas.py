@@ -8,11 +8,14 @@ from apps.common.api_schemas import iso, media_url
 
 
 def cover_url(entry) -> str | None:
-    """EntryMedia 默认按 -is_cover 排序，取首张封面；无可用图返回 None。"""
-    link = entry.media_list.filter(is_cover=True).first()
-    if link is None:
-        return None
-    return media_url(link.media.file)
+    """EntryMedia 默认按 -is_cover 排序，取首张封面；无可用图返回 None。
+
+    遍历 .all() 命中 prefetch 缓存（.filter() 会绕过缓存逐条再查，造成列表 N+1）。
+    """
+    for link in entry.media_list.all():
+        if link.is_cover:
+            return media_url(link.media.file)
+    return None
 
 
 class EntryMediaOut(Schema):
@@ -79,14 +82,14 @@ class EntryDetailOut(EntrySummaryOut):
 
 
 class EntryCreateIn(Schema):
-    title: str
+    title: str = Field(..., max_length=200)
     categoryKey: str
     adcode: int
-    regionName: str
-    summary: str
+    regionName: str = Field(..., max_length=200)
+    summary: str = Field(..., max_length=500)
     content: str
     tags: list[str] = []
-    sourceDoc: str | None = None
+    sourceDoc: str | None = Field(default=None, max_length=255)
     reason: str | None = None
     # 先经 POST /media/uploads 拿到的媒体 id，按数组顺序挂载，首张非低清图作封面
     mediaIds: list[int] = []

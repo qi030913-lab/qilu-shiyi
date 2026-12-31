@@ -24,6 +24,8 @@ from apps.media.models import Media
 
 # 低清阈值：宽 <400 标记并禁作封面（导入器与上传链路共同遵守）
 LOW_QUALITY_WIDTH = 400
+# 上传像素上限（防解压炸弹）：40MP 远超正常田野照片，超出直接拒绝
+MAX_UPLOAD_PIXELS = 40_000_000
 PIL_FORMAT_EXT = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp", "GIF": "gif"}
 
 # 投稿上传允许的图片格式（Pillow 格式名）
@@ -38,6 +40,8 @@ def validate_image_blob(blob: bytes, original_name: str) -> dict:
         image.load()
         width, height = image.size
         pil_format = (image.format or "").upper()
+    if width * height > MAX_UPLOAD_PIXELS:
+        raise ValueError("图片像素超出平台上限")
     if not suffix:
         suffix = PIL_FORMAT_EXT.get(pil_format, "bin")
     return {
