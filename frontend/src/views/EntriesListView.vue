@@ -11,7 +11,7 @@ import EntryCardSkeleton from '@/components/common/EntryCardSkeleton.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
 import { listEntries } from '@/api/entry'
-import { getRegions } from '@/api/region'
+import { getRegionChildren, getRegions, getRegionTowns, type RegionTown } from '@/api/region'
 import { categorySubtitles } from '@/constants/labels'
 import { visualOf } from '@/utils/categoryVisual'
 import { useEntryStore } from '@/stores/entry'
@@ -42,17 +42,28 @@ const catPills = computed(() =>
 // ---- 查询条件（已应用）----
 const keyword = ref('')
 const categoryKey = ref('')
-const adcode = ref('')
+// 行政区四级联动：省（数据域固定山东省）→ 市 → 区县 → 乡镇/村
+const cityCode = ref('') // 市级 adcode（字符串，'' = 全部地市）
+const districtCode = ref('') // 区县级 adcode（'' = 全部区县）
+const town = ref('') // 乡镇/村 关键字（按条目原始地名 regionName 模糊匹配）
 const tag = ref('')
 // C5：首页专题 chip 跳入的 topicKey（taxonomy.Topic 键），与抽屉自由文本 tag 是两条独立筛选
 const topicKey = ref('')
 
 // ---- 抽屉草稿 ----
 const drawerOpen = ref(false)
-const draftAdcode = ref('')
+const draftProvince = ref('370000')
+const draftCity = ref('')
+const draftDistrict = ref('')
+const draftTown = ref('')
 const draftCategory = ref('')
 const draftTag = ref('')
+const provinces = ref<Region[]>([])
 const cities = ref<Region[]>([])
+const districts = ref<Region[]>([])
+const districtsLoading = ref(false)
+const draftTowns = ref<RegionTown[]>([])
+const townsLoading = ref(false)
 
 // ---- 列表数据 ----
 const items = ref<EntrySummary[]>([])
@@ -66,9 +77,11 @@ const hasMore = computed(() => items.value.length < total.value)
 
 function buildParams(): EntryListParams {
   const params: EntryListParams = { page: page.value, pageSize }
+  const effectiveAdcode = districtCode.value || cityCode.value
   if (keyword.value.trim()) params.keyword = keyword.value.trim()
   if (categoryKey.value) params.categoryKey = categoryKey.value
-  if (adcode.value) params.adcode = Number(adcode.value)
+  if (effectiveAdcode) params.adcode = Number(effectiveAdcode)
+  if (town.value.trim()) params.regionName = town.value.trim()
   if (tag.value.trim()) params.tag = tag.value.trim()
   if (topicKey.value) params.topicKey = topicKey.value
   if (tab.value === 'hot') params.order = 'hot'
@@ -118,20 +131,79 @@ function doSearch() {
 }
 
 function openDrawer() {
-  draftAdcode.value = adcode.value
+  draftProvince.value = '370000'
+  draftCity.value = cityCode.value
+  draftDistrict.value = districtCode.value
+  draftTown.value = town.value
   draftCategory.value = categoryKey.value
   draftTag.value = tag.value
+  if (draftCity.value) void loadDraftDistricts(draftCity.value)
   drawerOpen.value = true
 }
 
+// 区县下拉懒加载：选定地市后拉取下辖区县（后端 /regions/{adcode}/children）
+async function loadDraftDistricts(cityAdcode: string) {
+  if (!cityAdcode) {
+    districts.value = []
+    return
+  }
+  districtsLoading.value = true
+  try {
+    districts.value = await getRegionChildren(Number(cityAdcode))
+  } finally {
+    districtsLoading.value = false
+  }
+}
+
+function onDraftProvinceChange() {
+  draftCity.value = ''
+  draftDistrict.value = ''
+  draftTown.value = ''
+  districts.value = []
+}
+
+function onDraftCityChange() {
+  draftDistrict.value = ''
+  void loadDraftDistricts(draftCity.value)
+}
+
+// 乡镇/村下拉选项：选定区县后按区内条目原始地名聚合拉取（词表导入后仅换后端数据源）
+async function loadDraftTowns(districtAdcode: string) {
+  if (!districtAdcode) {
+    draftTowns.value = []
+    return
+  }
+  townsLoading.value = true
+  try {
+    draftTowns.value = await getRegionTowns(Number(districtAdcode))
+  } finally {
+    townsLoading.value = false
+  }
+}
+
+watch(draftDistrict, (val) => {
+  draftTown.value = ''
+  void loadDraftTowns(val)
+})
+
+const draftTownLabel = computed(() => {
+  if (!draftDistrict.value) return '请先选区县'
+  if (townsLoading.value) return '乡镇加载中…'
+  return draftTowns.value.length ? '全部乡镇/村' : '暂无乡镇/村数据'
+})
+
 function applyDrawer() {
-  adcode.value = draftAdcode.value
+  cityCode.value = draftCity.value
+  districtCode.value = draftDistrict.value
+  town.value = draftTown.value.trim()
   categoryKey.value = draftCategory.value
   tag.value = draftTag.value
+  const effectiveAdcode = districtCode.value || cityCode.value
   router.replace({
     query: {
       ...route.query,
-      adcode: adcode.value || undefined,
+      adcode: effectiveAdcode || undefined,
+      regionName: town.value || undefined,
       categoryKey: categoryKey.value || undefined,
       tag: tag.value || undefined,
     },
@@ -139,10 +211,17 @@ function applyDrawer() {
 }
 
 function resetDrawer() {
-  draftAdcode.value = ''
+  draftProvince.value = '370000'
+  draftCity.value = ''
+  draftDistrict.value = ''
+  draftTown.value = ''
   draftCategory.value = ''
   draftTag.value = ''
-  adcode.value = ''
+  districts.value = []
+  draftTowns.value = []
+  cityCode.value = ''
+  districtCode.value = ''
+  town.value = ''
   categoryKey.value = ''
   tag.value = ''
   topicKey.value = ''
@@ -150,6 +229,7 @@ function resetDrawer() {
     query: {
       ...route.query,
       adcode: undefined,
+      regionName: undefined,
       categoryKey: undefined,
       tag: undefined,
       topicKey: undefined,
@@ -162,7 +242,16 @@ function syncFromQuery() {
   const q = route.query
   keyword.value = (q.keyword as string) ?? ''
   categoryKey.value = (q.categoryKey as string) ?? ''
-  adcode.value = (q.adcode as string) ?? ''
+  // adcode 兼容市/区县两粒度：区县码反推所属地市，便于回填级联草稿
+  const qAdcode = (q.adcode as string) ?? ''
+  if (qAdcode && Number(qAdcode) % 100 !== 0) {
+    districtCode.value = qAdcode
+    cityCode.value = `${qAdcode.slice(0, 4)}00`
+  } else {
+    districtCode.value = ''
+    cityCode.value = qAdcode && qAdcode !== '370000' ? qAdcode : ''
+  }
+  town.value = (q.regionName as string) ?? ''
   tag.value = (q.tag as string) ?? ''
   topicKey.value = (q.topicKey as string) ?? ''
   if (q.status === 'featured') tab.value = 'featured'
@@ -180,6 +269,10 @@ watch(
 onMounted(async () => {
   syncFromQuery()
   const [, regionResp] = await Promise.all([reload(), getRegions()])
+  provinces.value = regionResp.filter((r) => r.adcode === 370000)
+  if (!provinces.value.length) {
+    provinces.value = [{ adcode: 370000, name: '山东省', level: 'province', center: [118.31, 36.07] }]
+  }
   cities.value = regionResp.filter((r) => r.adcode !== 370000)
   entryStore.fetchCategories()
 })
@@ -264,11 +357,35 @@ onMounted(async () => {
           </div>
         </div>
         <div class="filter-panel__row">
-          <b>按地市</b>
-          <div class="filter-chips filter-chips--field">
-            <select v-model="draftAdcode" class="drawer-select">
+          <b>所在地区</b>
+          <div class="filter-chips filter-chips--field region-cascade">
+            <select v-model="draftProvince" class="drawer-select" aria-label="省份" @change="onDraftProvinceChange">
+              <option v-for="p in provinces" :key="p.adcode" :value="String(p.adcode)">{{ p.name }}</option>
+            </select>
+            <select v-model="draftCity" class="drawer-select" aria-label="地市" @change="onDraftCityChange">
               <option value="">全部地市</option>
               <option v-for="c in cities" :key="c.adcode" :value="String(c.adcode)">{{ c.name }}</option>
+            </select>
+            <select
+              v-model="draftDistrict"
+              class="drawer-select"
+              :class="{ 'is-disabled': !draftCity }"
+              :disabled="!draftCity"
+              aria-label="区县"
+            >
+              <option value="">{{ draftCity ? '全部区县' : '请先选地市' }}</option>
+              <option v-for="d in districts" :key="d.adcode" :value="String(d.adcode)">{{ d.name }}</option>
+            </select>
+            <select
+              v-model="draftTown"
+              class="drawer-select"
+              :class="{ 'is-disabled': !draftDistrict }"
+              :disabled="!draftDistrict"
+              :title="draftDistrict ? '选项来自区内条目原始地名，输入新地名会随条目录入自动出现' : '需先选择区县'"
+              aria-label="乡镇/村"
+            >
+              <option value="">{{ draftTownLabel }}</option>
+              <option v-for="t in draftTowns" :key="t.name" :value="t.name">{{ t.name }}（{{ t.entryCount }}）</option>
             </select>
           </div>
         </div>
@@ -532,6 +649,24 @@ onMounted(async () => {
   color: $color-ink-700;
   background: $color-card;
   outline: none;
+
+  &:focus {
+    border-color: $color-primary-400;
+    box-shadow: 0 0 0 2px rgba(31, 85, 122, 0.12);
+  }
+  &.is-disabled,
+  &:disabled {
+    color: $color-ink-400;
+    background: $color-paper-50;
+    cursor: not-allowed;
+  }
+}
+
+/* 所在地区四级联动：省 / 市 / 区县 / 乡镇村 */
+.region-cascade {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
 }
 
 /* ---------- Tab + 计数 ---------- */
@@ -653,6 +788,9 @@ onMounted(async () => {
     flex-direction: column;
     gap: 9px;
     > b { width: auto; padding-top: 0; }
+  }
+  .region-cascade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   /* Tab 行：Tab 横滑 + 计数同行右侧 */

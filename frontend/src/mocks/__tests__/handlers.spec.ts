@@ -225,6 +225,7 @@ const API_ROUTE_MANIFEST: Array<[string, string]> = [
   ['GET', '/regions'],
   ['GET', '/regions/stats'],
   ['GET', '/regions/:adcode/children'],
+  ['GET', '/regions/:adcode/towns'],
   ['GET', '/regions/:adcode/stats'],
   ['GET', '/categories'],
   ['GET', '/entries'],

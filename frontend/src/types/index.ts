@@ -88,6 +88,8 @@ export interface EntryListParams {
   keyword?: string
   categoryKey?: string
   adcode?: number
+  // 乡镇/村粒度：行政区表只到区县，按条目原始地名描述（regionName）模糊匹配
+  regionName?: string
   tag?: string
   // C5：首页专题 chip 走 taxonomy.Topic 的 key（yellow_river/grand_canal/red），后端按 EntryTopic M2M 过滤
   topicKey?: string

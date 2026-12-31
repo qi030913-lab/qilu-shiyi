@@ -174,11 +174,56 @@ mockRoute('GET', '/regions/stats', () => {
   }))
 })
 
-mockRoute('GET', '/regions/:adcode/children', (ctx) => {
+mockRoute('GET', '/regions/:adcode/children', async (ctx) => {
   const adcode = Number(ctx.params.adcode)
   if (adcode === 370000) return mockRegions
-  // 区县边界阶段 2 接入 GeoJSON，mock 先返回空集
-  return []
+  // 区县列表与地图下钻同源：直接取市界 GeoJSON 的 feature properties
+  if (typeof window === 'undefined') return [] // vitest/node 环境无静态资源，返回空集
+  try {
+    const resp = await fetch(`/geo/${adcode}_full.json`)
+    if (!resp.ok) return []
+    const geo = (await resp.json()) as {
+      features?: { properties: { adcode: number; name: string; center?: [number, number]; centroid?: [number, number] } }[]
+    }
+    return (geo.features ?? []).map((f) => ({
+      adcode: f.properties.adcode,
+      name: f.properties.name,
+      level: 'district',
+      parentAdcode: adcode,
+      center: f.properties.center ?? f.properties.centroid ?? [0, 0],
+    }))
+  } catch {
+    return []
+  }
+})
+
+mockRoute('GET', '/regions/:adcode/towns', async (ctx) => {
+  const adcode = Number(ctx.params.adcode)
+  if (typeof window === 'undefined') return [] // vitest/node 环境无静态资源
+  try {
+    // 与 children 同源：从市界 GeoJSON 取区县短名，再从条目原始地名提取区县名之后的细粒度部分
+    const resp = await fetch(`/geo/${Math.floor(adcode / 100) * 100}_full.json`)
+    if (!resp.ok) return []
+    const geo = (await resp.json()) as {
+      features?: { properties: { adcode: number; name: string } }[]
+    }
+    const district = (geo.features ?? []).find((f) => f.properties.adcode === adcode)
+    if (!district) return []
+    const anchor = district.properties.name
+    const counter = new Map<string, number>()
+    mockEntries
+      .filter((e) => e.adcode === adcode && e.regionName.includes(anchor))
+      .forEach((e) => {
+        const idx = e.regionName.indexOf(anchor)
+        const tail = e.regionName.slice(idx + anchor.length).trim()
+        if (tail) counter.set(tail, (counter.get(tail) ?? 0) + 1)
+      })
+    return [...counter.entries()]
+      .map(([name, entryCount]) => ({ name, entryCount }))
+      .sort((a, b) => b.entryCount - a.entryCount || a.name.localeCompare(b.name))
+  } catch {
+    return []
+  }
 })
 
 mockRoute('GET', '/regions/:adcode/stats', (ctx) => {
@@ -221,6 +266,7 @@ mockRoute('GET', '/entries', (ctx) => {
   const keyword = ctx.query.get('keyword')?.trim()
   const categoryKey = ctx.query.get('categoryKey') ?? undefined
   const adcode = ctx.query.get('adcode') ? Number(ctx.query.get('adcode')) : undefined
+  const regionName = ctx.query.get('regionName')?.trim()
   const tag = ctx.query.get('tag') ?? undefined
   const topicKey = ctx.query.get('topicKey') ?? undefined
   const status = ctx.query.get('status') ?? undefined
@@ -239,10 +285,15 @@ mockRoute('GET', '/entries', (ctx) => {
   }
   if (categoryKey) items = items.filter((e) => e.categoryKey === categoryKey)
   if (adcode) {
-    // 选市时同时匹配下辖区县（adcode 前四位相同）
-    const prefix = String(adcode).slice(0, 4)
-    items = items.filter((e) => String(e.adcode).startsWith(prefix))
+    // 市级码（xx00）匹配下辖区县（adcode 前四位相同）；区县级码精确匹配
+    if (adcode % 100 === 0) {
+      const prefix = String(adcode).slice(0, 4)
+      items = items.filter((e) => String(e.adcode).startsWith(prefix))
+    } else {
+      items = items.filter((e) => e.adcode === adcode)
+    }
   }
+  if (regionName) items = items.filter((e) => e.regionName.includes(regionName))
   if (tag) items = items.filter((e) => e.tags.includes(tag))
   if (topicKey) {
     const roots = MOCK_TOPIC_KEYWORDS[topicKey] ?? []

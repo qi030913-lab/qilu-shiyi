@@ -7,7 +7,7 @@ import { useMapStore } from '@/stores/map'
 import { useCommonStore } from '@/stores/common'
 import { useSiteStore } from '@/stores/site'
 import { getPlatformStats, getLatestNews } from '@/api/stats'
-import { getRegionStats, getRegions, type RegionStat } from '@/api/region'
+import { getRegionStats, getRegions, getRegionChildren, getRegionTowns, type RegionStat, type RegionTown } from '@/api/region'
 import { listEntries } from '@/api/entry'
 import { listWorks } from '@/api/work'
 import { categorySubtitles } from '@/constants/labels'
@@ -77,6 +77,7 @@ const mapLayer = ref<'map' | 'satellite'>('map')
 // ---- 右栏数据 ----
 const stats = ref<PlatformStat[]>([])
 const news = ref<NewsItem[]>([])
+const provinces = ref<Region[]>([])
 const cities = ref<Region[]>([])
 // 右栏统计/动态首载骨架：数据区不再空白弹入
 const railLoading = ref(true)
@@ -91,6 +92,14 @@ const worksLoading = ref(false)
 
 // ---- 左侧检索面板（topic/source 存 chip key；topic key 对齐 taxonomy.Topic）----
 const cityAdcode = ref('')
+// 行政区四级联动（与条目页筛选面板同链路）：省 → 市 → 区县 → 乡镇/村
+const provinceCode = ref('370000')
+const districtCode = ref('')
+const homeDistricts = ref<Region[]>([])
+const districtsLoading = ref(false)
+const townName = ref('')
+const homeTowns = ref<RegionTown[]>([])
+const townsLoading = ref(false)
 const statusKey = ref('all')
 const topic = ref('')
 const source = ref('')
@@ -168,6 +177,10 @@ async function loadRailData() {
     ])
     stats.value = statResp
     news.value = newsResp
+    provinces.value = regionResp.filter((r) => r.adcode === 370000)
+    if (!provinces.value.length) {
+      provinces.value = [{ adcode: 370000, name: '山东省', level: 'province', center: [118.31, 36.07] }]
+    }
     cities.value = regionResp.filter((r) => r.adcode !== 370000)
   } finally {
     railLoading.value = false
@@ -211,7 +224,10 @@ function chooseLayer(layer: 'map' | 'satellite') {
 
 function searchEntries() {
   const query: Record<string, string> = {}
-  if (cityAdcode.value) query.adcode = cityAdcode.value
+  // 区县选中时优先用区县码（条目页兼容市/区县两粒度），否则用地市码
+  const effectiveAdcode = districtCode.value || cityAdcode.value
+  if (effectiveAdcode) query.adcode = effectiveAdcode
+  if (townName.value.trim()) query.regionName = townName.value.trim()
   if (statusKey.value !== 'all') query.status = statusKey.value
   // C5 修链：chip key 对齐 taxonomy.Topic（yellow_river/grand_canal/red），改传 topicKey；
   // 旧实现误传中文 label 作 tag，Tag 表无此名，跳转后筛选必空
@@ -219,6 +235,57 @@ function searchEntries() {
   // 一期已知缺口：后端 list_entries 不接收 source 过滤，参数仅承载选中态，落地后被静默忽略
   if (source.value) query.source = source.value
   router.push({ path: '/entries', query })
+}
+
+// 选定地市后懒加载下辖区县（与条目页 /regions/{adcode}/children 同源）
+async function loadHomeDistricts(adcode: string) {
+  if (!adcode) {
+    homeDistricts.value = []
+    return
+  }
+  districtsLoading.value = true
+  try {
+    homeDistricts.value = await getRegionChildren(Number(adcode))
+  } finally {
+    districtsLoading.value = false
+  }
+}
+
+watch(cityAdcode, (val) => {
+  districtCode.value = ''
+  void loadHomeDistricts(val)
+})
+
+// 乡镇/村下拉选项：选定区县后按区内条目原始地名聚合拉取（词表导入后仅换后端数据源）
+async function loadHomeTowns(adcode: string) {
+  if (!adcode) {
+    homeTowns.value = []
+    return
+  }
+  townsLoading.value = true
+  try {
+    homeTowns.value = await getRegionTowns(Number(adcode))
+  } finally {
+    townsLoading.value = false
+  }
+}
+
+watch(districtCode, (val) => {
+  townName.value = ''
+  void loadHomeTowns(val)
+})
+
+const homeTownLabel = computed(() => {
+  if (!districtCode.value) return '请先选区县'
+  if (townsLoading.value) return '乡镇加载中…'
+  return homeTowns.value.length ? '全部乡镇/村' : '暂无乡镇/村数据'
+})
+
+function onHomeProvinceChange() {
+  cityAdcode.value = ''
+  districtCode.value = ''
+  townName.value = ''
+  homeDistricts.value = []
 }
 
 function pickChip(group: 'status' | 'topic' | 'source', key: string) {
@@ -330,24 +397,35 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
             <p class="home-filter__name"><InkIcon name="home" :size="16" /> 按来源</p>
             <div class="home-filter__selects">
               <label class="home-filter__select">
-                <select disabled>
-                  <option>山东省</option>
+                <select v-model="provinceCode" aria-label="省份" @change="onHomeProvinceChange">
+                  <option v-for="p in provinces" :key="p.adcode" :value="String(p.adcode)">{{ p.name }}</option>
                 </select>
               </label>
               <label class="home-filter__select">
-                <select v-model="cityAdcode" :disabled="railLoading">
+                <select v-model="cityAdcode" :disabled="railLoading" aria-label="地市">
                   <option value="">{{ railLoading ? '地市加载中…' : '选择地市' }}</option>
                   <option v-for="c in cities" :key="c.adcode" :value="String(c.adcode)">{{ c.name }}</option>
                 </select>
               </label>
               <label class="home-filter__select">
-                <select disabled>
-                  <option>选择区县</option>
+                <select
+                  v-model="districtCode"
+                  :disabled="!cityAdcode"
+                  aria-label="区县"
+                >
+                  <option value="">{{ cityAdcode ? (districtsLoading ? '区县加载中…' : '全部区县') : '请先选地市' }}</option>
+                  <option v-for="d in homeDistricts" :key="d.adcode" :value="String(d.adcode)">{{ d.name }}</option>
                 </select>
               </label>
               <label class="home-filter__select">
-                <select disabled>
-                  <option>选择乡镇/村</option>
+                <select
+                  v-model="townName"
+                  :disabled="!districtCode"
+                  :title="districtCode ? '选项来自区内条目原始地名' : '需先选择区县'"
+                  aria-label="乡镇/村"
+                >
+                  <option value="">{{ homeTownLabel }}</option>
+                  <option v-for="t in homeTowns" :key="t.name" :value="t.name">{{ t.name }}（{{ t.entryCount }}）</option>
                 </select>
               </label>
             </div>
