@@ -39,7 +39,7 @@ class AiMessage(TimeStampedModel):
     )
     role = models.CharField("角色", max_length=16)  # user / assistant
     content = models.TextField("内容")
-    feedback = models.CharField("有用反馈", max_length=8, blank=True, default="")  # "" / up / down
+    feedback = models.CharField("有用反馈", max_length=8, blank=True, default="", db_default="")  # "" / up / down
 
     class Meta:
         db_table = "ai_messages"

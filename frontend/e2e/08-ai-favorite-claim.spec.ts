@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { authed, loginAs, loginToken, STUDENT } from './helpers'
+import { authed, loginAs, loginToken, STUDENT, TEACHER } from './helpers'
 
 // 链路 8：AI 引用卡 → 收藏切换 → 续写认领（学生主链路收尾）
 test.describe('链路8 AI 引用卡 / 收藏 / 认领', () => {
@@ -53,11 +53,25 @@ test.describe('链路8 AI 引用卡 / 收藏 / 认领', () => {
       authed(request, token, 'get', '/claims'),
     ])
     const claimedIds = new Set(claims.body.map((c: { entryId: number }) => c.entryId))
+    const activeCount = claims.body.filter(
+      (c: { status: string }) => c.status === 'pending' || c.status === 'approved',
+    ).length
     const target = entries.items.find((e: { id: number }) => !claimedIds.has(e.id))
     test.skip(!target, '可续写条目均已被该学生认领，无可测对象')
+    test.skip(activeCount >= 3, '学生已达同时认领上限（3 条），无可测空间')
 
     await page.goto(`/entries/${target.id}`)
     await page.getByRole('button', { name: /续写认领/ }).click()
     await expect(page.locator('.ink-toast__msg').first()).toContainText('续写认领已提交')
+
+    // 清场：拒绝刚创建的认领释放上限名额，保证用例可重复执行（认领理由非冒烟前缀，cleanup_smoke 不清）
+    const after = await authed(request, token, 'get', '/claims')
+    const created = after.body.find((c: { entryId: number }) => c.entryId === target.id)
+    if (created) {
+      const teacherToken = await loginToken(request, TEACHER)
+      await authed(request, teacherToken, 'post', `/workspace/claims/${created.id}/reject`, {
+        reason: 'E2E 清场释放认领名额',
+      })
+    }
   })
 })

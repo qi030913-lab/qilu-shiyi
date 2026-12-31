@@ -44,9 +44,8 @@ test.describe('链路1 匿名浏览', () => {
   test('首页分类入口携带 categoryKey 跳到列表', async ({ page }) => {
     await page.goto('/')
     const catLink = page.locator('.home-cats__item').first()
-    await expect(catLink).toBeVisible()
-    const href = await catLink.getAttribute('href')
-    expect(href).toMatch(/^\/entries\?categoryKey=/)
+    // 等待真实分类卡加载（骨架屏同用 .home-cats__item 类但无 href），避免读到骨架态
+    await expect(catLink).toHaveAttribute('href', /^\/entries\?categoryKey=/)
     await catLink.click()
     await expect(page).toHaveURL(/\/entries\?categoryKey=/)
     await expect(page.locator('.entry-card').first()).toBeVisible()
