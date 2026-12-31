@@ -1521,7 +1521,7 @@ watch(
 }
 
 // ---------- 桌面档（>860px）：左图右文、操作 / 元信息浮于图片右下 ----------
-@media (min-width: 861px) {
+@include respond-from(tablet) {
   .entry-hero__stage { height: 430px; }
   .entry-hero__veil {
     background:
@@ -1560,7 +1560,7 @@ watch(
 }
 
 // ---------- 响应式：平板 ----------
-@media (max-width: 1180px) {
+@include respond-to(laptop) {
   .entry-grid { grid-template-columns: 1fr; }
   .intro-layout { grid-template-columns: 1fr; }
   .quote-card {
@@ -1570,7 +1570,7 @@ watch(
 }
 
 // ---------- 响应式：手机（对照 手机版4 原型） ----------
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .entry-wrap { padding-top: 12px; }
 
   // 面包屑让位给 Hero 顶部返回钮
@@ -1850,10 +1850,11 @@ watch(
 </style>
 
 <style lang="scss">
+@use '@/styles/mixins' as *;
 // 条目页移动端顶栏 / 页脚适配（对齐参考 entry.css 的 .page-entry 作用域规则）。
 // 用 body:has(.entry-wrap) 限定仅详情页生效，不改全局 styles/ 与共享布局组件；
 // 不支持 :has 的浏览器整条忽略，退回常规顶栏，无副作用。
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   body:has(.entry-wrap) {
     // 浅渐变底保证品牌字在深色调照片上可读
     .app-header {

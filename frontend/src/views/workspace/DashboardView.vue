@@ -220,7 +220,7 @@ onMounted(async () => {
   .dash-cols { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .dash-cols { gap: 12px; }
   .usage-chart { min-height: 220px; }
 }

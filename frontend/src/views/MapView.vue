@@ -1304,7 +1304,7 @@ const featuredOrg = computed(
 }
 
 // ---------- 响应式（对齐参考断点 1180 / 860） ----------
-@media (max-width: 1180px) {
+@include respond-to(laptop) {
   .map-bottom {
     grid-template-columns: 1fr;
   }
@@ -1313,7 +1313,7 @@ const featuredOrg = computed(
   }
 }
 
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .map-page {
     overflow-x: clip;
   }

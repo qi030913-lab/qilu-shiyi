@@ -88,5 +88,6 @@ declare module 'vue' {
     WorkCardSkeleton: typeof import('./components/common/WorkCardSkeleton.vue')['default']
     WorksIcon: typeof import('./components/works/WorksIcon.vue')['default']
     WorkspaceLayout: typeof import('./components/layout/WorkspaceLayout.vue')['default']
+    WorkSubmitDialog: typeof import('./components/works/WorkSubmitDialog.vue')['default']
   }
 }

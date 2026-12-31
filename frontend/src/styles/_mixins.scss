@@ -1,6 +1,7 @@
 // ================================================================
 // 通用 mixin：响应式断点、排版工具、毛玻璃、宣纸纹理、卡片
-// 断点对齐原型双视口：PC 1440 / 小屏笔记本 1024 / 平板 768 / 手机 390
+// 断点：原型双视口 PC 1440 / 平板 768 / 手机 390；
+// 全站事实断点 tablet 860（移动布局切换）/ laptop 1180（小屏笔记本）已收编，新代码统一走 mixin。
 // ================================================================
 @use 'variables' as *;
 
@@ -8,8 +9,12 @@
 @mixin respond-to($bp) {
   @if $bp == xl {
     @media (max-width: 1440px) { @content; }
+  } @else if $bp == laptop {
+    @media (max-width: 1180px) { @content; }
   } @else if $bp == lg {
     @media (max-width: 1024px) { @content; }
+  } @else if $bp == tablet {
+    @media (max-width: 860px) { @content; }
   } @else if $bp == md {
     @media (max-width: 768px) { @content; }
   } @else if $bp == sm {
@@ -21,8 +26,12 @@
 @mixin respond-from($bp) {
   @if $bp == md {
     @media (min-width: 769px) { @content; }
+  } @else if $bp == tablet {
+    @media (min-width: 861px) { @content; }
   } @else if $bp == lg {
     @media (min-width: 1025px) { @content; }
+  } @else if $bp == laptop {
+    @media (min-width: 1181px) { @content; }
   } @else if $bp == xl {
     @media (min-width: 1441px) { @content; }
   }

@@ -133,7 +133,7 @@ const icpLine = computed(() => footerCfg.value.icpNumber || footerCfg.value.icpT
     opacity: 0.5;
   }
 
-  @media (max-width: 860px) {
+  @include respond-to(tablet) {
     // 移动原型无页脚，底部导航由 TabBar 承载（参考版全 8 页同此规则）
     display: none;
   }

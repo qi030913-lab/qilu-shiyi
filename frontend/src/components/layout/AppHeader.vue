@@ -388,7 +388,7 @@ function go(path: string) {
   }
 }
 
-@media (max-width: 1180px) {
+@include respond-to(laptop) {
   .main-nav__link {
     padding: 8px 9px;
     font-size: 14.5px;
@@ -402,7 +402,7 @@ function go(path: string) {
 }
 
 // ---- 响应式：手机 ----
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .app-header {
     height: auto;
     backdrop-filter: none;

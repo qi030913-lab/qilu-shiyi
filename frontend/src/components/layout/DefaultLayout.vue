@@ -34,7 +34,7 @@ import AnnouncementBar from '@/components/siteops/AnnouncementBar.vue'
   &__main {
     flex: 1;
     // 移动端给固定底栏让位
-    @media (max-width: 860px) {
+    @include respond-to(tablet) {
       padding-bottom: calc(#{$tabbar-height} + env(safe-area-inset-bottom));
     }
   }

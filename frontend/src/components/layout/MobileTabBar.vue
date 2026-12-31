@@ -71,7 +71,7 @@ const icons: Record<string, string> = {
   }
 
   // 仅移动端显示，并为页面内容预留底部安全距离
-  @media (max-width: 860px) {
+  @include respond-to(tablet) {
     display: flex;
   }
 }

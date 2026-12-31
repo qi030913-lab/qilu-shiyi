@@ -193,7 +193,7 @@ onMounted(async () => {
   margin-bottom: $sp-4;
 }
 
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .class-grid {
     grid-template-columns: 1fr;
     gap: 12px;

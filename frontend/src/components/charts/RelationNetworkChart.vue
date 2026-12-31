@@ -126,7 +126,7 @@ import { avatarTone as toneOf } from '@/utils/avatar'
 }
 
 /* 手机：hub 胶囊置顶，节点纵向小卡（对照手机版6） */
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .net-graph {
     height: auto;
     display: flex;

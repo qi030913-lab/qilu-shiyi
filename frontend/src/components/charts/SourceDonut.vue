@@ -121,7 +121,7 @@ const option = computed<EChartsOption>(
   }
 }
 
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .course-box { flex-direction: column; gap: 8px; }
   .course-chart { width: 112px; height: 112px; }
   .course-legend {

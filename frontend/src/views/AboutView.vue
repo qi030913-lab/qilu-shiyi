@@ -1039,7 +1039,7 @@ const roadmapView = computed(() =>
   color: rgba(44, 62, 72, 0.72);
 }
 // 为绝对定位的竖排文案预留右侧留白，避免压住第 3 年统计卡
-@media (min-width: 1181px) {
+@include respond-from(laptop) {
   .roadmap-flow { margin-right: 118px; }
 }
 
@@ -1106,7 +1106,7 @@ const roadmapView = computed(() =>
   }
 }
 
-@media (max-width: 1180px) {
+@include respond-to(laptop) {
   .about-grid--3 {
     grid-template-columns: 1fr;
 
@@ -1116,7 +1116,7 @@ const roadmapView = computed(() =>
   .anchor-band { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   // 手机版7：关于页 Hero 标题降到 38px（about.css .page-about 页级覆盖）
   :deep(.page-hero .page-hero__title) {
     font-size: 38px;

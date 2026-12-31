@@ -578,13 +578,13 @@ function openMessages() {
   .ws-nav a { padding: 8px 8px; font-size: 14px; }
 }
 
-@media (max-width: 1180px) {
+@include respond-to(laptop) {
   .ws-brand__text small { display: none; }
   .ws-nav a { padding: 8px 9px; font-size: 14.5px; }
 }
 
 // ---------- 响应式：手机 ≤860（teacher.css 移动重排） ----------
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .ws-header {
     height: 60px;
     background: transparent;

@@ -493,7 +493,7 @@ function avatarTone(name: string): string {
 }
 
 // ---------- 首页条带卡移动档：封面 4:3 + 标签压角 + 作者数据同行 ----------
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .entry-card--home {
     .entry-card__cover { aspect-ratio: 4 / 3; }
     .entry-card__tag--cover {

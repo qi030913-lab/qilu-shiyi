@@ -679,11 +679,11 @@ onMounted(async () => {
 /* ---------- 分页：统一分页条 InkPagination ---------- */
 
 /* ---------- 响应式（对齐 entries.css 断点） ---------- */
-@media (max-width: 1180px) {
+@include respond-to(laptop) {
   .entries-wrap { max-width: 880px; }
 }
 
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .entries-wrap { padding-top: 12px; }
 
   /* 分类横滑（负边距抵消全局 container 移动端 14px 内边距，实现出血横滑） */

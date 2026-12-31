@@ -95,7 +95,7 @@ h3 {
   }
 }
 
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .planned-grid { grid-template-columns: 1fr; }
 }
 </style>

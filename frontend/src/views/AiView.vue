@@ -1681,7 +1681,7 @@ function shuffleGroup() {
   }
 }
 
-@media (max-width: 1180px) {
+@include respond-to(laptop) {
   .ai-caps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1690,7 +1690,7 @@ function shuffleGroup() {
   }
 }
 
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   // 命名 Hero 移动端收窄（ai.css .hero--titled；PageHero 为共享组件，此处深层覆盖）
   .ai-view {
     :deep(.page-hero__title) {

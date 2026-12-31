@@ -171,7 +171,7 @@ const sloganParts = computed(() => props.subtitle.split(/(·)/))
     flex-wrap: wrap;
   }
 
-  @media (max-width: 860px) {
+  @include respond-to(tablet) {
     min-height: 0;
     margin-top: 0;
     padding-top: 0;

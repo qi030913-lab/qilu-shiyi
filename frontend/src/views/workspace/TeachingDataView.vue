@@ -525,7 +525,7 @@ onMounted(async () => {
   cursor: not-allowed;
 }
 
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .usage-chart--lg { height: 220px; }
 }
 </style>

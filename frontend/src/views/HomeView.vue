@@ -1429,7 +1429,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
   }
 }
 
-@media (max-width: 1180px) {
+@include respond-to(laptop) {
   .home-board__grid {
     grid-template-columns: 220px minmax(0, 1fr);
   }
@@ -1446,7 +1446,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
   }
 }
 
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .home-hero {
     min-height: 0;
     margin-top: 0;

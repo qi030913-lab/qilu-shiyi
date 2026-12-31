@@ -538,7 +538,7 @@ const showSubmit = ref(false)
     min-height: 282px;
   }
 
-  @media (max-width: 860px) {
+  @include respond-to(tablet) {
     &--growth {
       min-height: 168px;
     }
@@ -833,7 +833,7 @@ const showSubmit = ref(false)
 }
 
 /* ---------- 响应式：手机 ---------- */
-@media (max-width: 860px) {
+@include respond-to(tablet) {
   .works-page { overflow-x: clip; }
   .works-wrap { padding-top: 14px; }
 
