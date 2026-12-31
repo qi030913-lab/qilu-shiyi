@@ -37,6 +37,31 @@ export interface EntryCreateResult {
 export const createEntry = (payload: EntryCreatePayload) =>
   request<EntryCreateResult>('POST', '/entries', undefined, payload as unknown as Record<string, unknown>)
 
+export interface EntryUpdatePayload {
+  title?: string
+  categoryKey?: string
+  adcode?: number
+  regionName?: string
+  summary?: string
+  content?: string
+  tags?: string[]
+  mediaIds?: number[]
+  reason?: string
+}
+
+// 编辑本人草稿/待审/驳回条目；草稿与驳回编辑后后端自动重新送审
+export const updateEntry = (id: number, payload: EntryUpdatePayload) =>
+  request<{ id: number; status: string }>(
+    'PATCH',
+    `/entries/${id}`,
+    undefined,
+    payload as unknown as Record<string, unknown>,
+  )
+
+// 撤回本人待审条目（转草稿）
+export const withdrawEntry = (id: number) =>
+  request<{ id: number; status: string }>('POST', `/entries/${id}/withdraw`)
+
 export const listEntries = (params: EntryListParams = {}) =>
   request<PageResult<EntrySummary>>('GET', '/entries', params as Record<string, unknown>)
 

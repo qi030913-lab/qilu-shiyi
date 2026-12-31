@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // 条目投稿（补页）：先 /media/uploads 传图拿 id，再 POST /entries 落 pending
-// 并自动建审核任务，教师在工作台审核
+// 并自动建审核任务，教师在工作台审核；?edit=<id> 进入编辑模式（PATCH 本人草稿/待审/驳回条目）
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/ink/PageHero.vue'
 import InkButton from '@/components/ink/InkButton.vue'
 import InkInput from '@/components/ink/InkInput.vue'
@@ -11,7 +11,7 @@ import EmptyState from '@/components/ink/EmptyState.vue'
 import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCommonStore } from '@/stores/common'
-import { createEntry } from '@/api/entry'
+import { createEntry, getEntry, updateEntry } from '@/api/entry'
 import {
   ACCEPTED_IMAGE_TYPES,
   MAX_SUBMISSION_IMAGES,
@@ -23,8 +23,17 @@ import { getRegions } from '@/api/region'
 import type { Category, Region, UploadedMedia } from '@/types'
 
 const router = useRouter()
+const route = useRoute()
 const auth = useAuthStore()
 const common = useCommonStore()
+
+// 编辑模式：?edit=<id> 载入本人条目预填，提交走 PATCH（草稿/驳回编辑后重新送审）
+const editId = computed(() => {
+  const raw = route.query.edit
+  const id = Number(typeof raw === 'string' ? raw : Array.isArray(raw) ? raw[0] : NaN)
+  return Number.isInteger(id) && id > 0 ? id : null
+})
+const isEdit = computed(() => editId.value !== null)
 
 const categories = ref<Category[]>([])
 const cities = ref<Region[]>([])
@@ -58,6 +67,33 @@ onMounted(async () => {
     const [cats, regions] = await Promise.all([getCategories(), getRegions(370000)])
     categories.value = cats
     cities.value = regions.filter((r) => r.level === 'city')
+    if (editId.value !== null) {
+      const detail = await getEntry(editId.value)
+      form.title = detail.title
+      form.categoryKey = detail.categoryKey
+      form.adcode = detail.adcode
+      form.tags = detail.tags.join('、')
+      form.summary = detail.summary
+      form.content = detail.content
+      form.sourceDoc = detail.sourceDoc ?? ''
+      form.agreement = true
+      images.value = detail.mediaList.map((m) => ({
+        localUrl: m.url,
+        name: m.caption || '已上传素材',
+        status: 'done' as const,
+        media: {
+          id: m.id,
+          type: m.type,
+          url: m.url,
+          originalName: m.caption || '',
+          mime: '',
+          sizeBytes: 0,
+          isLowQuality: m.isLowQuality ?? false,
+        },
+      }))
+    }
+  } catch {
+    // 拦截器已提示；编辑载入失败时回落空表单
   } finally {
     formLoading.value = false
   }
@@ -153,27 +189,48 @@ async function onSubmit() {
   }
   const region = cities.value.find((r) => r.adcode === form.adcode)
   submitting.value = true
+  const tags = form.tags
+    .split(/[,，、]/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 5)
+  const mediaIds = images.value.filter((i) => i.media).map((i) => i.media!.id)
   try {
-    const result = await createEntry({
-      title: form.title.trim(),
-      categoryKey: form.categoryKey,
-      adcode: form.adcode,
-      regionName: region?.name ?? '',
-      summary: form.summary.trim(),
-      content: form.content.trim(),
-      tags: form.tags
-        .split(/[,，、]/)
-        .map((t) => t.trim())
-        .filter(Boolean)
-        .slice(0, 5),
-      ...(form.sourceDoc.trim() ? { sourceDoc: form.sourceDoc.trim() } : {}),
-      mediaIds: images.value.map((i) => i.media!.id),
-    })
-    createdId.value = result.id
-    submitted.value = true
-    common.showToast('投稿已提交，等待教师审核', 'success')
+    if (isEdit.value && editId.value !== null) {
+      const result = await updateEntry(editId.value, {
+        title: form.title.trim(),
+        categoryKey: form.categoryKey,
+        adcode: form.adcode,
+        regionName: region?.name ?? '',
+        summary: form.summary.trim(),
+        content: form.content.trim(),
+        tags,
+        mediaIds,
+      })
+      createdId.value = result.id
+      submitted.value = true
+      common.showToast(
+        result.status === 'pending' ? '修改已提交，等待教师审核' : '修改已保存',
+        'success',
+      )
+    } else {
+      const result = await createEntry({
+        title: form.title.trim(),
+        categoryKey: form.categoryKey,
+        adcode: form.adcode,
+        regionName: region?.name ?? '',
+        summary: form.summary.trim(),
+        content: form.content.trim(),
+        tags,
+        ...(form.sourceDoc.trim() ? { sourceDoc: form.sourceDoc.trim() } : {}),
+        mediaIds,
+      })
+      createdId.value = result.id
+      submitted.value = true
+      common.showToast('投稿已提交，等待教师审核', 'success')
+    }
   } catch {
-    common.showToast('提交失败，请稍后重试', 'error')
+    // 拦截器已统一提示错误
   } finally {
     submitting.value = false
   }
@@ -198,7 +255,7 @@ function resetForm() {
 
 <template>
   <div>
-    <PageHero compact title="条目投稿" subtitle="把家乡的故事讲给更多人听 · 师生共建齐鲁文化档案" />
+    <PageHero compact :title="isEdit ? '编辑投稿' : '条目投稿'" subtitle="把家乡的故事讲给更多人听 · 师生共建齐鲁文化档案" />
 
     <section class="container submit-page">
       <EmptyState v-if="!auth.isLoggedIn" text="登录后即可投稿与认领续写" hint="投稿内容经教师审核后将收入齐鲁拾遗条目库">
@@ -212,7 +269,7 @@ function resetForm() {
       <!-- 提交成功态 -->
       <div v-else-if="submitted" class="card success-card">
         <span class="success-card__icon"><InkIcon name="check" :size="34" /></span>
-        <h1 class="brush-title">投稿已提交</h1>
+        <h1 class="brush-title">{{ isEdit ? '修改已提交' : '投稿已提交' }}</h1>
         <p>工单编号 {{ createdId }}，教师审核通过后将自动发布并通知你。</p>
         <div class="success-card__actions">
           <InkButton @click="router.push('/entries')"><InkIcon name="book" :size="16" /> 浏览条目</InkButton>

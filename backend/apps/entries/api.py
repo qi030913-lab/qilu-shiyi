@@ -26,6 +26,7 @@ from apps.common.choices import (
     EntryStatus,
     GeoPrecision,
     ReviewTargetType,
+    ReviewTaskStatus,
 )
 from apps.curation.models import CurationReview
 from apps.entries.models import Claim, ClaimParticipant, Entry, EntryRelation, EntryTag
@@ -40,7 +41,9 @@ from apps.entries.schemas import (
     EntryCreateOut,
     EntryDetailOut,
     EntryMediaOut,
+    EntryMutationOut,
     EntrySummaryOut,
+    EntryUpdateIn,
     ToggleOut,
 )
 from apps.geo.models import Region
@@ -461,6 +464,86 @@ def create_entry(request, payload: EntryCreateIn):
             reason=payload.reason or "",
         )
     return {"id": entry.id, "status": entry.status, "createdAt": iso(entry.created_at)}
+
+
+EDITABLE_ENTRY_STATUSES = (EntryStatus.DRAFT, EntryStatus.PENDING, EntryStatus.REJECTED)
+
+
+def _owned_editable_entry(request, entry_id: int) -> Entry:
+    entry = Entry.objects.filter(id=entry_id, deleted_at__isnull=True).first()
+    if entry is None:
+        raise not_found("条目不存在或已删除", "entry_not_found")
+    user: User = request.auth
+    # 自助编辑/撤回仅限本人投稿；教师/管理员治理走控制台 /console/entries
+    if entry.author_id != user.id:
+        raise forbidden("只能操作本人投稿的条目", "forbidden")
+    return entry
+
+
+@router.patch("/entries/{entry_id}", response=EntryMutationOut, auth=BearerAuth(), summary="编辑本人草稿/待审/驳回条目（草稿与驳回编辑后重新送审）")
+def update_entry(request, entry_id: int, payload: EntryUpdateIn):
+    entry = _owned_editable_entry(request, entry_id)
+    if entry.status not in EDITABLE_ENTRY_STATUSES:
+        raise conflict("已发布条目不可自助编辑，请联系管理员治理", "entry_not_editable")
+    user: User = request.auth
+    with transaction.atomic():
+        if payload.title is not None:
+            entry.title = payload.title.strip()
+        if payload.summary is not None:
+            entry.summary = payload.summary.strip()
+        if payload.content is not None:
+            entry.content = payload.content.strip()
+        if payload.regionName is not None:
+            entry.region_name = payload.regionName
+        if payload.categoryKey is not None:
+            category = Category.objects.filter(key=payload.categoryKey, is_active=True).first()
+            if category is None:
+                raise ApiError(422, f"未知分类：{payload.categoryKey}", "unknown_category")
+            entry.category = category
+        if payload.adcode is not None:
+            region = Region.objects.filter(adcode=payload.adcode).first()
+            if region is None:
+                raise ApiError(422, f"未知行政区代码：{payload.adcode}", "unknown_region")
+            entry.region = region
+            entry.location_lng = region.center_lng
+            entry.location_lat = region.center_lat
+        if payload.tags is not None:
+            entry.entry_tags.all().delete()
+            for name in payload.tags[:10]:
+                name = name.strip()
+                if not name:
+                    continue
+                tag, _ = Tag.objects.get_or_create(name=name)
+                EntryTag.objects.get_or_create(entry=entry, tag=tag)
+        if payload.mediaIds is not None:
+            entry.media_list.all().delete()
+            _attach_entry_media(entry, user, payload.mediaIds)
+        resubmit = entry.status in (EntryStatus.DRAFT, EntryStatus.REJECTED)
+        if resubmit:
+            entry.status = EntryStatus.PENDING
+        entry.save()
+        if resubmit:
+            ReviewTask.objects.create(
+                target_type=ReviewTargetType.ENTRY,
+                target_id=entry.id,
+                submitted_by=user,
+                reason=payload.reason or "",
+            )
+    return EntryMutationOut(id=entry.id, status=entry.status)
+
+
+@router.post("/entries/{entry_id}/withdraw", response=EntryMutationOut, auth=BearerAuth(), summary="撤回本人待审条目（转草稿，撤销待审单）")
+def withdraw_entry(request, entry_id: int):
+    entry = _owned_editable_entry(request, entry_id)
+    if entry.status != EntryStatus.PENDING:
+        raise conflict("仅待审核条目可撤回", "entry_not_pending")
+    with transaction.atomic():
+        entry.status = EntryStatus.DRAFT
+        entry.save(update_fields=["status", "updated_at"])
+        ReviewTask.objects.filter(
+            target_type=ReviewTargetType.ENTRY, target_id=entry.id, status=ReviewTaskStatus.PENDING
+        ).delete()
+    return EntryMutationOut(id=entry.id, status=entry.status)
 
 
 # ---------- 续写认领 ----------

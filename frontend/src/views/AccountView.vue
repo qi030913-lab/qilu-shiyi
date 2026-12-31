@@ -21,6 +21,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '@/api/profile'
+import { withdrawEntry } from '@/api/entry'
 import type {
   EntryStatus,
   EntrySummary,
@@ -150,6 +151,21 @@ onMounted(async () => {
 
 function isVisibleEntry(status: EntryStatus): boolean {
   return status === 'published' || status === 'featured'
+}
+
+async function onWithdraw(id: number) {
+  try {
+    await withdrawEntry(id)
+    common.showToast('已撤回，条目转为草稿，可继续编辑后重投', 'success')
+    const [subPage, statsRes] = await Promise.all([
+      getMySubmissions({ page: 1, pageSize: 5 }),
+      getMyStats(),
+    ])
+    submissions.value = subPage.items
+    stats.value = statsRes
+  } catch {
+    // 拦截器已提示
+  }
 }
 
 function formatDateTime(iso: string): string {
@@ -391,6 +407,23 @@ function logout() {
                       <p>{{ s.summary }}</p>
                       <span class="submission-row__meta">
                         {{ s.categoryLabel }} · {{ s.regionName }} · {{ s.updatedAt.slice(0, 10) }}
+                      </span>
+                      <span class="submission-row__actions">
+                        <RouterLink
+                          v-if="s.status === 'rejected' || s.status === 'draft'"
+                          :to="`/submit?edit=${s.id}`"
+                          class="submission-row__act"
+                        >
+                          <InkIcon name="edit" :size="13" /> {{ s.status === 'rejected' ? '修改重投' : '继续编辑' }}
+                        </RouterLink>
+                        <button
+                          v-if="s.status === 'pending'"
+                          type="button"
+                          class="submission-row__act is-danger"
+                          @click="onWithdraw(s.id)"
+                        >
+                          <InkIcon name="close" :size="13" /> 撤回
+                        </button>
                       </span>
                     </span>
                   </div>
@@ -866,6 +899,26 @@ function logout() {
   &__arrow {
     flex-shrink: 0;
     color: $color-ink-400;
+  }
+
+  &__actions {
+    display: flex;
+    gap: $sp-3;
+    margin-top: 2px;
+  }
+  &__act {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: $fs-xs;
+    color: $color-primary-600;
+    transition: color $transition-base;
+    &:hover {
+      color: $color-primary-700;
+    }
+    &.is-danger {
+      color: $color-danger;
+    }
   }
 }
 

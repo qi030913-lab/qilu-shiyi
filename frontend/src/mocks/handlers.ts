@@ -330,6 +330,28 @@ mockRoute('POST', '/entries', (ctx) => {
   }
 })
 
+mockRoute('PATCH', '/entries/:id', (ctx) => {
+  const id = Number(ctx.params.id)
+  const body = (ctx.body ?? {}) as Record<string, unknown>
+  const sub = mockMySubmissions.find((e) => e.id === id)
+  if (!sub) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  if (!['draft', 'pending', 'rejected'].includes(sub.status)) {
+    throw new MockHttpError(409, '已发布条目不可自助编辑', 'entry_not_editable')
+  }
+  Object.assign(sub, body)
+  if (sub.status === 'draft' || sub.status === 'rejected') sub.status = 'pending'
+  return { id, status: sub.status }
+})
+
+mockRoute('POST', '/entries/:id/withdraw', (ctx) => {
+  const id = Number(ctx.params.id)
+  const sub = mockMySubmissions.find((e) => e.id === id)
+  if (!sub) throw new MockHttpError(404, '条目不存在', 'entry_not_found')
+  if (sub.status !== 'pending') throw new MockHttpError(409, '仅待审核条目可撤回', 'entry_not_pending')
+  sub.status = 'draft'
+  return { id, status: 'draft' }
+})
+
 mockRoute('GET', '/entries/:id', (ctx) => {
   const entry = mockEntries.find((e) => e.id === Number(ctx.params.id))
   if (!entry) throw new MockHttpError(404, '条目不存在', 'entry_not_found')

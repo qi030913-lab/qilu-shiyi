@@ -266,3 +266,47 @@ def test_comment_moderation_recounts(client, teacher_token):
         headers=auth(teacher_token),
     )
     assert dup.status_code == 409 and dup.json()["code"] == "comment_status_redundant"
+
+
+# ---------- 条目撤回 / 编辑 / 驳回重投 ----------
+def test_entry_withdraw_to_draft(client, student_token):
+    entry_id = submit_entry(client, student_token, "闭环测试-撤回条目")
+    assert ReviewTask.objects.filter(target_type="entry", target_id=entry_id, status="pending").exists()
+    resp = client.post(f"/entries/{entry_id}/withdraw", headers=auth(student_token))
+    assert resp.status_code == 200 and resp.json()["status"] == "draft"
+    assert Entry.objects.get(id=entry_id).status == EntryStatus.DRAFT
+    # 待审单撤销，教师队列不再保留
+    assert not ReviewTask.objects.filter(target_type="entry", target_id=entry_id, status="pending").exists()
+    # 非待审撤回 409
+    again = client.post(f"/entries/{entry_id}/withdraw", headers=auth(student_token))
+    assert again.status_code == 409 and again.json()["code"] == "entry_not_pending"
+
+
+def test_entry_edit_rejected_resubmits(client, student_token, teacher_token):
+    entry_id = submit_entry(client, student_token, "闭环测试-驳回重投")
+    task = ReviewTask.objects.get(target_type="entry", target_id=entry_id)
+    client.post(f"/workspace/review/tasks/{task.id}/reject", json={"reason": "材料不足"}, headers=auth(teacher_token))
+    assert Entry.objects.get(id=entry_id).status == EntryStatus.REJECTED
+
+    resp = client.patch(
+        f"/entries/{entry_id}",
+        json={"title": "闭环测试-驳回重投（修订）", "summary": "补充后的完整摘要内容", "content": "补充后的田野记录正文内容，包含更详细的调查过程与参考文献说明。"},
+        headers=auth(student_token),
+    )
+    assert resp.status_code == 200 and resp.json()["status"] == "pending"
+    entry = Entry.objects.get(id=entry_id)
+    assert entry.status == EntryStatus.PENDING and entry.title.endswith("（修订）")
+    # 重投生成新的待审单
+    assert ReviewTask.objects.filter(target_type="entry", target_id=entry_id, status="pending").exists()
+
+
+def test_entry_edit_guardrails(client, student_token, teacher_token):
+    entry_id = submit_entry(client, student_token, "闭环测试-编辑越权")
+    # 他人（教师）编辑本人条目 403（教师治理走控制台）
+    forbid = client.patch(f"/entries/{entry_id}", json={"title": "他人篡改标题"}, headers=auth(teacher_token))
+    assert forbid.status_code == 403
+    # 已发布条目不可自助编辑 409
+    task = ReviewTask.objects.get(target_type="entry", target_id=entry_id)
+    client.post(f"/workspace/review/tasks/{task.id}/approve", json={"comment": "通过"}, headers=auth(teacher_token))
+    published = client.patch(f"/entries/{entry_id}", json={"title": "发布后改标题"}, headers=auth(student_token))
+    assert published.status_code == 409 and published.json()["code"] == "entry_not_editable"

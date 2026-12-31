@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ninja import Schema
+from ninja import Field, Schema
 
 from apps.common.api_schemas import iso, media_url
 
@@ -96,6 +96,23 @@ class EntryCreateOut(Schema):
     id: int
     status: str
     createdAt: str
+
+
+class EntryUpdateIn(Schema):
+    title: str | None = Field(default=None, min_length=4, max_length=200)
+    categoryKey: str | None = None
+    adcode: int | None = None
+    regionName: str | None = Field(default=None, max_length=200)
+    summary: str | None = Field(default=None, min_length=10, max_length=500)
+    content: str | None = Field(default=None, min_length=20)
+    tags: list[str] | None = None
+    mediaIds: list[int] | None = None
+    reason: str | None = None
+
+
+class EntryMutationOut(Schema):
+    id: int
+    status: str
 
 
 class CommentOut(Schema):
