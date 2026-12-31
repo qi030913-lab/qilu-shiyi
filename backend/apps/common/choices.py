@@ -27,6 +27,11 @@ class EntryStatus(models.TextChoices):
     REJECTED = "rejected", "已驳回"
 
 
+# 前台可见状态口径（全站单一来源）：已发布 + 精选；草稿/待审/驳回不进公开列表
+VISIBLE_ENTRY_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
+VISIBLE_WORK_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
+
+
 class GeoPrecision(models.TextChoices):
     """坐标精度：决定条目能否进入 nearby 推荐（town 不进）。"""
 

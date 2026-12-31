@@ -15,7 +15,9 @@ from django.db.models import Count, Sum
 from ninja import Router
 
 from apps.accounts.models import User
-from apps.common.choices import EntryStatus, ExhibitionStatus, WorkType
+from apps.common.choices import VISIBLE_ENTRY_STATUSES as VISIBLE_ENTRY
+from apps.common.choices import VISIBLE_WORK_STATUSES as VISIBLE_WORK
+from apps.common.choices import ExhibitionStatus, WorkType
 from apps.entries.models import Entry
 from apps.siteops import services as siteops_services
 from apps.stats.models import ActivitySnapshot
@@ -32,8 +34,6 @@ from apps.works.models import Exhibition, Work
 
 router = Router(tags=["教学看板"])
 
-VISIBLE_ENTRY = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
-VISIBLE_WORK = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
 
 
 def _format_count(value: int) -> str:

@@ -5,14 +5,13 @@ from __future__ import annotations
 from django.db.models import Count
 from ninja import Router
 
-from apps.common.choices import EntryStatus
+from apps.common.choices import VISIBLE_ENTRY_STATUSES as VISIBLE_STATUSES
 from apps.entries.models import Entry
 from apps.taxonomy.models import Category, Tag, Topic
 from apps.taxonomy.schemas import CategoryOut, TagOut, TopicOut
 
 router = Router(tags=["分类词表"])
 
-VISIBLE_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
 
 
 @router.get("/categories", response=list[CategoryOut], summary="七大分类（带副标与可见条目计数）")

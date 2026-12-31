@@ -16,6 +16,8 @@ from apps.accounts.services import notify, record_audit
 from apps.common.api_errors import ApiError, conflict, not_found
 from apps.common.api_schemas import PageResult, iso, paginate
 from apps.common.api_security import TeacherAuth
+from apps.common.choices import VISIBLE_ENTRY_STATUSES as VISIBLE_ENTRY
+from apps.common.choices import VISIBLE_WORK_STATUSES as VISIBLE_WORK
 from apps.common.choices import (
     ClaimStatus,
     CommentStatus,
@@ -24,7 +26,7 @@ from apps.common.choices import (
     ReviewTaskStatus,
 )
 from apps.entries.models import Claim, Entry
-from apps.entries.services import set_entry_featured, set_work_featured
+from apps.entries.services import claim_out, set_entry_featured, set_work_featured
 from apps.interaction.models import Comment
 from apps.reviews.models import ReviewLog, ReviewTask
 from apps.works.models import Work
@@ -44,8 +46,6 @@ from apps.workspace.schemas import (
 router = Router(tags=["教师工作台"], auth=TeacherAuth())
 
 ACTIONABLE_STATUSES = (ReviewTaskStatus.PENDING, ReviewTaskStatus.CHANGES_REQUESTED)
-VISIBLE_ENTRY = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
-VISIBLE_WORK = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
 
 
 # ---------- 内部辅助 ----------
@@ -235,16 +235,7 @@ def feature_work(request, work_id: int, featured: bool = True):
 
 # ---------- 认领审批 ----------
 def _claim_out(claim: Claim) -> dict:
-    return {
-        "id": claim.id,
-        "entryId": claim.entry_id,
-        "entryTitle": claim.entry.title,
-        "claimantName": claim.claimant_name,
-        "reason": claim.reason,
-        "status": claim.status,
-        "createdAt": iso(claim.created_at),
-        "handledAt": iso(claim.handled_at),
-    }
+    return {**claim_out(claim), "handledAt": iso(claim.handled_at)}
 
 
 @router.get("/workspace/claims", response=list[ClaimModerationOut], summary="续写认领审批列表")

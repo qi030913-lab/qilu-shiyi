@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from apps.accounts.services import notify, record_audit
 from apps.common.api_errors import conflict
+from apps.common.api_schemas import iso
 from apps.common.choices import EntryStatus
 
 # 作品可操作精选的状态口径与工作台 VISIBLE_WORK 保持一致
@@ -62,3 +63,16 @@ def set_work_featured(work, featured: bool, actor):
         link="/works",
     )
     return work
+
+
+def claim_out(claim) -> dict:
+    """认领序列化基础口径（学生侧 ClaimOut）；教师审批侧在此基础上补 handledAt。"""
+    return {
+        "id": claim.id,
+        "entryId": claim.entry_id,
+        "entryTitle": claim.entry.title,
+        "claimantName": claim.claimant_name,
+        "reason": claim.reason,
+        "status": claim.status,
+        "createdAt": iso(claim.created_at),
+    }

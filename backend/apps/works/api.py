@@ -10,7 +10,7 @@ from apps.accounts.models import User
 from apps.common.api_errors import ApiError, forbidden
 from apps.common.api_schemas import PageResult, iso, paginate
 from apps.common.api_security import BearerAuth
-from apps.common.choices import EntryStatus, ReviewTargetType, WorkType
+from apps.common.choices import VISIBLE_WORK_STATUSES, EntryStatus, ReviewTargetType, WorkType
 from apps.curation.models import CurationReview
 from apps.entries.models import Claim
 from apps.interaction.models import Comment, Favorite
@@ -24,7 +24,6 @@ router = Router(tags=["学生作品"])
 
 MAX_WORK_MEDIA = 6
 
-VISIBLE_WORK_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
 WORK_TYPE_LABELS = {
     WorkType.IMAGE_TEXT: "图文",
     WorkType.VIDEO: "视频",

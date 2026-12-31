@@ -10,7 +10,8 @@ from django.db.models import Count
 from ninja import Router
 
 from apps.common.api_errors import not_found
-from apps.common.choices import EntryStatus, RegionLevel
+from apps.common.choices import VISIBLE_ENTRY_STATUSES as VISIBLE_STATUSES
+from apps.common.choices import RegionLevel
 from apps.entries.models import Entry
 from apps.geo.models import Region
 from apps.geo.schemas import RegionOut, RegionStat, RegionTownOut
@@ -18,7 +19,6 @@ from apps.geo.schemas import RegionOut, RegionStat, RegionTownOut
 router = Router(tags=["行政区"])
 
 PROVINCE_ADCODE = 370000
-VISIBLE_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
 
 
 def _center(region: Region) -> list[float]:

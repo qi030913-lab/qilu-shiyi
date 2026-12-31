@@ -19,6 +19,7 @@ from apps.accounts.models import User
 from apps.common.api_errors import ApiError, conflict, forbidden, not_found
 from apps.common.api_schemas import PageResult, iso, media_url, paginate
 from apps.common.api_security import BearerAuth
+from apps.common.choices import VISIBLE_ENTRY_STATUSES as VISIBLE_STATUSES
 from apps.common.choices import (
     ClaimStatus,
     CommentStatus,
@@ -46,6 +47,7 @@ from apps.entries.schemas import (
     EntryUpdateIn,
     ToggleOut,
 )
+from apps.entries.services import claim_out as _claim_out
 from apps.geo.models import Region
 from apps.interaction.models import Comment, Favorite, Like
 from apps.media.models import EntryMedia, Media
@@ -54,7 +56,6 @@ from apps.taxonomy.models import Category, Tag
 
 router = Router(tags=["文化条目"])
 
-VISIBLE_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
 # boolean mode 的保留字符，ngram 检索前统一清洗，避免语法错误
 BOOLEAN_CHARS_RE = re.compile(r"[+\-><()~*\"@]+")
 CITATION_BASE = "https://www.qilusyi.cn/item"
@@ -606,17 +607,6 @@ def create_claim(request, entry_id: int, payload: ClaimCreateIn):
     ClaimParticipant.objects.create(claim=claim, user=user, role="leader")
     return _claim_out(claim)
 
-
-def _claim_out(claim: Claim) -> dict:
-    return {
-        "id": claim.id,
-        "entryId": claim.entry_id,
-        "entryTitle": claim.entry.title,
-        "claimantName": claim.claimant_name,
-        "reason": claim.reason,
-        "status": claim.status,
-        "createdAt": iso(claim.created_at),
-    }
 
 
 # 供 stats/works 等模块复用的可见条目计数

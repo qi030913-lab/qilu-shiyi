@@ -21,7 +21,8 @@ from apps.accounts.schemas import (
 from apps.common.api_errors import ApiError, conflict, not_found
 from apps.common.api_schemas import PageResult, iso, paginate
 from apps.common.api_security import BearerAuth, issue_token
-from apps.common.choices import EntryStatus, UserRole
+from apps.common.choices import VISIBLE_ENTRY_STATUSES as VISIBLE_ENTRY
+from apps.common.choices import UserRole
 from apps.entries.models import Claim, Entry
 from apps.entries.schemas import EntrySummaryOut
 from apps.interaction.models import Comment, Favorite
@@ -30,7 +31,6 @@ from apps.works.schemas import WorkOut
 
 router = Router(tags=["认证与用户"])
 
-VISIBLE_ENTRY = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
 PROFILE_ENTRY_QS = (
     Entry.objects.select_related("category", "region")
     .prefetch_related("entry_tags__tag", "media_list__media")
