@@ -6,8 +6,8 @@ import InkButton from '@/components/ink/InkButton.vue'
 import InkInput from '@/components/ink/InkInput.vue'
 import InkTag from '@/components/ink/InkTag.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
+import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
-import LoadingBlock from '@/components/ink/LoadingBlock.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
 import EntryCard from '@/components/common/EntryCard.vue'
 import EntryMiniMap from '@/components/maps/EntryMiniMap.vue'
@@ -229,8 +229,58 @@ onMounted(() => load(Number(route.params.id)))
        在骨架 / 正文 / 空态之间替换，enter 的 transitionend 监听会随旧节点销毁，
        新节点永久停在 fade-enter-from(opacity:0)，表现为整页空白 -->
   <div class="detail-page">
-    <!-- 72vh 骨架占位：贴近详情页真实内容高度，压低数据到达后的 CLS -->
-    <LoadingBlock v-if="loading" text="正在展开条目长卷…" min-height="72vh" />
+    <!-- 整页结构化骨架：面包屑 / Hero(440px) / 操作条 / Tabs / 两栏面板，与真实版式同构压低 CLS -->
+    <div v-if="loading" class="container entry-wrap detail-skel" aria-hidden="true">
+      <InkSkeleton class="detail-skel__crumb" height="18px" width="38%" />
+      <div class="detail-skel__hero">
+        <span class="detail-skel__hero-text">
+          <InkSkeleton height="40px" width="56%" />
+          <InkSkeleton height="20px" width="38%" />
+          <InkSkeleton height="22px" width="72%" />
+          <span class="detail-skel__tags">
+            <InkSkeleton v-for="i in 4" :key="`dtag-${i}`" width="64px" height="28px" radius="999px" />
+          </span>
+        </span>
+      </div>
+      <div class="detail-skel__bar">
+        <InkSkeleton v-for="i in 3" :key="`dbtn-${i}`" width="112px" height="42px" radius="10px" />
+        <span class="detail-skel__bar-meta">
+          <InkSkeleton width="26px" height="26px" radius="50%" />
+          <InkSkeleton height="18px" width="180px" />
+          <InkSkeleton height="18px" width="150px" />
+        </span>
+      </div>
+      <div class="detail-skel__tabs">
+        <InkSkeleton v-for="i in 4" :key="`dtab-${i}`" width="96px" height="24px" />
+      </div>
+      <div class="detail-skel__grid">
+        <div class="detail-skel__main">
+          <section class="panel detail-skel__panel">
+            <div class="detail-skel__head">
+              <InkSkeleton width="32px" height="32px" radius="50%" />
+              <InkSkeleton height="26px" width="30%" />
+            </div>
+            <InkSkeleton v-for="(w, i) in ['96%', '88%', '92%', '64%']" :key="`dp-${i}`" class="detail-skel__line" height="26px" :width="w" />
+          </section>
+          <section class="panel detail-skel__panel">
+            <div class="detail-skel__head">
+              <InkSkeleton width="32px" height="32px" radius="50%" />
+              <InkSkeleton height="26px" width="24%" />
+            </div>
+            <InkSkeleton v-for="(w, i) in ['92%', '96%', '78%']" :key="`dn-${i}`" class="detail-skel__line" height="26px" :width="w" />
+          </section>
+        </div>
+        <div class="detail-skel__side">
+          <section class="panel detail-skel__panel">
+            <InkSkeleton height="200px" radius="8px" />
+            <InkSkeleton class="detail-skel__line" height="20px" width="72%" />
+          </section>
+          <section class="panel detail-skel__panel">
+            <InkSkeleton height="160px" radius="8px" />
+          </section>
+        </div>
+      </div>
+    </div>
     <div v-else-if="entry" class="container entry-wrap">
       <!-- 面包屑（components.css breadcrumb；移动端让位给 Hero 顶部返回钮） -->
       <nav class="breadcrumb entry-breadcrumb" aria-label="面包屑">
@@ -601,6 +651,89 @@ onMounted(() => load(Number(route.params.id)))
 .entry-wrap {
   padding-top: 22px;
   padding-bottom: 10px;
+}
+
+// ---------- 首载整页骨架（结构对齐真实版式：Hero 440px / 操作条 / Tabs / 1fr+322px 两栏） ----------
+.detail-skel {
+  &__crumb {
+    display: block;
+    margin-bottom: 12px;
+  }
+  &__hero {
+    position: relative;
+    height: 440px;
+    border-radius: $radius-xl;
+    overflow: hidden;
+    box-shadow: $shadow-base;
+    border: $border-light;
+    display: flex;
+    align-items: flex-end;
+  }
+  &__hero-text {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 26px;
+    width: 100%;
+  }
+  &__tags {
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  &__bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255, 255, 255, 0.97);
+    border: $border-light;
+    border-top: 0;
+    border-radius: 0 0 $radius-xl $radius-xl;
+    padding: 14px 26px 16px;
+  }
+  &__bar-meta {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  &__tabs {
+    display: flex;
+    gap: 22px;
+    padding: 12px 0;
+    border-bottom: $border-light;
+    margin-top: 18px;
+  }
+  &__grid {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 322px;
+    gap: 18px;
+    align-items: start;
+  }
+  &__main,
+  &__side {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+  &__panel {
+    padding: 20px 22px;
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 14px;
+  }
+  &__line {
+    display: block;
+
+    + .detail-skel__line { margin-top: 8px; }
+  }
 }
 
 // ---------- 面包屑（components.css breadcrumb） ----------

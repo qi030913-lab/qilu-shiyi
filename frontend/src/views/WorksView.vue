@@ -5,7 +5,8 @@ import PageHero from '@/components/ink/PageHero.vue'
 import InkButton from '@/components/ink/InkButton.vue'
 import WorksIcon from '@/components/works/WorksIcon.vue'
 import WorkCard from '@/components/common/WorkCard.vue'
-import LoadingBlock from '@/components/ink/LoadingBlock.vue'
+import WorkCardSkeleton from '@/components/common/WorkCardSkeleton.vue'
+import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import InkMap from '@/components/maps/InkMap/InkMap.vue'
 import GrowthLineChart from '@/components/charts/GrowthLineChart.vue'
 import SourceDonut from '@/components/charts/SourceDonut.vue'
@@ -187,11 +188,71 @@ function publish() {
     </section>
 
     <div class="container works-wrap">
-      <LoadingBlock
-        v-if="loading && !stats.length"
-        text="正在展开学生成果长卷…"
-        min-height="480px"
-      />
+      <!-- 首载整页骨架：与真实版式同构（六指标 / 三栏面板 / 作品网格 / 图表块高度） -->
+      <div v-if="loading && !stats.length" class="works-page-skel" aria-hidden="true">
+        <div class="works-stats">
+          <div v-for="i in 6" :key="`wstat-skel-${i}`" class="stat-card stat-card--skeleton">
+            <InkSkeleton width="48px" height="48px" radius="50%" />
+            <span class="stat-card__txt">
+              <InkSkeleton height="30px" width="62%" />
+              <InkSkeleton height="22px" width="80%" />
+              <InkSkeleton height="18px" width="46%" />
+            </span>
+          </div>
+        </div>
+        <div class="works-grid">
+          <section class="panel">
+            <div class="works-page-skel__head">
+              <InkSkeleton width="32px" height="32px" radius="50%" />
+              <InkSkeleton height="30px" width="34%" />
+            </div>
+            <InkSkeleton class="works-page-skel__sub" height="21px" width="90%" />
+            <div class="works-page-skel__tabs">
+              <InkSkeleton v-for="i in 5" :key="`wtab-skel-${i}`" width="88px" height="43px" radius="8px" />
+            </div>
+            <div class="work-grid">
+              <WorkCardSkeleton v-for="i in 6" :key="`wcard-skel-${i}`" />
+            </div>
+          </section>
+          <div class="works-col">
+            <section class="panel">
+              <div class="works-page-skel__head">
+                <InkSkeleton width="32px" height="32px" radius="50%" />
+                <InkSkeleton height="30px" width="58%" />
+              </div>
+              <InkSkeleton class="works-page-skel__sub" height="21px" width="84%" />
+              <InkSkeleton height="350px" radius="8px" />
+              <InkSkeleton class="works-page-skel__legend" height="16px" width="58%" />
+            </section>
+            <section class="panel">
+              <div class="works-page-skel__head">
+                <InkSkeleton width="32px" height="32px" radius="50%" />
+                <InkSkeleton height="30px" width="48%" />
+              </div>
+              <InkSkeleton class="works-page-skel__sub" height="21px" width="80%" />
+              <InkSkeleton height="176px" radius="8px" />
+            </section>
+          </div>
+          <div class="works-col">
+            <section class="panel">
+              <div class="works-page-skel__head">
+                <InkSkeleton width="32px" height="32px" radius="50%" />
+                <InkSkeleton height="30px" width="46%" />
+              </div>
+              <InkSkeleton class="works-page-skel__sub" height="21px" width="82%" />
+              <InkSkeleton height="268px" radius="8px" />
+            </section>
+            <section class="panel">
+              <div class="works-page-skel__head">
+                <InkSkeleton width="32px" height="32px" radius="50%" />
+                <InkSkeleton height="30px" width="40%" />
+              </div>
+              <InkSkeleton class="works-page-skel__sub" height="21px" width="78%" />
+              <InkSkeleton height="282px" radius="8px" />
+            </section>
+          </div>
+        </div>
+      </div>
 
       <template v-else>
         <!-- 六指标 -->
@@ -242,7 +303,10 @@ function publish() {
               </button>
             </div>
 
-            <LoadingBlock v-if="loading" text="作品加载中…" min-height="320px" />
+            <!-- 切换类型时的网格骨架：与 WorkCard 同构，条数 = pageSize(6) -->
+            <div v-if="loading" class="work-grid" aria-hidden="true">
+              <WorkCardSkeleton v-for="i in 6" :key="`grid-skel-${i}`" />
+            </div>
             <div v-else-if="works.length" class="work-grid">
               <WorkCard v-for="work in works" :key="work.id" :work="work" />
             </div>
@@ -446,6 +510,40 @@ function publish() {
   gap: 14px;
   margin-bottom: 18px;
 }
+
+/* ---------- 首载整页骨架：结构/尺寸对齐真实版式 ---------- */
+.works-page-skel {
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 14px;
+  }
+  &__sub {
+    margin: -6px 0 14px;
+  }
+  &__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  &__legend {
+    margin-top: 10px;
+  }
+
+  // 六指标骨架：文字列改为纵向排列的骨架条（30/22/18px 对齐真实行高 + 2px 间距）
+  .stat-card--skeleton {
+    .stat-card__txt {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+      min-width: 0;
+    }
+  }
+}
+
 .stat-card {
   display: flex;
   align-items: center;

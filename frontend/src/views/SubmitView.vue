@@ -8,7 +8,7 @@ import InkButton from '@/components/ink/InkButton.vue'
 import InkInput from '@/components/ink/InkInput.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
-import LoadingBlock from '@/components/ink/LoadingBlock.vue'
+import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCommonStore } from '@/stores/common'
 import { createEntry } from '@/api/entry'
@@ -220,7 +220,30 @@ function resetForm() {
         </div>
       </div>
 
-      <LoadingBlock v-else-if="formLoading" text="正在准备投稿表单…" min-height="560px" />
+      <!-- 表单骨架：主表单字段行 + 媒体上传瓦片，与真实 submit-grid 两栏同构 -->
+      <div v-else-if="formLoading" class="submit-grid submit-skel" aria-hidden="true">
+        <div class="card form-card">
+          <InkSkeleton height="26px" width="132px" class="submit-skel__title" />
+          <div v-for="i in 5" :key="`f-skel-${i}`" class="submit-skel__field">
+            <InkSkeleton height="20px" :width="i % 2 ? '22%' : '16%'" />
+            <InkSkeleton height="44px" width="100%" radius="8px" />
+          </div>
+          <div class="submit-skel__chips">
+            <InkSkeleton v-for="i in 7" :key="`c-skel-${i}`" width="72px" height="32px" radius="999px" />
+          </div>
+          <div class="submit-skel__field">
+            <InkSkeleton height="20px" width="18%" />
+            <InkSkeleton height="120px" width="100%" radius="8px" />
+          </div>
+        </div>
+        <div class="card form-card">
+          <InkSkeleton height="26px" width="112px" class="submit-skel__title" />
+          <div class="submit-skel__tiles">
+            <InkSkeleton v-for="i in 6" :key="`t-skel-${i}`" height="96px" radius="8px" />
+          </div>
+          <InkSkeleton height="44px" width="100%" radius="8px" class="submit-skel__submit" />
+        </div>
+      </div>
 
       <template v-else>
         <form class="submit-grid" @submit.prevent="onSubmit">
@@ -434,6 +457,36 @@ function resetForm() {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: $sp-5;
   align-items: start;
+}
+
+// ---------- 表单首载骨架（字段行/标签行/上传瓦片，结构与真实表单一致） ----------
+.submit-skel {
+  &__title {
+    display: block;
+    margin-bottom: $sp-5;
+  }
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    + .submit-skel__field { margin-top: $sp-4; }
+  }
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: $sp-3 0 $sp-4;
+  }
+  &__tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  &__submit {
+    display: block;
+    margin-top: $sp-5;
+  }
 }
 
 .form-card {

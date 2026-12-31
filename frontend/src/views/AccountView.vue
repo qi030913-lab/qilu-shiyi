@@ -8,7 +8,7 @@ import InkIcon from '@/components/common/InkIcon.vue'
 import EntryCard from '@/components/common/EntryCard.vue'
 import WorkCard from '@/components/common/WorkCard.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
-import LoadingBlock from '@/components/ink/LoadingBlock.vue'
+import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCommonStore } from '@/stores/common'
 import {
@@ -230,7 +230,53 @@ function logout() {
         </template>
       </EmptyState>
 
-      <LoadingBlock v-else-if="loading" text="正在展开个人长卷…" min-height="480px" />
+      <!-- 整页骨架：资料卡 / 六指标 / 消息与投稿面板，与真实版式同构 -->
+      <div v-else-if="loading" class="account-skel" aria-hidden="true">
+        <div class="card profile-card account-skel__profile">
+          <div class="profile-card__main">
+            <InkSkeleton width="84px" height="84px" radius="50%" />
+            <span class="account-skel__lines">
+              <InkSkeleton height="28px" width="240px" />
+              <InkSkeleton height="21px" width="300px" />
+              <InkSkeleton height="21px" width="220px" />
+            </span>
+          </div>
+          <span class="account-skel__actions">
+            <InkSkeleton width="96px" height="38px" radius="8px" />
+            <InkSkeleton width="96px" height="38px" radius="8px" />
+          </span>
+        </div>
+        <div class="stat-row">
+          <div v-for="i in 6" :key="`acc-stat-skel-${i}`" class="card stat-row__item stat-row__item--skeleton">
+            <InkSkeleton height="32px" width="42%" />
+            <InkSkeleton height="19px" width="62%" />
+          </div>
+        </div>
+        <div class="account-grid">
+          <div class="account-grid__main">
+            <section v-for="i in 2" :key="`acc-panel-skel-${i}`" class="card panel">
+              <header class="account-skel__head">
+                <InkSkeleton width="28px" height="28px" radius="50%" />
+                <InkSkeleton height="24px" width="120px" />
+              </header>
+              <div v-for="j in 4" :key="`acc-row-skel-${j}`" class="account-skel__note">
+                <InkSkeleton width="38px" height="38px" radius="10px" />
+                <span class="account-skel__lines account-skel__lines--note">
+                  <InkSkeleton height="19px" :width="j % 2 ? '62%' : '48%'" />
+                  <InkSkeleton height="17px" width="86%" />
+                </span>
+              </div>
+            </section>
+          </div>
+          <aside class="card panel account-grid__side">
+            <header class="account-skel__head">
+              <InkSkeleton width="28px" height="28px" radius="50%" />
+              <InkSkeleton height="24px" width="96px" />
+            </header>
+            <InkSkeleton v-for="j in 3" :key="`acc-side-skel-${j}`" height="120px" radius="8px" class="account-skel__side-block" />
+          </aside>
+        </div>
+      </div>
 
       <template v-else>
         <!-- 资料卡 -->
@@ -427,6 +473,48 @@ function logout() {
 }
 
 // 资料卡
+// ---------- 首载整页骨架 ----------
+.account-skel {
+  &__profile {
+    cursor: default;
+  }
+  &__lines {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  &__lines--note {
+    gap: 5px;
+    flex: 1;
+  }
+  &__actions {
+    display: flex;
+    gap: 10px;
+  }
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: $border-light;
+  }
+  &__note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+
+    + .account-skel__note { margin-top: 12px; }
+  }
+  &__side-block {
+    display: block;
+
+    + .account-skel__side-block { margin-top: 14px; }
+  }
+}
+
+// ---------- 资料卡 ----------
 .profile-card {
   display: flex;
   align-items: center;
@@ -494,6 +582,15 @@ function logout() {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: $sp-4;
   margin: $sp-5 0;
+
+  // 六指标骨架：数值/标签两行骨架条，行高对齐真实毛笔数值与标签
+  &__item--skeleton {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: default;
+  }
 
   &__item {
     padding: $sp-5 $sp-3;
