@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // 学生成果卡：封面 + 类型角标 + 标题摘要 + 作者学校 + 数据行（对齐静态高保真版 works.css work-card）
+import { ref } from 'vue'
 import type { Work } from '@/types'
 import InkIcon from './InkIcon.vue'
 import { workTypeLabels } from '@/constants/labels'
@@ -22,6 +23,13 @@ const typeTone: Record<Work['workType'], string> = {
 
 defineProps<{ work: Work }>()
 
+// 封面图渐显：渐变回落底在图片就位后淡入封面（ref 回调兜底缓存图不触发 load）
+const coverReady = ref(false)
+function onImgRef(el: unknown) {
+  const img = el as HTMLImageElement | null
+  if (img?.complete && img.naturalWidth > 0) coverReady.value = true
+}
+
 const AVATAR_TONES = ['#2f6d96', '#358a7a', '#b98a48', '#c8402f', '#7a5ca8', '#4d88ae', '#a93226', '#2a6f62']
 function avatarTone(name: string): string {
   let h = 0
@@ -33,7 +41,15 @@ function avatarTone(name: string): string {
 <template>
   <article class="work-card">
     <div class="work-card__cover" :class="`work-card__cover--${work.workType}`">
-      <img v-if="work.cover" :src="work.cover" :alt="work.title" loading="lazy" />
+      <img
+        v-if="work.cover"
+        :ref="onImgRef"
+        :src="work.cover"
+        :alt="work.title"
+        loading="lazy"
+        :class="{ 'is-ready': coverReady }"
+        @load="coverReady = true"
+      />
       <InkIcon v-else :name="typeIcon[work.workType]" :size="34" />
       <span class="work-card__badge" :class="`work-card__badge--${typeTone[work.workType]}`">
         {{ workTypeLabels[work.workType] }}
@@ -92,6 +108,12 @@ function avatarTone(name: string): string {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+
+      &.is-ready {
+        opacity: 1;
+      }
     }
 
     &--image_text { background: linear-gradient(135deg, #7daac8, #1f557a); }

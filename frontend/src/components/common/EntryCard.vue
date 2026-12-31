@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 文化条目卡：home 首页六列条带 / row 列表页大卡 / grid 竖卡 / strip 侧栏横卡
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { EntrySummary } from '@/types'
 import CategoryCover from './CategoryCover.vue'
 import InkIcon from './InkIcon.vue'
@@ -15,6 +15,13 @@ const props = withDefaults(
 )
 
 const author = computed(() => props.entry.authorName ?? '齐鲁拾遗研学社')
+
+// 封面图渐显：shimmer 占位在图片就位后淡出（ref 回调兜底缓存图不触发 load 的情况）
+const coverReady = ref(false)
+function onImgRef(el: unknown) {
+  const img = el as HTMLImageElement | null
+  if (img?.complete && img.naturalWidth > 0) coverReady.value = true
+}
 
 // 姓氏字牌底色：与静态高保真版 avatarTone 同哈希同色板
 const AVATAR_TONES = ['#2f6d96', '#358a7a', '#b98a48', '#c8402f', '#7a5ca8', '#4d88ae', '#a93226', '#2a6f62']
@@ -33,7 +40,15 @@ function avatarTone(name: string): string {
     class="entry-card entry-card--home"
   >
     <div class="entry-card__cover">
-      <img v-if="entry.cover" :src="entry.cover" :alt="entry.title" class="entry-card__img" />
+      <img
+        v-if="entry.cover"
+        :ref="onImgRef"
+        :src="entry.cover"
+        :alt="entry.title"
+        class="entry-card__img"
+        :class="{ 'is-ready': coverReady }"
+        @load="coverReady = true"
+      />
       <CategoryCover v-else :category-key="entry.categoryKey" :seed="entry.id" height="100%" />
       <span class="entry-card__tag entry-card__tag--cover" :class="`cat-${entry.categoryKey}`">
         {{ entry.categoryLabel }}
@@ -68,7 +83,15 @@ function avatarTone(name: string): string {
     class="entry-card entry-card--row"
   >
     <div class="entry-card__cover">
-      <img v-if="entry.cover" :src="entry.cover" :alt="entry.title" class="entry-card__img" />
+      <img
+        v-if="entry.cover"
+        :ref="onImgRef"
+        :src="entry.cover"
+        :alt="entry.title"
+        class="entry-card__img"
+        :class="{ 'is-ready': coverReady }"
+        @load="coverReady = true"
+      />
       <CategoryCover v-else :category-key="entry.categoryKey" :seed="entry.id" height="100%" />
       <span class="entry-card__tag entry-card__tag--solid" :class="`cat-${entry.categoryKey}`">
         {{ entry.categoryLabel }}
@@ -108,7 +131,15 @@ function avatarTone(name: string): string {
     :class="`entry-card--${variant}`"
   >
     <div class="entry-card__cover">
-      <img v-if="entry.cover" :src="entry.cover" :alt="entry.title" class="entry-card__img" />
+      <img
+        v-if="entry.cover"
+        :ref="onImgRef"
+        :src="entry.cover"
+        :alt="entry.title"
+        class="entry-card__img"
+        :class="{ 'is-ready': coverReady }"
+        @load="coverReady = true"
+      />
       <CategoryCover v-else :category-key="entry.categoryKey" :seed="entry.id" height="100%" />
       <span class="entry-card__tag entry-card__tag--solid" :class="`cat-${entry.categoryKey}`">
         {{ entry.categoryLabel }}
@@ -149,11 +180,32 @@ function avatarTone(name: string): string {
   overflow: hidden;
   padding: 0;
 
+  // 封面加载占位：墨青 shimmer 底纹，图片渐显就位后自然覆盖
+  &__cover {
+    background: linear-gradient(90deg, #e3ecf2 25%, rgba(173, 203, 223, 0.45) 37%, #e3ecf2 63%);
+    background-size: 400% 100%;
+    animation: entry-cover-shimmer 1.4s ease infinite;
+  }
+
   &__img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.5s ease;
+    transition: transform 0.5s ease, opacity 0.35s ease;
+    opacity: 0;
+
+    &.is-ready {
+      opacity: 1;
+    }
+  }
+
+  @keyframes entry-cover-shimmer {
+    0% {
+      background-position: 100% 0;
+    }
+    100% {
+      background-position: 0 0;
+    }
   }
 
   &__tag {
