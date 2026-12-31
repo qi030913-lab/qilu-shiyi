@@ -36,8 +36,8 @@ PROFILE_ENTRY_QS = (
     .prefetch_related("entry_tags__tag", "media_list__media")
 )
 
-# 自助注册只开放学生/教师；管理员只能由超管在 Admin 内创建
-SELF_REGISTER_ROLES = {UserRole.STUDENT, UserRole.TEACHER}
+# 自助注册仅开放学生：教师/管理员掌握审核与治理权限，须由管理员在控制台创建，避免自助提权
+SELF_REGISTER_ROLES = {UserRole.STUDENT}
 
 
 def _auth_result(user: User) -> dict:
@@ -52,12 +52,12 @@ def login(request, payload: LoginIn):
     return _auth_result(user)
 
 
-@router.post("/auth/register", response=AuthResult, summary="自助注册（学生/教师）")
+@router.post("/auth/register", response=AuthResult, summary="自助注册（仅学生；教师由管理员创建）")
 def register(request, payload: RegisterIn):
     if User.objects.filter(username=payload.username).exists():
         raise conflict("该用户名已被注册", "username_taken")
     if payload.role not in {r.value for r in SELF_REGISTER_ROLES}:
-        raise ApiError(422, "注册角色仅支持 student/teacher", "role_not_allowed")
+        raise ApiError(422, "自助注册仅支持学生身份，教师账号请联系管理员开通", "role_not_allowed")
 
     # 复用 Django 密码强度校验，不通过时转统一错误体
     try:

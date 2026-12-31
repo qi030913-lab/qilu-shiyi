@@ -60,6 +60,12 @@ def test_register_flow_and_guardrails(client):
         json={"username": "sneaky_admin", "password": "Strong#2026", "role": "admin"},
     )
     assert admin.status_code == 422 and admin.json()["code"] == "role_not_allowed"
+    # 自助注册不允许教师（审核权限须由管理员在控制台开通，防自助提权）
+    teacher = client.post(
+        "/auth/register",
+        json={"username": "sneaky_teacher", "password": "Strong#2026", "role": "teacher"},
+    )
+    assert teacher.status_code == 422 and teacher.json()["code"] == "role_not_allowed"
 
 
 def test_comment_requires_login_and_recounts(client, student_token):

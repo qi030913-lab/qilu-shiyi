@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 注册：POST /auth/register（仅 student/teacher 可自助注册），成功即下发 JWT 会话
+// 注册：POST /auth/register（仅学生可自助注册；教师由管理员在控制台开通），成功即下发 JWT 会话
 import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AuthShell from '@/components/common/AuthShell.vue'
@@ -26,11 +26,6 @@ const errors = reactive<Record<string, string>>({})
 const submitting = ref(false)
 
 const redirect = computed(() => (typeof route.query.redirect === 'string' ? route.query.redirect : '/'))
-
-const roleOptions: { value: Exclude<UserRole, 'admin'>; label: string; desc: string }[] = [
-  { value: 'student', label: '学生', desc: '投稿 · 续写 · 研学实践' },
-  { value: 'teacher', label: '教师', desc: '策展 · 审核 · 教学看板' },
-]
 
 function validate() {
   Object.keys(errors).forEach((k) => delete errors[k])
@@ -100,18 +95,12 @@ async function onSubmit() {
       <div class="field">
         <span class="field__label">我的身份</span>
         <div class="role-row">
-          <button
-            v-for="opt in roleOptions"
-            :key="opt.value"
-            type="button"
-            class="role-chip"
-            :class="{ 'is-active': form.role === opt.value }"
-            @click="form.role = opt.value"
-          >
-            <strong>{{ opt.label }}</strong>
-            <span>{{ opt.desc }}</span>
-          </button>
+          <div class="role-chip is-active role-chip--static">
+            <strong>学生</strong>
+            <span>投稿 · 续写 · 研学实践</span>
+          </div>
         </div>
+        <p class="field__hint">教师账号由学校管理员在控制台开通，如需教师身份请联系管理员。</p>
       </div>
 
       <label class="agreement">
@@ -159,11 +148,18 @@ async function onSubmit() {
     font-size: $fs-sm;
     color: $color-ink-700;
   }
+
+  &__hint {
+    margin-top: $sp-2;
+    font-size: 12px;
+    line-height: 1.6;
+    color: $color-ink-400;
+  }
 }
 
 .role-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: $sp-3;
 }
 .role-chip {
@@ -173,6 +169,10 @@ async function onSubmit() {
   background: $color-card;
   text-align: left;
   transition: all $transition-base;
+
+  &--static {
+    cursor: default;
+  }
 
   strong {
     display: block;
