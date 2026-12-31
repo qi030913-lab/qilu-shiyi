@@ -230,7 +230,7 @@ function logout() {
         </template>
       </EmptyState>
 
-      <LoadingBlock v-else-if="loading" text="正在展开个人长卷…" />
+      <LoadingBlock v-else-if="loading" text="正在展开个人长卷…" min-height="480px" />
 
       <template v-else>
         <!-- 资料卡 -->

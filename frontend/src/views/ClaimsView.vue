@@ -84,7 +84,7 @@ async function claim(entry: EntrySummary) {
         <p>共 {{ entries.length }} 条可认领素材，先到先得，一人可同时认领 3 条</p>
       </header>
 
-      <LoadingBlock v-if="loading" text="正在整理待认领素材…" />
+      <LoadingBlock v-if="loading" text="正在整理待认领素材…" min-height="360px" />
       <EmptyState v-else-if="!entries.length" text="暂无可认领的开放条目" hint="新的田野素材正在整理中，稍后再来看看" />
 
       <div v-else class="claims-list">

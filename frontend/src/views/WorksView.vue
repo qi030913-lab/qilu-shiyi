@@ -187,7 +187,11 @@ function publish() {
     </section>
 
     <div class="container works-wrap">
-      <LoadingBlock v-if="loading && !stats.length" text="正在展开学生成果长卷…" />
+      <LoadingBlock
+        v-if="loading && !stats.length"
+        text="正在展开学生成果长卷…"
+        min-height="480px"
+      />
 
       <template v-else>
         <!-- 六指标 -->
@@ -238,7 +242,7 @@ function publish() {
               </button>
             </div>
 
-            <LoadingBlock v-if="loading" text="作品加载中…" />
+            <LoadingBlock v-if="loading" text="作品加载中…" min-height="320px" />
             <div v-else-if="works.length" class="work-grid">
               <WorkCard v-for="work in works" :key="work.id" :work="work" />
             </div>

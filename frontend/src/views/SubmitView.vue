@@ -8,6 +8,7 @@ import InkButton from '@/components/ink/InkButton.vue'
 import InkInput from '@/components/ink/InkInput.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
+import LoadingBlock from '@/components/ink/LoadingBlock.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCommonStore } from '@/stores/common'
 import { createEntry } from '@/api/entry'
@@ -30,6 +31,8 @@ const cities = ref<Region[]>([])
 const submitting = ref(false)
 const submitted = ref(false)
 const createdId = ref(0)
+// 表单首载：分类/地区字典到达前显示加载态，避免空分类 chips 与空下拉
+const formLoading = ref(true)
 
 const form = reactive({
   title: '',
@@ -51,9 +54,13 @@ const guideSteps = [
 ]
 
 onMounted(async () => {
-  const [cats, regions] = await Promise.all([getCategories(), getRegions(370000)])
-  categories.value = cats
-  cities.value = regions.filter((r) => r.level === 'city')
+  try {
+    const [cats, regions] = await Promise.all([getCategories(), getRegions(370000)])
+    categories.value = cats
+    cities.value = regions.filter((r) => r.level === 'city')
+  } finally {
+    formLoading.value = false
+  }
 })
 
 function pickCategory(key: string) {
@@ -212,6 +219,8 @@ function resetForm() {
           <InkButton variant="outline" @click="resetForm"><InkIcon name="edit" :size="16" /> 继续投稿</InkButton>
         </div>
       </div>
+
+      <LoadingBlock v-else-if="formLoading" text="正在准备投稿表单…" min-height="560px" />
 
       <template v-else>
         <form class="submit-grid" @submit.prevent="onSubmit">

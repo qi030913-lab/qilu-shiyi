@@ -57,7 +57,8 @@ const cities = ref<Region[]>([])
 // ---- 列表数据 ----
 const items = ref<EntrySummary[]>([])
 const total = ref(0)
-const loading = ref(false)
+// 进页即首载（onMounted 必调 reload），初始即加载态，避免首屏闪空列表
+const loading = ref(true)
 const loadingMore = ref(false)
 const page = ref(1)
 const pageSize = 6
@@ -290,7 +291,7 @@ onMounted(async () => {
       </div>
 
       <!-- 条目大卡流 -->
-      <LoadingBlock v-if="loading" text="正在检索条目…" />
+      <LoadingBlock v-if="loading" text="正在检索条目…" min-height="420px" />
       <EmptyState
         v-else-if="!items.length"
         text="没有找到符合条件的文化条目"
@@ -314,7 +315,7 @@ onMounted(async () => {
           :disabled="loadingMore"
           @click="loadMore"
         >
-          <span class="load-more__spinner" aria-hidden="true"></span>{{ loadingMore ? '加载中…' : '加载更多' }}
+          {{ loadingMore ? '加载中…' : '加载更多' }}
         </button>
         <p v-else class="load-more-end">—— 已经到底啦，共 {{ total }} 条 ——</p>
       </div>
@@ -599,21 +600,6 @@ onMounted(async () => {
     opacity: 0.6;
     cursor: default;
   }
-  &__spinner {
-    width: 16px;
-    height: 16px;
-    border: 2px solid rgba(31, 85, 122, 0.25);
-    border-top-color: $color-primary-600;
-    border-radius: 50%;
-    display: none;
-  }
-  &.is-loading &__spinner {
-    display: inline-block;
-    animation: ql-spin 0.7s linear infinite;
-  }
-}
-@keyframes ql-spin {
-  to { transform: rotate(360deg); }
 }
 .load-more-end {
   text-align: center;

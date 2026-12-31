@@ -27,6 +27,7 @@ import WorkCard from '@/components/common/WorkCard.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
 import BannerCarousel from '@/components/siteops/BannerCarousel.vue'
 import LoadingBlock from '@/components/ink/LoadingBlock.vue'
+import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
 import type { MapMarker } from '@/components/maps/InkMap/layers/scatter'
 import type { NewsItem, PlatformStat, Region, Work } from '@/types'
@@ -75,6 +76,10 @@ const mapLayer = ref<'map' | 'satellite'>('map')
 const stats = ref<PlatformStat[]>([])
 const news = ref<NewsItem[]>([])
 const cities = ref<Region[]>([])
+// 右栏统计/动态首载骨架：数据区不再空白弹入
+const railLoading = ref(true)
+// 分类卡首载骨架
+const catsLoading = ref(true)
 
 // ---- 条目分区 Tab（key 白名单与 switchTab 分支硬契约，label/显隐/排序走装修树）----
 const homeTab = ref('featured')
@@ -115,7 +120,11 @@ onMounted(async () => {
   narrowMq.addEventListener('change', onNarrowChange)
   mapStore.reset()
   await Promise.all([
-    entryStore.fetchCategories(),
+    entryStore
+      .fetchCategories()
+      .finally(() => {
+        catsLoading.value = false
+      }),
     entryStore.fetchList({ page: 1, pageSize: stripPageSize.value, status: 'featured' }),
     loadMapData(),
     loadRailData(),
@@ -149,14 +158,18 @@ async function loadMapData() {
 }
 
 async function loadRailData() {
-  const [statResp, newsResp, regionResp] = await Promise.all([
-    getPlatformStats(),
-    getLatestNews(),
-    getRegions(),
-  ])
-  stats.value = statResp
-  news.value = newsResp
-  cities.value = regionResp.filter((r) => r.adcode !== 370000)
+  try {
+    const [statResp, newsResp, regionResp] = await Promise.all([
+      getPlatformStats(),
+      getLatestNews(),
+      getRegions(),
+    ])
+    stats.value = statResp
+    news.value = newsResp
+    cities.value = regionResp.filter((r) => r.adcode !== 370000)
+  } finally {
+    railLoading.value = false
+  }
 }
 
 async function switchTab(key: string) {
@@ -256,6 +269,19 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
       class="container home-cats"
       :style="{ order: sectionOrder.cats }"
     >
+      <!-- 分类首载骨架：与真实卡片同构，避免数据到达后网格跳动 -->
+      <template v-if="catsLoading">
+        <div v-for="i in 7" :key="`cat-skel-${i}`" class="home-cats__item home-cats__item--skeleton">
+          <InkSkeleton height="108px" radius="0" />
+          <div class="home-cats__body">
+            <div class="home-cats__head">
+              <InkSkeleton width="32px" height="32px" radius="10px" />
+              <InkSkeleton width="56%" height="18px" />
+            </div>
+            <InkSkeleton height="14px" width="86%" />
+          </div>
+        </div>
+      </template>
       <RouterLink
         v-for="cat in categories"
         :key="cat.key"
@@ -307,8 +333,8 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
                 </select>
               </label>
               <label class="home-filter__select">
-                <select v-model="cityAdcode">
-                  <option value="">选择地市</option>
+                <select v-model="cityAdcode" :disabled="railLoading">
+                  <option value="">{{ railLoading ? '地市加载中…' : '选择地市' }}</option>
                   <option v-for="c in cities" :key="c.adcode" :value="String(c.adcode)">{{ c.name }}</option>
                 </select>
               </label>
@@ -431,6 +457,12 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
             <span>{{ railCfg.statsSub }}</span>
           </div>
           <div class="home-stats">
+            <template v-if="railLoading">
+              <div v-for="i in 4" :key="`stat-skel-${i}`" class="home-stat home-stat--skeleton">
+                <InkSkeleton height="26px" width="72%" />
+                <InkSkeleton height="13px" width="48%" />
+              </div>
+            </template>
             <div v-for="s in stats" :key="s.key" class="home-stat">
               <p class="home-stat__value">{{ s.value }}</p>
               <p class="home-stat__label">{{ s.label }}</p>
@@ -443,7 +475,13 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
             <h2>{{ railCfg.newsTitle }}</h2>
             <RouterLink to="/about" class="home-rail__more">查看更多</RouterLink>
           </div>
-          <ul class="home-news">
+          <ul v-if="railLoading" class="home-news">
+            <li v-for="i in 4" :key="`news-skel-${i}`" class="home-news--skeleton">
+              <InkSkeleton width="8px" height="8px" radius="50%" />
+              <InkSkeleton height="14px" :width="i % 2 ? '72%' : '58%'" />
+            </li>
+          </ul>
+          <ul v-else class="home-news">
             <li v-for="n in news" :key="n.id">
               <span class="home-news__dot" :class="dotClass[n.dot] ?? 'dot--primary'" />
               <span class="home-news__title">{{ n.title }}</span>
@@ -655,6 +693,16 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 }
 
 // ---------- 七分类卡（上浮压住 Hero 底边） ----------
+.home-cats__item--skeleton {
+  cursor: default;
+  pointer-events: none;
+
+  &:hover {
+    transform: none;
+    box-shadow: $shadow-sm;
+  }
+}
+
 .home-cats {
   position: relative;
   z-index: 3;
@@ -1053,6 +1101,15 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 .home-stat {
   text-align: center;
 
+  // 首载骨架：占位与真实数值/标签行高一致，避免数据到达后卡片内容跳动
+  &--skeleton {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-top: 2px;
+  }
+
   &__value {
     font-size: 19px;
     font-weight: 800;
@@ -1071,6 +1128,16 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
 .home-news {
   display: grid;
   gap: 4px;
+
+  li.home-news--skeleton {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 4px;
+    cursor: default;
+
+    &:hover { background: none; }
+  }
 
   li {
     display: flex;

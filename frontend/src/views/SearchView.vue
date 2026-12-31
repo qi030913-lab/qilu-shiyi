@@ -65,7 +65,7 @@ if (keyword.value) doSearch()
         <button v-for="kw in hotKeywords" :key="kw" class="hot-chip" @click="doSearch(kw)">{{ kw }}</button>
       </div>
 
-      <LoadingBlock v-if="loading" text="正在翻找乡野遗珍…" />
+      <LoadingBlock v-if="loading" text="正在翻找乡野遗珍…" min-height="320px" />
 
       <template v-else>
         <div v-if="searched" class="search-result-head">

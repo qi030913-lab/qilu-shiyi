@@ -6,6 +6,7 @@ import InkButton from '@/components/ink/InkButton.vue'
 import InkInput from '@/components/ink/InkInput.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
+import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import { useAiStore } from '@/stores/ai'
 import { useAuthStore } from '@/stores/auth'
 import { getAiCapabilities, getSuggestedQuestions } from '@/api/ai'
@@ -20,6 +21,8 @@ const { messages, sending, conversations, conversationId } = storeToRefs(aiStore
 
 const groups = ref<SuggestedQuestion[]>([])
 const capabilities = ref<AiCapability[]>([])
+// 首屏数据（推荐问题/能力卡/热门条目）统一加载态，到达前渲染骨架
+const pageLoading = ref(true)
 const groupIndex = ref(0)
 const input = ref('')
 const railTab = ref('citation')
@@ -93,17 +96,21 @@ const learningSupports = [
 ]
 
 onMounted(async () => {
-  const [groupResp, capResp, entryPage] = await Promise.all([
-    getSuggestedQuestions(),
-    getAiCapabilities(),
-    listEntries({ page: 1, pageSize: 8, order: 'hot' }),
-  ])
-  groups.value = groupResp
-  capabilities.value = capResp
-  entries.value = entryPage.items
-  // 会话列表需登录；匿名访问后端 401，直接跳过
-  if (authStore.isLoggedIn) {
-    await aiStore.refreshConversations()
+  try {
+    const [groupResp, capResp, entryPage] = await Promise.all([
+      getSuggestedQuestions(),
+      getAiCapabilities(),
+      listEntries({ page: 1, pageSize: 8, order: 'hot' }),
+    ])
+    groups.value = groupResp
+    capabilities.value = capResp
+    entries.value = entryPage.items
+    // 会话列表需登录；匿名访问后端 401，直接跳过
+    if (authStore.isLoggedIn) {
+      await aiStore.refreshConversations()
+    }
+  } finally {
+    pageLoading.value = false
   }
 })
 
@@ -150,6 +157,15 @@ function shuffleGroup() {
     <section class="container ai-wrap">
       <!-- 五大能力卡 -->
       <div class="ai-caps" aria-label="AI 核心能力">
+        <template v-if="pageLoading">
+          <div v-for="i in 5" :key="`cap-skel-${i}`" class="ai-cap ai-cap--skeleton">
+            <InkSkeleton width="46px" height="46px" radius="14px" />
+            <span class="ai-cap__text">
+              <InkSkeleton width="64%" height="15px" />
+              <InkSkeleton width="88%" height="13px" />
+            </span>
+          </div>
+        </template>
         <div
           v-for="cap in capabilities"
           :key="cap.key"
@@ -179,6 +195,9 @@ function shuffleGroup() {
             </button>
           </div>
           <div class="seg-tabs seg-tabs--sm ai-side__tabs">
+            <template v-if="pageLoading">
+              <InkSkeleton v-for="i in 4" :key="`tab-skel-${i}`" width="72px" height="30px" radius="999px" />
+            </template>
             <button
               v-for="(g, i) in groups"
               :key="g.group"
@@ -190,6 +209,12 @@ function shuffleGroup() {
             </button>
           </div>
           <ul class="suggest-list">
+            <template v-if="pageLoading">
+              <li v-for="i in 5" :key="`q-skel-${i}`" class="suggest-list--skeleton">
+                <InkSkeleton width="32px" height="32px" radius="10px" />
+                <InkSkeleton height="14px" :width="i % 2 ? '78%' : '62%'" />
+              </li>
+            </template>
             <li v-for="q in currentGroup?.questions ?? []" :key="q">
               <button type="button" @click="ask(q)">
                 <span class="s-icon"><InkIcon name="chat" :size="16" /></span>
@@ -570,6 +595,23 @@ function shuffleGroup() {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
 }
+.ai-cap--skeleton {
+  cursor: default;
+  pointer-events: none;
+
+  &:hover {
+    transform: none;
+    box-shadow: $shadow-sm;
+  }
+
+  .ai-cap__text {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+}
+
 .ai-cap {
   display: flex;
   align-items: flex-start;
@@ -694,6 +736,14 @@ function shuffleGroup() {
   display: flex;
   flex-direction: column;
   gap: 4px;
+
+  li.suggest-list--skeleton {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 10px;
+    cursor: default;
+  }
 
   li button {
     width: 100%;
