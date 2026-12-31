@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>齐鲁拾遗 · 地图质感原型</title>
+<style>
+  :root {
+    --ink-900: #163d36;
+    --sea-deep: #2f7ea3;
+    --card-bg: rgba(255, 255, 255, 0.82);
+    --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --font-brush: "STKaiti", "KaiTi", "STXingkai", "KaiTi_GB2312", serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { font-family: var(--font-sans); }
+
+  /* ============ 第①层：海面底 ============ */
+  .stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background:
+      radial-gradient(1100px 560px at 72% 18%, rgba(255, 255, 255, 0.34), transparent 62%),
+      radial-gradient(900px 520px at 14% 78%, rgba(140, 205, 220, 0.40), transparent 65%),
+      radial-gradient(700px 420px at 45% 50%, rgba(255, 255, 255, 0.14), transparent 70%),
+      linear-gradient(160deg, #a8d8e2 0%, #7cc0d6 28%, #55a6c2 62%, #3c8cab 100%);
+  }
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='180'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='0.16' stroke-width='2'%3E%3Cpath d='M0 30 Q 32 18 65 30 T 130 30 T 195 30 T 260 30'/%3E%3Cpath d='M0 90 Q 32 78 65 90 T 130 90 T 195 90 T 260 90'/%3E%3Cpath d='M0 150 Q 32 138 65 150 T 130 150 T 195 150 T 260 150'/%3E%3C/g%3E%3C/svg%3E");
+    opacity: 0.55;
+    mix-blend-mode: soft-light;
+  }
+  .map-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  svg#map { width: 100%; height: 100%; display: block; }
+
+  /* ============ 交互 ============ */
+  .city-hit { fill: transparent; cursor: pointer; transition: fill .18s; }
+  .city-hit:hover { fill: rgba(255, 255, 255, 0.20); }
+  .tooltip {
+    position: absolute;
+    z-index: 30;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #234b43;
+    box-shadow: 0 8px 24px rgba(23, 60, 80, 0.25);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity .15s, transform .15s;
+    white-space: nowrap;
+  }
+  .tooltip.show { opacity: 1; transform: translateY(0); }
+  .tooltip b { font-size: 14px; color: #1a4563; }
+  .tooltip .sub { color: #788991; margin-top: 2px; }
+
+  /* ============ 左侧检索卡 ============ */
+  .panel-search {
+    position: absolute;
+    top: 26px;
+    left: 26px;
+    z-index: 20;
+    width: 252px;
+    background: var(--card-bg);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    box-shadow: 0 10px 34px rgba(21, 58, 90, 0.18);
+    padding: 16px;
+    font-size: 13px;
+  }
+  .tabs { display: flex; gap: 18px; margin-bottom: 14px; }
+  .tab { color: #6b7d86; padding-bottom: 6px; }
+  .tab.active { color: #1f557a; font-weight: 600; border-bottom: 2px solid #1f557a; }
+  .field { display: flex; align-items: center; gap: 8px; color: #41565f; margin-bottom: 9px; font-weight: 500; }
+  .field svg { flex: none; }
+  .select {
+    background: #fff;
+    border: 1px solid #dbe4e8;
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: #8a9aa3;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .select::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid #a9b8c0; border-bottom: 1.5px solid #a9b8c0; transform: rotate(-45deg); }
+  .sec-title { display: flex; align-items: center; gap: 8px; color: #234b43; font-weight: 600; margin: 12px 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    background: #fff;
+    border: 1px solid #dbe4e8;
+    border-radius: 999px;
+    padding: 5px 12px;
+    color: #41565f;
+    font-size: 12px;
+  }
+  .chip.on { background: #1f557a; border-color: #1f557a; color: #fff; }
+  .chip.mint { background: #eaf4ee; border-color: #cfe4d6; color: #2c6e4f; }
+  .search-btn {
+    margin-top: 14px;
+    background: #1f557a;
+    color: #fff;
+    border-radius: 10px;
+    padding: 11px 0;
+    text-align: center;
+    font-weight: 600;
+    letter-spacing: 2px;
+  }
+
+  /* ============ 右侧数据面板 ============ */
+  .panel-right {
+    position: absolute;
+    top: 26px;
+    right: 26px;
+    z-index: 20;
+    width: 292px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: var(--card-bg);
+    backdrop-filter: blur(10px);
+    border-radius: 16px;
+    box-shadow: 0 10px 34px rgba(21, 58, 90, 0.18);
+    padding: 16px;
+    font-size: 13px;
+  }
+  .card h3 { font-size: 15px; color: #1a4563; display: flex; justify-content: space-between; align-items: baseline; }
+  .card h3 small { font-size: 11px; color: #8a9aa3; font-weight: 400; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 6px; margin-top: 12px; }
+  .stat b { display: block; font-size: 19px; color: #1f557a; font-family: Georgia, serif; }
+  .stat span { font-size: 11px; color: #6b7d86; }
+  .stat.green b { color: #2c8a67; }
+  .feed { margin-top: 10px; display: flex; flex-direction: column; gap: 9px; }
+  .feed-item { display: flex; justify-content: space-between; gap: 10px; color: #41565f; font-size: 12px; }
+  .feed-item time { color: #a9b8c0; flex: none; }
+  .ai-card {
+    background: linear-gradient(120deg, #1f557a, #2c8a67);
+    color: #fff;
+    border-radius: 16px;
+    padding: 15px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ai-card .t { font-size: 14px; font-weight: 600; }
+  .ai-card .d { font-size: 11px; opacity: 0.85; margin-top: 4px; }
+  .ai-btn {
+    background: rgba(255, 255, 255, 0.92);
+    color: #1f557a;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 7px 14px;
+    flex: none;
+  }
+
+  /* ============ 模式切换 ============ */
+  .mode-toggle {
+    position: absolute;
+    bottom: 30px;
+    right: 350px;
+    z-index: 20;
+    background: var(--card-bg);
+    border-radius: 999px;
+    padding: 5px;
+    display: flex;
+    box-shadow: 0 8px 22px rgba(21, 58, 90, 0.2);
+    font-size: 13px;
+  }
+  .mode-toggle span { padding: 7px 20px; border-radius: 999px; color: #41565f; }
+  .mode-toggle span.on { background: #1f557a; color: #fff; font-weight: 600; }
+
+  /* ============ 题字 ============ */
+  .slogan {
+    position: absolute;
+    right: 340px;
+    bottom: 110px;
+    z-index: 15;
+    display: flex;
+    gap: 14px;
+    transform: rotate(-6deg);
+    font-family: var(--font-brush);
+    pointer-events: none;
+  }
+  .slogan .col {
+    writing-mode: vertical-rl;
+    font-size: 40px;
+    letter-spacing: 12px;
+    color: #1d4f47;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.9), 0 0 14px rgba(255, 255, 255, 0.7);
+    -webkit-text-stroke: 3px rgba(255, 255, 255, 0.85);
+    paint-order: stroke fill;
+    font-weight: 700;
+  }
+  .seal {
+    position: absolute;
+    right: 268px;
+    bottom: 250px;
+    z-index: 15;
+    writing-mode: vertical-rl;
+    background: rgba(200, 64, 47, 0.92);
+    color: #fff7ec;
+    font-family: var(--font-brush);
+    font-size: 15px;
+    letter-spacing: 5px;
+    padding: 9px 5px;
+    border-radius: 6px;
+    box-shadow: 0 3px 10px rgba(140, 42, 33, 0.4);
+    pointer-events: none;
+  }
+  .caption {
+    position: absolute;
+    left: 50%;
+    top: 12px;
+    transform: translateX(-50%);
+    z-index: 25;
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-shadow: 0 1px 4px rgba(20, 60, 90, 0.5);
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="map-wrap">
+    <svg id="map" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid meet"></svg>
+  </div>
+
+  <div class="caption">高保真质感原型 · 一图阅齐鲁</div>
+
+  <!-- 左：条目检索卡 -->
+  <aside class="panel-search">
+    <div class="tabs">
+      <div class="tab active">条目检索</div>
+      <div class="tab">地图导览</div>
+    </div>
+    <div class="field">
+      <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="6" cy="6" r="4.5" fill="none" stroke="#1f557a" stroke-width="1.5"/><path d="M9.5 9.5 L13 13" stroke="#1f557a" stroke-width="1.5"/></svg>
+      按来源
+    </div>
+    <div class="select">山东省</div>
+    <div class="select">选择地市</div>
+    <div class="select">选择区县</div>
+    <div class="select">选择镇 / 村</div>
+    <div class="sec-title">
+      <svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="#2c8a67" stroke-width="1.4"/><circle cx="6.5" cy="6.5" r="2" fill="#2c8a67"/></svg>
+      按态
+    </div>
+    <div class="chips">
+      <div class="chip on">全部</div><div class="chip">发布</div><div class="chip">精选</div><div class="chip">续写</div>
+    </div>
+    <div class="sec-title">
+      <svg width="13" height="13" viewBox="0 0 13 13"><rect x="1.5" y="1.5" width="10" height="10" rx="2" fill="none" stroke="#c8a24b" stroke-width="1.4"/><path d="M4 9 L9 4" stroke="#c8a24b" stroke-width="1.4"/></svg>
+      专题
+    </div>
+    <div class="chips">
+      <div class="chip mint">黄河文化</div><div class="chip mint">运河文化</div><div class="chip mint">红色文化</div>
+    </div>
+    <div class="sec-title">
+      <svg width="13" height="13" viewBox="0 0 13 13"><path d="M6.5 1.5 L12 4.5 L6.5 7.5 L1 4.5 Z" fill="none" stroke="#1f557a" stroke-width="1.3"/><path d="M3 6.5 V9.5 C3 10.5 10 10.5 10 9.5 V6.5" fill="none" stroke="#1f557a" stroke-width="1.3"/></svg>
+      供稿
+    </div>
+    <div class="chips">
+      <div class="chip">课程</div><div class="chip">书院</div><div class="chip">社会</div>
+    </div>
+    <div class="search-btn">🔍 搜索条目</div>
+  </aside>
+
+  <!-- 右：平台数据 + 动态 + AI -->
+  <aside class="panel-right">
+    <div class="card">
+      <h3>平台数据 <small>共建 · 共享 · 共成长</small></h3>
+      <div class="stats">
+        <div class="stat"><b>1,280</b><span>文化条目</span></div>
+        <div class="stat"><b>16</b><span>已点亮地市</span></div>
+        <div class="stat green"><b>3,568</b><span>学生参与</span></div>
+        <div class="stat"><b>42</b><span>共建课程</span></div>
+        <div class="stat"><b>136</b><span>教师赋能</span></div>
+        <div class="stat green"><b>8,920</b><span>累计浏览</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>最新动态 <small>查看更多</small></h3>
+      <div class="feed">
+        <div class="feed-item"><span>“齐鲁拾遗”平台正式上线</span><time>2026-08-01</time></div>
+        <div class="feed-item"><span>泰山民间传说专题征集活动开始</span><time>2026-08-20</time></div>
+        <div class="feed-item"><span>AI 万物数字人预览版发布</span><time>2026-08-20</time></div>
+        <div class="feed-item"><span>2026 优秀学生作品展</span><time>2026-08-15</time></div>
+        <div class="feed-item"><span>与山东省博物馆达成合作签约</span><time>2026-08-10</time></div>
+      </div>
+    </div>
+    <div class="ai-card">
+      <div>
+        <div class="t">AI · 让家乡故事会说话</div>
+        <div class="d">对话齐鲁 · 开启你的探索之旅</div>
+      </div>
+      <div class="ai-btn">立即体验 →</div>
+    </div>
+  </aside>
+
+  <div class="mode-toggle"><span class="on">地图</span><span>卫星</span></div>
+  <div class="slogan"><div class="col">一图阅齐鲁</div><div class="col">拾遗见山河</div></div>
+  <div class="seal">齐鲁拾遗</div>
+  <div class="tooltip" id="tooltip"></div>
+</div>
+
+<script>
+/* ---------- 内联 Mercator 投影（零外部依赖） ---------- */
+function mercY(lat) {
+  const r = Math.max(-85, Math.min(85, lat)) * Math.PI / 180;
+  return Math.log(Math.tan(Math.PI / 4 + r / 2));
+}
+function createProjection(geo, extent) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const raw = [];
+  for (const f of geo.features) {
+    const polys = f.geometry.coordinates;
+    const fp = [];
+    for (const poly of polys) {
+      const pp = [];
+      for (const ring of poly) {
+        const pr = ring.map(([lon, lat]) => {
+          const p = [lon * Math.PI / 180, -mercY(lat)];
+          if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0];
+          if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1];
+          return p;
+        });
+        pp.push(pr);
+      }
+      fp.push(pp);
+    }
+    raw.push(fp);
+  }
+  const k = Math.min((extent[1][0] - extent[0][0]) / (x1 - x0),
+                     (extent[1][1] - extent[0][1]) / (y1 - y0));
+  const tx = extent[0][0] + ((extent[1][0] - extent[0][0]) - (x1 - x0) * k) / 2 - x0 * k;
+  const ty = extent[0][1] + ((extent[1][1] - extent[0][1]) - (y1 - y0) * k) / 2 - y0 * k;
+  const proj = ([lon, lat]) => [lon * Math.PI / 180 * k + tx, -mercY(lat) * k + ty];
+  function featurePath(fp) {
+    let d = "";
+    for (const poly of fp) {
+      for (const ring of poly) {
+        for (let i = 0; i < ring.length; i++) {
+          const px = (ring[i][0] * k + tx).toFixed(1);
+          const py = (ring[i][1] * k + ty).toFixed(1);
+          d += (i === 0 ? "M" : "L") + px + " " + py;
+        }
+        d += "Z";
+      }
+    }
+    return d;
+  }
+  const paths = raw.map(featurePath);
+  return { projection: proj, pathGen: (f) => paths[geo.features.indexOf(f)], allPaths: paths };
+}
+
+const GEO = /*__GEO__*/null;
+const CENTROIDS = /*__CENTROIDS__*/null;
+const TEX = "__TEX__";
+const IMG = /*__IMGS__*/null;
+
+const MOCK_COUNT = {
+  "济南市": 214, "青岛市": 186, "淄博市": 88, "枣庄市": 54, "东营市": 39,
+  "烟台市": 121, "潍坊市": 96, "济宁市": 133, "泰安市": 102, "威海市": 47,
+  "日照市": 38, "临沂市": 108, "德州市": 61, "聊城市": 57, "滨州市": 42, "菏泽市": 74
+};
+
+const LANDMARKS = [
+  { city: "济南市", img: "hall" },
+  { city: "烟台市", img: "skyline" },
+  { city: "青岛市", img: "redPavilion" },
+  { city: "泰安市", img: "temple" },
+  { city: "济宁市", img: "statue" },
+  { city: "临沂市", img: "courtyard" },
+  { city: "日照市", img: "village" }
+];
+const LANDMARK_CITIES = new Set(LANDMARKS.map(l => l.city));
+
+const W = 1440, H = 820;
+const svg = document.getElementById("map");
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(n);
+  return n;
+}
+
+/* 投影：地图主体避开左右面板 */
+const { projection, pathGen, allPaths } = createProjection(GEO, [[330, 80], [1160, 790]]);
+
+/* ============ defs：泡沫滤镜 / 立体模糊 / 陆地裁剪 ============ */
+const defs = el("defs", {});
+function blurFilter(id, dev) {
+  const f = el("filter", { id, x: "-40%", y: "-40%", width: "180%", height: "180%" }, defs);
+  el("feGaussianBlur", { stdDeviation: dev }, f);
+  return f;
+}
+blurFilter("foam-1", 9);
+blurFilter("foam-2", 4);
+blurFilter("foam-3", 1.6);
+blurFilter("body-blur", 2.2);
+
+/* 所有市 polygon 合成一个大 path（union 视觉上自然成立） */
+const allCityPaths = GEO.features.map(f => pathGen(f)).join(" ");
+const outlinePath = el("path", { d: allCityPaths, fill: "none" });
+
+const landClip = el("clipPath", { id: "land-clip" }, defs);
+el("path", { d: allCityPaths }, landClip);
+
+/* ============ 第②层：近岸泡沫（三层白晕，垫在陆地之下） ============ */
+const foam = el("g", {});
+const foamSpecs = [
+  { w: 22, o: 0.16, f: "url(#foam-1)" },
+  { w: 12, o: 0.30, f: "url(#foam-2)" },
+  { w: 5,  o: 0.55, f: "url(#foam-3)" }
+];
+for (const s of foamSpecs) {
+  el("path", { d: allCityPaths, fill: "none", stroke: "#ffffff",
+    "stroke-width": s.w, opacity: s.o, filter: s.f,
+    "stroke-linejoin": "round" }, foam);
+}
+
+/* ============ 第④层：图块厚度（深色底垫下移，先于陆地上屏） ============ */
+const thickness = el("g", { filter: "url(#body-blur)", transform: "translate(0 10)", opacity: 0.55 });
+el("path", { d: allCityPaths, fill: "#1d4f5e" }, thickness);
+const thickness2 = el("g", { transform: "translate(0 5)", opacity: 0.4 });
+el("path", { d: allCityPaths, fill: "#173e4c" }, thickness2);
+
+/* ============ 第③层：陆地地形贴图（clipPath 裁剪） ============ */
+const land = el("g", {});
+/* 底色兜底：贴图加载前的青绿底 */
+el("path", { d: allCityPaths, fill: "#8fbf9a" }, land);
+/* 垂直镜像贴图：让纹理中的黄色河口湿地转到省域北部的东营方向 */
+el("g", { transform: "translate(0 865) scale(1 -1)" }, land)
+  .appendChild(el("image", {
+    href: TEX,
+    x: 330, y: 60, width: 830, height: 745,
+    preserveAspectRatio: "xMidYMid slice",
+    "clip-path": "url(#land-clip)"
+  }));
+/* 色调修补：胶东丘陵与鲁西南平原补绿，让整体贴近参考图的植被分布 */
+const tint = el("g", { "clip-path": "url(#land-clip)" }, land);
+const tintSpecs = [
+  { cx: 1010, cy: 340, rx: 150, ry: 70, o: 0.30 },
+  { cx: 1080, cy: 300, rx: 110, ry: 55, o: 0.24 },
+  { cx: 430, cy: 580, rx: 150, ry: 75, o: 0.22 },
+  { cx: 300, cy: 420, rx: 120, ry: 60, o: 0.18 }
+];
+for (const s of tintSpecs) {
+  el("ellipse", { cx: s.cx, cy: s.cy, rx: s.rx, ry: s.ry, fill: "#4f9d6e",
+    opacity: s.o, filter: "url(#foam-1)" }, tint);
+}
+/* 肌理补丁：把贴图的山脉区域二次采样，垫到胶东丘陵与沂蒙山区 */
+function clipOfCities(names, id) {
+  const cp = el("clipPath", { id }, defs);
+  for (const f of GEO.features) {
+    if (names.includes(f.properties.name)) el("path", { d: pathGen(f) }, cp);
+  }
+  return cp;
+}
+clipOfCities(["烟台市", "威海市", "青岛市"], "peninsula-clip");
+clipOfCities(["临沂市", "枣庄市", "日照市"], "yimeng-clip");
+el("image", { href: TEX, x: 780, y: 170, width: 1303, height: 745,
+  preserveAspectRatio: "xMidYMid slice", "clip-path": "url(#peninsula-clip)",
+  opacity: 0.92, filter: "url(#foam-3)" }, land);
+el("image", { href: TEX, x: 480, y: 190, width: 1303, height: 745,
+  preserveAspectRatio: "xMidYMid slice", "clip-path": "url(#yimeng-clip)",
+  opacity: 0.85, filter: "url(#foam-3)" }, land);
+/* 陆地边缘压暗，增强“浮起”的立体感 */
+const edgeShade = el("radialGradient", { id: "edge-shade", cx: "48%", cy: "45%", r: "62%" }, defs);
+el("stop", { offset: "0%", "stop-color": "#1d4f47", "stop-opacity": 0 }, edgeShade);
+el("stop", { offset: "72%", "stop-color": "#1d4f47", "stop-opacity": 0 }, edgeShade);
+el("stop", { offset: "100%", "stop-color": "#173a35", "stop-opacity": 0.28 }, edgeShade);
+el("rect", { x: 0, y: 0, width: W, height: H, fill: "url(#edge-shade)", "clip-path": "url(#land-clip)" }, land);
+/* 云雾飘在陆地上 */
+const mist = el("g", { "clip-path": "url(#land-clip)", opacity: 0.5 }, land);
+el("ellipse", { cx: 700, cy: 300, rx: 150, ry: 34, fill: "#ffffff", opacity: 0.32, filter: "url(#foam-1)" }, mist);
+el("ellipse", { cx: 960, cy: 480, rx: 120, ry: 26, fill: "#ffffff", opacity: 0.26, filter: "url(#foam-1)" }, mist);
+
+/* ============ 第⑤层：市界细线 + 市名 ============ */
+const borders = el("g", {});
+for (const f of GEO.features) {
+  el("path", { d: pathGen(f), fill: "none", stroke: "rgba(255,255,255,0.55)",
+    "stroke-width": 0.9 }, borders);
+}
+/* 外轮廓再描一圈细白线收边 */
+el("path", { d: allCityPaths, fill: "none", stroke: "rgba(255,255,255,0.75)",
+  "stroke-width": 1.6 }, borders);
+
+const labels = el("g", { "font-family": "'PingFang SC','Microsoft YaHei',sans-serif",
+  "font-weight": "700", "font-size": "15", "text-anchor": "middle" });
+function cityNameOf(f) { return f.properties.name.replace(/市$/, ""); }
+
+/* ============ 第⑥层：点景 + 市名标签 ============ */
+const marks = el("g", {});
+const centroidOf = {};
+for (const c of CENTROIDS) centroidOf[c.name] = c.centroid || c.center;
+
+for (const f of GEO.features) {
+  const name = f.properties.name;
+  const c = centroidOf[name];
+  if (!c) continue;
+  const [x, y] = projection(c);
+  const lm = LANDMARKS.find(l => l.city === name);
+  if (lm) {
+    const g = el("g", { class: "landmark" }, marks);
+    /* 点景底座光晕 */
+    el("ellipse", { cx: x, cy: y + 16, rx: 34, ry: 9, fill: "rgba(255,255,255,0.45)",
+      filter: "url(#foam-2)" }, g);
+    const img = el("image", { href: IMG[lm.img], x: x - 34, y: y - 52, width: 68, height: 68 }, g);
+    img.style.filter = "drop-shadow(0 4px 8px rgba(20,50,60,0.4))";
+    el("text", { x, y: y + 34, "font-size": "14.5", fill: "#ffffff",
+      "paint-order": "stroke", stroke: "rgba(23,74,66,0.75)", "stroke-width": 3.5,
+      "letter-spacing": "1" }, g).textContent = cityNameOf(f);
+  } else {
+    el("text", { x, y: y + 5, fill: "#fdfdf6",
+      "paint-order": "stroke", stroke: "rgba(23,74,66,0.72)", "stroke-width": 3.5 }, labels)
+      .textContent = cityNameOf(f);
+  }
+}
+
+/* ============ 交互：hover 高亮 + tooltip ============ */
+const hits = el("g", {});
+const tooltip = document.getElementById("tooltip");
+for (const f of GEO.features) {
+  const p = el("path", { d: pathGen(f), class: "city-hit" }, hits);
+  p.addEventListener("mousemove", (e) => {
+    const name = f.properties.name;
+    tooltip.innerHTML = `<b>${name}</b><div class="sub">文化条目 ${MOCK_COUNT[name] || 0} 条 · 点击下钻</div>`;
+    tooltip.style.left = Math.min(e.clientX + 14, innerWidth - 190) + "px";
+    tooltip.style.top = (e.clientY + 14) + "px";
+    tooltip.classList.add("show");
+  });
+  p.addEventListener("mouseleave", () => tooltip.classList.remove("show"));
+}
+</script>
+</body>
+</html>
