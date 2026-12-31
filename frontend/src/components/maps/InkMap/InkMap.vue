@@ -27,6 +27,8 @@ const props = withDefaults(
     landmarks?: boolean
     // 地图页档：暗绿市名 + 白描影 + 浅苔绿区块 + 半透气泡
     pageStyle?: boolean
+    // 高亮模式（文化地图页）：地图锁定省域不变，选中市高亮，不切换边界
+    highlight?: boolean
     // 卫星图层：真实影像裁成省域形状 + 深海光晕 + 夜光城市（仅首页省域档生效）
     satellite?: boolean
   }>(),
@@ -38,6 +40,7 @@ const props = withDefaults(
     bare: false,
     landmarks: false,
     pageStyle: false,
+    highlight: false,
     satellite: false,
   },
 )
@@ -56,8 +59,10 @@ const { chartRef, loading, currentGeo, option, terrainOutline, satMatrix, handle
   emit as InkMapEmit,
 )
 
-// 地形贴图层仅首页省域档（landmarks）启用；下钻后回到常规水墨档
-const terrainOn = computed(() => props.landmarks && mapStore.level === 'province' && !!terrainOutline.value)
+// 地形贴图层仅首页省域档（landmarks）启用；高亮模式下地图锁定省域，贴图层常驻
+const terrainOn = computed(
+  () => props.landmarks && (mapStore.level === 'province' || props.highlight) && !!terrainOutline.value,
+)
 // 卫星层与地形层互斥淡入淡出：outline 就绪 + 矩阵可用后才点亮，避免半途闪空
 const satelliteOn = computed(() => terrainOn.value && props.satellite && !!satMatrix.value)
 
@@ -204,7 +209,7 @@ defineExpose({
       </svg>
       <VChart
         v-if="currentGeo"
-        :key="mapStore.currentAdcode"
+        :key="highlight ? 'pin-province' : mapStore.currentAdcode"
         ref="chartRef"
         class="ink-map__chart"
         :option="option"

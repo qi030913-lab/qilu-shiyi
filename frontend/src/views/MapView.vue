@@ -305,7 +305,7 @@ const featuredOrg = computed(
       <!-- 图层切换（Vue 三模式保留）+ 操作提示 -->
       <div class="map-view__bar">
         <InkTabs :model-value="mode" :tabs="modeTabs" @change="(k) => (mode = k as MapMode)" />
-        <p class="map-view__hint">省 → 市 → 区县三级下钻，滚轮缩放，拖拽平移</p>
+        <p class="map-view__hint">下拉或点击地图选择地市即高亮显示，滚轮缩放，拖拽平移</p>
       </div>
 
       <!-- 水墨大地图（首页同款点景插画档）：远山云海舞台 + 地形贴图 + 题诗 / 罗盘 / 缩放 / 黄海竖字 / 图层与工具条 -->
@@ -337,6 +337,7 @@ const featuredOrg = computed(
             ref="mapRef"
             bare
             landmarks
+            highlight
             :show-decor="false"
             :mode="mode"
             :markers="markers"

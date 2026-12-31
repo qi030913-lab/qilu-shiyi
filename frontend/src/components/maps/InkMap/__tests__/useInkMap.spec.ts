@@ -42,9 +42,9 @@ const markers: MapMarker[] = [
   { id: 1, adcode: 370703, name: '杨家埠木版年画', value: [119.21, 36.78], featured: true },
 ]
 
-function setup(mode: 'bubble' | 'scatter' | 'region' = 'bubble') {
+function setup(mode: 'bubble' | 'scatter' | 'region' = 'bubble', extra: { highlight?: boolean } = {}) {
   const emit = vi.fn()
-  const composable = useInkMap({ mode, markers, regionStats }, emit)
+  const composable = useInkMap({ mode, markers, regionStats, ...extra }, emit)
   return { emit, ...composable }
 }
 
@@ -70,6 +70,7 @@ describe('useInkMap 状态机', () => {
     await vi.waitFor(() => expect(map.currentGeo.value).not.toBeNull())
 
     map.handleClick({ componentType: 'geo', name: '潍坊市' })
+    await Promise.resolve() // 下钻在微任务里执行
     expect(store.level).toBe('city')
     expect(store.currentAdcode).toBe(370700)
 
@@ -91,6 +92,7 @@ describe('useInkMap 状态机', () => {
       expect(map.currentGeo.value?.features.some((f) => f.properties.name === '寒亭区')).toBe(true),
     )
     map.handleClick({ componentType: 'geo', name: '寒亭区' })
+    await Promise.resolve() // 下钻在微任务里执行
 
     expect(store.level).toBe('district')
     const geo = map.option.value.geo as { map: string }
@@ -108,6 +110,37 @@ describe('useInkMap 状态机', () => {
     map.handleClick({ componentType: 'series', data: { marker: markers[0] } })
     expect(map.emit).toHaveBeenCalledWith('marker-click', markers[0])
     expect(store.level).toBe('province')
+  })
+
+  it('高亮模式：选中市后地图锁定省界，并以 regions 高亮该市', async () => {
+    const map = setup('bubble', { highlight: true })
+    const store = useMapStore()
+    await vi.waitFor(() => expect(map.currentGeo.value).not.toBeNull())
+
+    map.handleClick({ componentType: 'geo', name: '潍坊市' })
+    await Promise.resolve() // 下钻在微任务里执行
+    expect(store.level).toBe('city')
+    expect(store.currentAdcode).toBe(370700)
+
+    await vi.waitFor(() => expect(map.option.value.geo).toBeTruthy())
+    const geo = map.option.value.geo as {
+      map: string
+      regions?: { name: string; itemStyle?: Record<string, unknown> }[]
+    }
+    // 边界始终是省域，不切到市界
+    expect(geo.map).toBe('qilu_370000')
+    // 选中市出现在 regions 高亮列表中
+    const highlighted = geo.regions?.find((r) => r.name === '潍坊市')
+    expect(highlighted?.itemStyle).toBeTruthy()
+    // 选中市后不再叠加条目气泡/标记圆圈
+    expect(map.option.value.series).toHaveLength(0)
+
+    // 再点另一个市：替换选中而非追加面包屑
+    map.handleClick({ componentType: 'geo', name: '济南市' })
+    await Promise.resolve()
+    expect(store.level).toBe('city')
+    expect(store.breadcrumb.map((c) => c.name)).toEqual(['山东省', '济南市'])
+    expect(store.currentAdcode).toBe(370100)
   })
 
   it('readonly 下区域点击不改变层级', async () => {

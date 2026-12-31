@@ -19,6 +19,8 @@ export interface InkMapProps {
   readonly?: boolean
   landmarks?: boolean
   pageStyle?: boolean
+  /** 高亮模式（文化地图页）：地图锁定省域不变，选中市以 regions 高亮，不再下钻切图 */
+  highlight?: boolean
   /** 卫星图层（仅首页省域档生效）：真实影像垫底 + 夜光城市 */
   satellite?: boolean
 }
@@ -79,9 +81,9 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
   })
   onUnmounted(() => narrowMq?.removeEventListener('change', onNarrowChange))
 
-  // 当前应加载的边界：省级用省界，市/区两级用市界（市内区县轮廓）
+  // 当前应加载的边界：高亮模式锁定省界；否则省级用省界，市/区两级用市界（市内区县轮廓）
   const geoAdcode = computed(() =>
-    mapStore.level === 'province' ? PROVINCE : cityAdcodeOf(mapStore.currentAdcode),
+    props.highlight || mapStore.level === 'province' ? PROVINCE : cityAdcodeOf(mapStore.currentAdcode),
   )
 
   const activeStats = computed<RegionStat[]>(() =>
@@ -107,7 +109,8 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
     // 边界未注册前不下发 geo option，避免 ECharts "map not exists" 竞态白屏
     if (!geoReady.value) return {} as unknown as EChartsOption
     // 首页省域档：区块近乎透明，让下方 SVG 地形贴图层透出（⑤透明交互层）
-    const textureMode = props.landmarks && mapStore.level === 'province'
+    // 高亮模式同样锁定贴图档：省域外观全程不变，仅选中市着色
+    const textureMode = props.landmarks && (mapStore.level === 'province' || !!props.highlight)
     // 卫星档是贴图档变体：真实影像垫底，边界/市名换深色描影
     const satelliteOn = textureMode && !!props.satellite
     const geo = buildGeoLayer(geoAdcode.value, props.pageStyle, textureMode, satelliteOn)
@@ -134,6 +137,35 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
       }
     }
 
+    // 高亮模式：选中市以茶金描边 + 青绿实底突出（卫星档改用透白罩层，避免盖死影像）
+    if (props.highlight && mapStore.level !== 'province') {
+      const selectedCityName = mapStore.breadcrumb.find((c) => c.level === 'city')?.name
+      if (selectedCityName) {
+        geo.regions = [
+          ...(geo.regions ?? []),
+          {
+            name: selectedCityName,
+            itemStyle: satelliteOn
+              ? {
+                  areaColor: 'rgba(255, 255, 255, 0.32)',
+                  borderColor: 'rgba(255, 255, 255, 0.95)',
+                  borderWidth: 1.6,
+                }
+              : {
+                  areaColor: 'rgba(112, 160, 138, 0.9)',
+                  borderColor: 'rgba(185, 138, 72, 1)',
+                  borderWidth: 1.8,
+                  shadowColor: 'rgba(185, 138, 72, 0.55)',
+                  shadowBlur: 14,
+                },
+            label: { show: true, color: satelliteOn ? '#ffffff' : '#163d36', fontWeight: 800 },
+            emphasis: { itemStyle: { areaColor: satelliteOn ? 'rgba(255,255,255,0.45)' : 'rgba(38, 105, 92, 0.9)' } },
+            select: { itemStyle: { areaColor: satelliteOn ? 'rgba(255, 255, 255, 0.32)' : 'rgba(112, 160, 138, 0.9)' } },
+          },
+        ]
+      }
+    }
+
     return {
       tooltip: {
         ...inkTooltip,
@@ -144,30 +176,37 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
               return `<b>${m.name}</b>${m.count ? `<br/>条目数：${m.count}` : ''}<br/><span style="color:#788991">点击查看详情</span>`
             }
           }
-          const stat = activeStats.value.find((s) => s.name === params.name)
+          // 高亮模式下 geo 要素始终是地市，统计取全市口径而非辖区
+          const stat = (props.highlight ? props.regionStats : activeStats.value).find(
+            (s) => s.name === params.name,
+          )
           return `<b>${params.name}</b><br/>文化条目：${stat?.entryCount ?? 0} 条`
         },
       },
       geo,
-      series: useLandmarks
-        ? satelliteOn
-          ? [
-              buildNightSeries(
-                centroids.value,
-                Object.fromEntries(activeStats.value.map((s) => [s.name, s.entryCount])),
-                narrow.value,
-              ),
-            ]
-          : [buildLandmarkSeries(centroids.value, narrow.value)]
-        : props.mode === 'bubble'
-          ? [
-              buildBubbleSeries(
-                visibleMarkers.value,
-                Math.max(1, ...visibleMarkers.value.map((m) => m.count ?? 1)),
-                props.pageStyle,
-              ),
-            ]
-          : buildMarkerSeries(visibleMarkers.value),
+      // 高亮模式选中市后：只保留区块高亮，不再叠加条目气泡/标记圆圈
+      series:
+        props.highlight && mapStore.level !== 'province'
+          ? []
+          : useLandmarks
+            ? satelliteOn
+              ? [
+                  buildNightSeries(
+                    centroids.value,
+                    Object.fromEntries(activeStats.value.map((s) => [s.name, s.entryCount])),
+                    narrow.value,
+                  ),
+                ]
+              : [buildLandmarkSeries(centroids.value, narrow.value)]
+            : props.mode === 'bubble'
+              ? [
+                  buildBubbleSeries(
+                    visibleMarkers.value,
+                    Math.max(1, ...visibleMarkers.value.map((m) => m.count ?? 1)),
+                    props.pageStyle,
+                  ),
+                ]
+              : buildMarkerSeries(visibleMarkers.value),
     } as unknown as EChartsOption
   })
 
@@ -205,6 +244,12 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
 
     // 微任务里下钻：避免在 ECharts 点击主进程内同步 setOption 触发重入告警
     queueMicrotask(() => {
+      // 高亮模式：地图始终省域，点击市 = 切换选中（回到省级再下钻，替换面包屑末节点）
+      if (props.highlight) {
+        if (mapStore.level !== 'province') mapStore.drillUp('province')
+        mapStore.drillTo(feature.adcode, feature.name)
+        return
+      }
       if (mapStore.level === 'province') {
         mapStore.drillTo(feature.adcode, feature.name)
       } else if (mapStore.level === 'city') {
@@ -238,7 +283,7 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
   }
 
   function refreshTerrain(retry = 0) {
-    if (!props.landmarks || mapStore.level !== 'province' || !currentGeo.value) {
+    if (!props.landmarks || (mapStore.level !== 'province' && !props.highlight) || !currentGeo.value) {
       terrainOutline.value = ''
       satMatrix.value = ''
       return
