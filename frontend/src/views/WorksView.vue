@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageHero from '@/components/ink/PageHero.vue'
 import InkButton from '@/components/ink/InkButton.vue'
+import InkLoadMore from '@/components/ink/InkLoadMore.vue'
 import WorksIcon from '@/components/works/WorksIcon.vue'
 import WorkCard from '@/components/common/WorkCard.vue'
 import WorkCardSkeleton from '@/components/common/WorkCardSkeleton.vue'
@@ -313,11 +314,14 @@ function publish() {
             </div>
             <p v-else class="work-empty">该类型作品征集中，期待你的第一份投稿。</p>
 
-            <div v-if="hasMore" class="works-more">
-              <InkButton variant="outline" block :disabled="loadingMore" @click="loadMore">
-                {{ loadingMore ? '加载中…' : '加载更多作品' }}
-              </InkButton>
-            </div>
+            <InkLoadMore
+              v-if="works.length"
+              :has-more="hasMore"
+              :loading="loadingMore"
+              text="加载更多作品"
+              :show-end="false"
+              @more="loadMore"
+            />
           </section>
 
           <!-- 中栏：覆盖地图 + 课程来源 -->
@@ -761,7 +765,7 @@ function publish() {
   font-size: 13.5px;
   color: $color-ink-400;
 }
-.works-more { margin-top: $sp-4; }
+/* ---------- 加载更多：统一分页条 InkLoadMore ---------- */
 
 /* ---------- 覆盖地图 ---------- */
 .works-map-wrap {
@@ -977,7 +981,8 @@ function publish() {
 
     &::-webkit-scrollbar { display: none; }
   }
-  .works-more { margin-top: 10px; }
+  // 移动端统一分页条收紧上边距
+  :deep(.ink-load-more) { margin-top: 10px; }
 
   // WorkCard 移动压缩（组件本体不改，此处 :deep 覆盖）
   .work-grid :deep(.work-card) {

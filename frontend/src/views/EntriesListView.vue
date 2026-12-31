@@ -10,6 +10,7 @@ import EntryCard from '@/components/common/EntryCard.vue'
 import EntryCardSkeleton from '@/components/common/EntryCardSkeleton.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
+import InkPagination from '@/components/ink/InkPagination.vue'
 import { listEntries } from '@/api/entry'
 import { getRegionChildren, getRegions, getRegionTowns, type RegionTown } from '@/api/region'
 import { categorySubtitles } from '@/constants/labels'
@@ -70,10 +71,8 @@ const items = ref<EntrySummary[]>([])
 const total = ref(0)
 // 进页即首载（onMounted 必调 reload），初始即加载态，避免首屏闪空列表
 const loading = ref(true)
-const loadingMore = ref(false)
 const page = ref(1)
 const pageSize = 6
-const hasMore = computed(() => items.value.length < total.value)
 
 function buildParams(): EntryListParams {
   const params: EntryListParams = { page: page.value, pageSize }
@@ -102,16 +101,19 @@ async function reload() {
   }
 }
 
-async function loadMore() {
-  if (loadingMore.value || !hasMore.value) return
-  loadingMore.value = true
-  page.value += 1
+// 统一分页条：切页整页替换列表，并滚回页首
+async function goPage(p: number) {
+  if (loading.value || p === page.value) return
+  loading.value = true
+  page.value = p
   try {
     const result = await listEntries(buildParams())
-    items.value.push(...result.items)
+    items.value = result.items
+    total.value = result.total
   } finally {
-    loadingMore.value = false
+    loading.value = false
   }
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 function switchTab(key: string) {
@@ -425,19 +427,14 @@ onMounted(async () => {
         <EntryCard v-for="entry in items" :key="entry.id" :entry="entry" variant="row" />
       </div>
 
-      <div v-if="!loading && items.length" class="load-more-wrap">
-        <button
-          v-if="hasMore"
-          type="button"
-          class="load-more"
-          :class="{ 'is-loading': loadingMore }"
-          :disabled="loadingMore"
-          @click="loadMore"
-        >
-          {{ loadingMore ? '加载中…' : '加载更多' }}
-        </button>
-        <p v-else class="load-more-end">—— 已经到底啦，共 {{ total }} 条 ——</p>
-      </div>
+      <InkPagination
+        v-if="!loading && items.length"
+        :page="page"
+        :total="total"
+        :page-size="pageSize"
+        :disabled="loading"
+        @change="goPage"
+      />
     </section>
   </div>
 </template>
@@ -707,42 +704,7 @@ onMounted(async () => {
   gap: 16px;
 }
 
-/* ---------- 加载更多 ---------- */
-.load-more-wrap {
-  display: flex;
-  justify-content: center;
-  margin-top: 28px;
-}
-.load-more {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  min-width: 220px;
-  height: 46px;
-  padding: 0 34px;
-  border-radius: $radius-pill;
-  background: $color-card;
-  border: 1.5px solid rgba(31, 85, 122, 0.28);
-  color: $color-primary-700;
-  font-size: 14.5px;
-  font-weight: 700;
-  transition: all $transition-base;
-
-  &:hover {
-    background: $color-primary-50;
-    border-color: $color-primary-400;
-  }
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-}
-.load-more-end {
-  text-align: center;
-  font-size: $fs-sm;
-  color: $color-ink-400;
-}
+/* ---------- 分页：统一分页条 InkPagination ---------- */
 
 /* ---------- 响应式（对齐 entries.css 断点） ---------- */
 @media (max-width: 1180px) {

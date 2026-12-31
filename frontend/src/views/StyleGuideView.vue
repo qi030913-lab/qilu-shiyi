@@ -11,6 +11,8 @@ import InkInput from '@/components/ink/InkInput.vue'
 import InkModal from '@/components/ink/InkModal.vue'
 import InkTabs, { type TabItem } from '@/components/ink/InkTabs.vue'
 import LoadingBlock from '@/components/ink/LoadingBlock.vue'
+import InkLoadMore from '@/components/ink/InkLoadMore.vue'
+import InkPagination from '@/components/ink/InkPagination.vue'
 import FilterDrawer from '@/components/layout/FilterDrawer.vue'
 import { useCommonStore } from '@/stores/common'
 import { getHealth, getVersion } from '@/api/common'
@@ -22,6 +24,20 @@ const drawerOpen = ref(false)
 const activeTab = ref('festival')
 const inputValue = ref('')
 const channelResult = ref('尚未检测')
+
+// 统一分页条演示：点击按钮模拟加载一轮后到底
+const demoLoadDone = ref(false)
+const demoLoadLoading = ref(false)
+function demoLoadMore() {
+  demoLoadLoading.value = true
+  window.setTimeout(() => {
+    demoLoadLoading.value = false
+    demoLoadDone.value = true
+  }, 900)
+}
+
+// 数字分页条演示：48 条 / 每页 6 条 = 8 页（含省略号形态）
+const demoPage = ref(2)
 
 // 与七大文化分类口径保持一致（后端 taxonomy 种子同口径），避免演示失效的旧分类键
 const demoTabs: TabItem[] = [
@@ -204,6 +220,19 @@ const typeSamples = [
       <div class="component-row">
         <LoadingBlock text="区域加载中…" />
       </div>
+    </section>
+
+    <!-- 分页组件 -->
+    <section class="block">
+      <h2 class="section-title">统一分页条 InkPagination · 加载更多 InkLoadMore</h2>
+      <p class="text-muted" style="margin-bottom: 4px">整页替换型列表用 InkPagination；增量加载型列表用 InkLoadMore。</p>
+      <InkPagination :page="demoPage" :total="48" :page-size="6" @change="demoPage = $event" />
+      <InkLoadMore
+        :has-more="!demoLoadDone"
+        :loading="demoLoadLoading"
+        :total="demoLoadDone ? 48 : undefined"
+        @more="demoLoadMore"
+      />
     </section>
 
     <!-- 数据通道验收 -->
