@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from ninja import Field, Schema
+from ninja import Schema
 
-from apps.common.api_schemas import iso, media_url
+from apps.common.api_schemas import iso
 
 
 # ---------- 公告 ----------
@@ -82,71 +82,6 @@ class PublicAnnouncementOut(Schema):
             isPinned=announcement.is_pinned,
             publishAt=iso(announcement.publish_at),
             createdAt=iso(announcement.created_at),
-        )
-
-
-# ---------- Banner ----------
-class BannerOut(Schema):
-    id: int
-    title: str
-    imageId: int | None = None
-    imageUrl: str | None = None
-    linkUrl: str
-    position: str
-    sortOrder: int
-    isActive: bool
-    createdAt: str | None = None
-    updatedAt: str | None = None
-
-    @staticmethod
-    def from_banner(banner) -> BannerOut:
-        return BannerOut(
-            id=banner.id,
-            title=banner.title,
-            imageId=banner.image_id,
-            imageUrl=media_url(banner.image.file) if banner.image else None,
-            linkUrl=banner.link_url,
-            position=banner.position,
-            sortOrder=banner.sort_order,
-            isActive=banner.is_active,
-            createdAt=iso(banner.created_at),
-            updatedAt=iso(banner.updated_at),
-        )
-
-
-class BannerCreateIn(Schema):
-    title: str
-    imageId: int | None = None
-    linkUrl: str | None = None
-    position: str = "home_hero"
-    sortOrder: int = Field(default=0, ge=0)
-    isActive: bool = True
-
-
-class BannerUpdateIn(Schema):
-    title: str | None = None
-    imageId: int | None = None
-    linkUrl: str | None = None
-    position: str | None = None
-    sortOrder: int | None = Field(default=None, ge=0)
-    isActive: bool | None = None
-
-
-class PublicBannerOut(Schema):
-    id: int
-    title: str
-    imageUrl: str | None = None
-    linkUrl: str
-    sortOrder: int
-
-    @staticmethod
-    def from_banner(banner) -> PublicBannerOut:
-        return PublicBannerOut(
-            id=banner.id,
-            title=banner.title,
-            imageUrl=media_url(banner.image.file) if banner.image else None,
-            linkUrl=banner.link_url,
-            sortOrder=banner.sort_order,
         )
 
 

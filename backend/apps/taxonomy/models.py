@@ -13,6 +13,15 @@ class Category(models.Model):
     key = models.CharField("分类键", max_length=32, primary_key=True)
     label = models.CharField("中文名", max_length=32, unique=True)
     subtitle = models.CharField("副标", max_length=128, blank=True)
+    cover = models.ForeignKey(
+        "media.Media",
+        verbose_name="首页入口封面",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="category_covers",
+        help_text="首页 home-cats 分类入口卡片的自定义封面；为空时回落前端内置分类图",
+    )
     sort_order = models.PositiveIntegerField("排序", default=0)
     parent = models.ForeignKey(
         "self",

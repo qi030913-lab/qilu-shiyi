@@ -16,8 +16,8 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.common.api_errors import conflict, validation
-from apps.common.choices import AiContentKey, AnnouncementStatus, BannerPosition
-from apps.siteops.models import AiContentSetting, Announcement, Banner, SiteLayout
+from apps.common.choices import AiContentKey, AnnouncementStatus
+from apps.siteops.models import AiContentSetting, Announcement, SiteLayout
 
 PUBLIC_CACHE_TTL_SECONDS = 60.0
 
@@ -26,7 +26,7 @@ _cache: dict[str, tuple[float, list]] = {}
 
 
 def invalidate_public_cache() -> None:
-    """所有控制台写操作后调用：公告/Banner 公开缓存整体失效。"""
+    """所有控制台写操作后调用：公开缓存整体失效。"""
     _cache.clear()
 
 
@@ -63,25 +63,6 @@ def get_public_announcements(preview: bool = False) -> list[Announcement]:
         return cached
     rows = list(_public_announcement_qs(False))
     _cache_set("announcements", rows)
-    return rows
-
-
-# ---------- Banner ----------
-def _public_banner_qs(preview: bool):
-    qs = Banner.objects.select_related("image")
-    if not preview:
-        qs = qs.filter(is_active=True, position=BannerPosition.HOME_HERO)
-    return qs.order_by("sort_order", "id")
-
-
-def get_public_banners(preview: bool = False) -> list[Banner]:
-    if preview:
-        return list(_public_banner_qs(True))
-    cached = _cache_get("banners")
-    if cached is not None:
-        return cached
-    rows = list(_public_banner_qs(False))
-    _cache_set("banners", rows)
     return rows
 
 

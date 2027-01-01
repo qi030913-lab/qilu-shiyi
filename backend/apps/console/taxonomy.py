@@ -26,6 +26,7 @@ from apps.console.schemas import (
     TopicUpdateIn,
 )
 from apps.entries.models import Entry, EntryTag, EntryTopic
+from apps.media.models import Media
 from apps.taxonomy.models import Category, Tag, Topic
 
 router = Router(tags=["管理控制台·分类词表"], auth=AdminAuth())
@@ -35,6 +36,15 @@ VISIBLE_STATUSES = (EntryStatus.PUBLISHED, EntryStatus.FEATURED)
 
 def _client_ip(request) -> str | None:
     return request.META.get("REMOTE_ADDR")
+
+
+def _resolve_media(media_id: int | None) -> Media | None:
+    if media_id is None:
+        return None
+    media = Media.objects.filter(id=media_id).first()
+    if media is None:
+        raise ApiError(422, f"图片媒体不存在：{media_id}", "media_not_found")
+    return media
 
 
 def _visible_category_counts() -> dict:
@@ -64,7 +74,7 @@ def console_list_categories(request):
     counts = _visible_category_counts()
     return [
         ConsoleCategoryOut.from_category(category, counts.get(category.key, 0))
-        for category in Category.objects.all().order_by("sort_order", "key")
+        for category in Category.objects.select_related("cover").order_by("sort_order", "key")
     ]
 
 
@@ -98,9 +108,9 @@ def console_create_category(request, payload: CategoryCreateIn):
     return ConsoleCategoryOut.from_category(category, 0)
 
 
-@router.patch("/console/categories/{key}", response=ConsoleCategoryOut, summary="修改分类（改名/启停/排序/父级）")
+@router.patch("/console/categories/{key}", response=ConsoleCategoryOut, summary="修改分类（改名/描述/封面/启停/排序/父级）")
 def console_update_category(request, key: str, payload: CategoryUpdateIn):
-    category = Category.objects.filter(key=key).first()
+    category = Category.objects.select_related("cover").filter(key=key).first()
     if category is None:
         raise not_found("分类不存在", "category_not_found")
     data = payload.model_dump(exclude_unset=True)
@@ -122,6 +132,12 @@ def console_update_category(request, key: str, payload: CategoryUpdateIn):
         if subtitle != category.subtitle:
             changes["subtitle"] = {"from": category.subtitle, "to": subtitle}
             category.subtitle = subtitle
+    if "coverImageId" in data:
+        cover = _resolve_media(data["coverImageId"])
+        new_cover_id = cover.id if cover else None
+        if new_cover_id != category.cover_id:
+            changes["coverImageId"] = {"from": category.cover_id, "to": new_cover_id}
+            category.cover = cover
     if "sortOrder" in data and data["sortOrder"] is not None and data["sortOrder"] != category.sort_order:
         changes["sortOrder"] = {"from": category.sort_order, "to": data["sortOrder"]}
         category.sort_order = data["sortOrder"]

@@ -105,12 +105,6 @@ class AnnouncementStatus(models.TextChoices):
     PUBLISHED = "published", "已发布"
 
 
-class BannerPosition(models.TextChoices):
-    """Banner 运营位：一期只开放首页主视觉，其余位置留待二期。"""
-
-    HOME_HERO = "home_hero", "首页主视觉"
-
-
 class AiContentKey(models.TextChoices):
     """AI 运营内容单例 key，与 apps.ai.api 两个模块常量一一对应。"""
 

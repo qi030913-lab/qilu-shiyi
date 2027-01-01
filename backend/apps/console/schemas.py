@@ -227,6 +227,8 @@ class ConsoleCategoryOut(Schema):
     key: str
     label: str
     subtitle: str
+    coverImageId: int | None = None
+    coverUrl: str | None = None
     parentKey: str | None = None
     sortOrder: int
     isActive: bool
@@ -238,6 +240,8 @@ class ConsoleCategoryOut(Schema):
             key=category.key,
             label=category.label,
             subtitle=category.subtitle,
+            coverImageId=category.cover_id,
+            coverUrl=media_url(category.cover.file) if category.cover else None,
             parentKey=category.parent_id,
             sortOrder=category.sort_order,
             isActive=category.is_active,
@@ -256,6 +260,7 @@ class CategoryCreateIn(Schema):
 class CategoryUpdateIn(Schema):
     label: str | None = None
     subtitle: str | None = None
+    coverImageId: int | None = None
     parentKey: str | None = None
     sortOrder: int | None = None
     isActive: bool | None = None

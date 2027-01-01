@@ -3,7 +3,7 @@
 清理口径（只动冒烟数据与合成账号的衍生物，docx 真实条目永不触碰）：
 - 标题前缀「冒烟条目-」的投稿条目，及其多态 ReviewTask/ReviewLog；
 - 申请理由前缀「冒烟」的续写认领（ClaimParticipant 级联）；
-- 标题前缀「冒烟公告-」「冒烟Banner-」的 C4 站点运营数据；
+- 标题前缀「冒烟公告-」的 C4 站点运营数据；
 - 合成账号名下的站内通知与审计日志（真实用户的数据不在清场范围）。
 种子作品/评论的状态变更由随后重跑 seed_demo 统一恢复。
 
@@ -20,12 +20,11 @@ from django.db import transaction
 from apps.accounts.models import AuditLog, Notification
 from apps.entries.models import Claim, Entry
 from apps.reviews.models import ReviewLog, ReviewTask
-from apps.siteops.models import Announcement, Banner
+from apps.siteops.models import Announcement
 
 SMOKE_ENTRY_PREFIX = "冒烟条目-"
 SMOKE_CLAIM_PREFIX = "冒烟"
 SMOKE_ANNOUNCEMENT_PREFIX = "冒烟公告-"
-SMOKE_BANNER_PREFIX = "冒烟Banner-"
 
 
 class Command(BaseCommand):
@@ -48,13 +47,10 @@ class Command(BaseCommand):
         task_qs.delete()  # ReviewLog 随 task 级联，log_count 仅用于报告
         entry_qs.delete()  # 标签/互动等从属行随外键级联
 
-        # 3. C4 站点运营冒烟数据：公告/Banner（其审计行随第 4 步合成账号清场一并删除）
+        # 3. C4 站点运营冒烟数据：公告（其审计行随第 4 步合成账号清场一并删除）
         ann_qs = Announcement.objects.filter(title__startswith=SMOKE_ANNOUNCEMENT_PREFIX)
         ann_count = ann_qs.count()
         ann_qs.delete()
-        banner_qs = Banner.objects.filter(title__startswith=SMOKE_BANNER_PREFIX)
-        banner_count = banner_qs.count()
-        banner_qs.delete()
 
         # 4. 合成账号衍生物：通知/审计（真实用户行不受影响）
         notif_count = Notification.objects.filter(user__is_synthetic=True).count()
@@ -64,7 +60,7 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(
             f"冒烟清场完成：条目 {entry_count}、审核单 {task_count}（日志 {log_count}）、"
-            f"认领 {claim_count}、公告 {ann_count}、Banner {banner_count}、"
+            f"认领 {claim_count}、公告 {ann_count}、"
             f"通知 {notif_count}、审计 {audit_count}"
         ))
         self.stdout.write("下一步：python manage.py seed_demo 重建演示工厂，恢复作品/评论/快照基线")

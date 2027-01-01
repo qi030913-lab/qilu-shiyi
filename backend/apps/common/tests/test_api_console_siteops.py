@@ -1,4 +1,4 @@
-"""管理控制台 C4 站点运营：公告/Banner 行表、AI 运营内容、公开消费端点与 /news 合并。
+"""管理控制台 C4 站点运营：公告行表、AI 运营内容、公开消费端点与 /news 合并。
 
 与 governance 测试同构：角色矩阵四连（匿名 401 / 学生 403 / 教师 403 / admin 200），
 写操作逐族断言 AuditLog。django_db 用例整体包在回滚事务里，行数据无需手工清场；
@@ -14,9 +14,8 @@ from django.utils import timezone
 
 from apps.accounts.models import AuditLog
 from apps.common.choices import AiContentKey
-from apps.media.models import Media
 from apps.siteops import services
-from apps.siteops.models import AiContentSetting, Announcement, Banner
+from apps.siteops.models import AiContentSetting, Announcement
 
 pytestmark = pytest.mark.django_db
 
@@ -45,14 +44,6 @@ def test_announcements_console_role_matrix(client, student_token, teacher_token,
     assert client.get("/console/announcements", headers=auth(teacher_token)).status_code == 403
     ok = client.get("/console/announcements", headers=auth(admin_token))
     assert ok.status_code == 200 and set(ok.json()) == {"items", "total", "page", "pageSize"}
-
-
-def test_banners_console_role_matrix(client, student_token, teacher_token, admin_token):
-    assert client.get("/console/banners").status_code == 401
-    assert client.get("/console/banners", headers=auth(student_token)).status_code == 403
-    assert client.get("/console/banners", headers=auth(teacher_token)).status_code == 403
-    ok = client.get("/console/banners", headers=auth(admin_token))
-    assert ok.status_code == 200 and isinstance(ok.json(), list)
 
 
 def test_ai_content_console_role_matrix(client, student_token, teacher_token, admin_token):
@@ -166,57 +157,6 @@ def test_public_announcements_visibility_cache_and_preview(client, student_token
     assert draft["title"] in [row["title"] for row in preview.json()]
 
 
-# ---------- Banner ----------
-def test_banner_crud_media_validation_and_public(client, admin_token):
-    headers = auth(admin_token)
-    media = Media.objects.first()
-    assert media is not None  # 种子条目封面已建 Media
-
-    # 图片外键非法 → 422 media_not_found；位置枚举非法 → 422
-    assert client.post("/console/banners", json={"title": "t", "imageId": 999999},
-                       headers=headers).json()["code"] == "media_not_found"
-    assert client.post("/console/banners", json={"title": "t", "position": "side_bar"},
-                       headers=headers).json()["code"] == "banner_position_invalid"
-
-    # 建两条，sort_order 乱序写入
-    first = client.post("/console/banners", json={
-        "title": "C4探针Banner-A", "imageId": media.id, "linkUrl": "/entries",
-        "sortOrder": 2, "isActive": True,
-    }, headers=headers).json()
-    second = client.post("/console/banners", json={
-        "title": "C4探针Banner-B", "imageId": media.id, "sortOrder": 1, "isActive": False,
-    }, headers=headers).json()
-    latest_audit("banner_create", "banner", first["id"])
-    assert first["imageUrl"]  # 出参带可访问 URL
-
-    # 控制台全量列表按 sort_order 排，停用项也在
-    console_rows = client.get("/console/banners", headers=headers).json()
-    assert [row["id"] for row in console_rows] == [second["id"], first["id"]]
-
-    # PATCH：停用 + 显式清空图片
-    patched = client.patch(f"/console/banners/{first['id']}",
-                           json={"isActive": False, "imageId": None}, headers=headers).json()
-    assert patched["isActive"] is False and patched["imageId"] is None
-    latest_audit("banner_update", "banner", first["id"])
-
-    # 公开集：仅启用项（两条都停用后为空）；admin 预览能看到停用项
-    assert client.get("/banners").json() == []
-    preview = client.get("/banners?preview=1", headers=headers).json()
-    assert {row["id"] for row in preview} == {first["id"], second["id"]}
-    assert client.get("/banners?preview=1").status_code == 403
-
-    # 重新启用 A：公开集恢复且只含 A，出参为公开子集 schema
-    client.patch(f"/console/banners/{first['id']}", json={"isActive": True}, headers=headers)
-    public = client.get("/banners").json()
-    assert [row["id"] for row in public] == [first["id"]]
-    assert set(public[0]) == {"id", "title", "imageUrl", "linkUrl", "sortOrder"}
-
-    assert client.delete(f"/console/banners/{first['id']}", headers=headers).status_code == 200
-    latest_audit("banner_delete", "banner", first["id"])
-    assert client.delete(f"/console/banners/{second['id']}", headers=headers).status_code == 200
-    assert client.get("/console/banners", headers=headers).json() == []
-
-
 # ---------- AI 运营内容 ----------
 def test_ai_content_get_put_validation_and_db_first(client, admin_token):
     headers = auth(admin_token)
@@ -280,12 +220,8 @@ def test_news_merges_pinned_announcements(client, admin_token):
 def test_cleanup_smoke_removes_c4_smoke_rows():
     Announcement.objects.create(title="冒烟公告-探针", content="x")
     Announcement.objects.create(title="保留公告-探针", content="x")
-    Banner.objects.create(title="冒烟Banner-探针")
-    Banner.objects.create(title="保留Banner-探针")
 
     call_command("cleanup_smoke", verbosity=0)
 
     remaining_ann = list(Announcement.objects.values_list("title", flat=True))
-    remaining_banner = list(Banner.objects.values_list("title", flat=True))
     assert remaining_ann == ["保留公告-探针"]
-    assert remaining_banner == ["保留Banner-探针"]

@@ -198,7 +198,7 @@ router.add_router("", entries_router)
 router.add_router("", taxonomy_router)
 router.add_router("", exhibitions_router)
 
-# ---------- C4：站点运营（公告/Banner/AI 内容） ----------
+# ---------- C4：站点运营（公告/AI 内容） ----------
 router.add_router("", siteops_console_router)
 
 # ---------- C5：站点装修（SiteLayout 双 JSON 树） ----------

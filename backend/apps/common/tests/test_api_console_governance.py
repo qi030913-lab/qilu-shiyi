@@ -11,6 +11,7 @@ from apps.common.choices import EntryStatus, ExhibitionStatus
 from apps.curation.models import CurationReview
 from apps.entries.models import Entry, EntryRelation
 from apps.geo.models import Region
+from apps.media.models import Media
 from apps.taxonomy.models import Category, Tag, Topic
 from apps.works.models import Exhibition, ExhibitionItem, Work
 
@@ -584,3 +585,36 @@ def test_console_exhibition_items_orchestration(client, admin_token):
     assert client.delete(
         f"/console/exhibitions/{exhibition.id}/items/{item['id']}", headers=auth(admin_token)
     ).status_code == 404
+
+
+# ---------- 分类首页入口封面（home-cats 运营） ----------
+def test_console_category_cover_update_and_public_payload(client, admin_token):
+    media = Media.objects.first()
+    assert media is not None  # 种子条目封面已建 Media
+    headers = auth(admin_token)
+    key = "festival"
+
+    # 非法媒体外键 → 422 media_not_found
+    bad = client.patch(f"/console/categories/{key}", json={"coverImageId": 999999}, headers=headers)
+    assert bad.status_code == 422 and bad.json()["code"] == "media_not_found"
+
+    # 设置封面 + 描述：控制台出参带 coverUrl，审计记 from/to，公开 /categories 同步透出
+    resp = client.patch(
+        f"/console/categories/{key}",
+        json={"coverImageId": media.id, "subtitle": "运营探针描述"},
+        headers=headers,
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["coverImageId"] == media.id and body["coverUrl"]
+    log = latest_audit("category_update", "category", key)
+    assert log.detail["changes"]["coverImageId"] == {"from": None, "to": media.id}
+    assert log.detail["changes"]["subtitle"] == {"from": "庙会·年俗·人生礼仪", "to": "运营探针描述"}
+    public = {c["key"]: c for c in client.get("/categories").json()}
+    assert public[key]["coverUrl"] == body["coverUrl"]
+    assert public[key]["subtitle"] == "运营探针描述"
+
+    # 显式清空封面：回落到前端内置分类图（coverUrl=None），公开集同步清空
+    cleared = client.patch(f"/console/categories/{key}", json={"coverImageId": None}, headers=headers)
+    assert cleared.json()["coverImageId"] is None and cleared.json()["coverUrl"] is None
+    assert {c["key"]: c for c in client.get("/categories").json()}[key]["coverUrl"] is None

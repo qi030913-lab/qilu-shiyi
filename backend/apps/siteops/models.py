@@ -1,7 +1,7 @@
 """站点运营模型（C4 内容型 + C5 装修型）。
 
-C4 三张表是有独立生命周期的内容实体（草稿/发布/置顶/定时、挂 Media 外键、
-分页与逐条审计），不进装修 JSON 树。
+C4 两张表是有独立生命周期的内容实体（草稿/发布/置顶/定时、分页与逐条审计），
+不进装修 JSON 树。首页七大分类入口的运营数据复用 taxonomy.Category（含封面图）。
 C5 SiteLayout 是单例双 JSON 树（draft/published），承载全部展示型配置：
 文案、导航、首页分区、卡片数量、Tab、chips、网格列数。一期不做 Celery
 定时上下线，publish_at/expire_at 仅作过滤与二期 beat 预留。
@@ -9,7 +9,7 @@ C5 SiteLayout 是单例双 JSON 树（draft/published），承载全部展示型
 
 from django.db import models
 
-from apps.common.choices import AiContentKey, AnnouncementStatus, BannerPosition
+from apps.common.choices import AiContentKey, AnnouncementStatus
 from apps.common.models import TimeStampedModel
 
 
@@ -35,32 +35,6 @@ class Announcement(TimeStampedModel):
         verbose_name = "公告"
         verbose_name_plural = verbose_name
         ordering = ["-is_pinned", "-created_at", "-id"]
-
-    def __str__(self) -> str:  # pragma: no cover
-        return self.title
-
-
-class Banner(TimeStampedModel):
-    """首页运营位：图片复用 media.Media（/media/uploads 上传、sha256 去重）。"""
-
-    title = models.CharField("标题", max_length=200, help_text="图片 alt 文案")
-    image = models.ForeignKey(
-        "media.Media", verbose_name="图片", on_delete=models.SET_NULL,
-        null=True, blank=True, related_name="banners",
-    )
-    link_url = models.CharField("跳转链接", max_length=255, blank=True, default="")
-    position = models.CharField(
-        "位置", max_length=32, choices=BannerPosition.choices,
-        default=BannerPosition.HOME_HERO, db_index=True,
-    )
-    sort_order = models.PositiveIntegerField("排序", default=0, db_index=True)
-    is_active = models.BooleanField("启用", default=True, db_index=True)
-
-    class Meta:
-        db_table = "banners"
-        verbose_name = "首页 Banner"
-        verbose_name_plural = verbose_name
-        ordering = ["sort_order", "id"]
 
     def __str__(self) -> str:  # pragma: no cover
         return self.title

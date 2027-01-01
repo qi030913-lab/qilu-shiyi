@@ -5,6 +5,7 @@ from __future__ import annotations
 from django.db.models import Count
 from ninja import Router
 
+from apps.common.api_schemas import media_url
 from apps.common.choices import VISIBLE_ENTRY_STATUSES as VISIBLE_STATUSES
 from apps.entries.models import Entry
 from apps.taxonomy.models import Category, Tag, Topic
@@ -25,8 +26,15 @@ def list_categories(request):
         )
     }
     return [
-        {"key": c.key, "label": c.label, "subtitle": c.subtitle, "count": counts.get(c.key, 0)}
-        for c in Category.objects.filter(is_active=True).order_by("sort_order", "key")
+        {
+            "key": c.key,
+            "label": c.label,
+            "subtitle": c.subtitle,
+            "coverUrl": media_url(c.cover.file) if c.cover else None,
+            "count": counts.get(c.key, 0),
+        }
+        for c in Category.objects.select_related("cover").filter(is_active=True)
+        .order_by("sort_order", "key")
     ]
 
 

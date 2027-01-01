@@ -9,6 +9,7 @@ class CategoryOut(Schema):
     key: str
     label: str
     subtitle: str = ""
+    coverUrl: str | None = None
     count: int
 
 
