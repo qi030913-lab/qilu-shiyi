@@ -108,7 +108,7 @@ $PY manage.py shell -c "from apps.accounts.models import User; u=User.objects.ge
 
 ### 管理控制台与站点装修（C1-C5）
 
-控制台分五期交付：C1 骨架、C2 用户与审计、C3 内容治理、C4 公告/Banner/AI 内容、C5 站点装修。全部写操作落 `AuditLog`，前端路由守卫与 Ninja `AdminAuth` 双层拦截（匿名 401、学生/教师 403）。
+控制台分五期交付：C1 骨架、C2 用户与审计、C3 内容治理、C4 公告/AI 内容、C5 站点装修（原 Banner 轮播已下线，首页分类入口运营由 /console/home-cats 承载）。全部写操作落 `AuditLog`，前端路由守卫与 Ninja `AdminAuth` 双层拦截（匿名 401、学生/教师 403）。
 
 站点装修（C5）采用 `SiteLayout` 单例的 **draft/published 双 JSON 树**：
 
