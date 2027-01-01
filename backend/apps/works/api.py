@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 from ninja import Router
 
 from apps.accounts.models import User
-from apps.common.api_errors import ApiError, forbidden
+from apps.common.api_errors import ApiError, forbidden, not_found
 from apps.common.api_schemas import PageResult, iso, paginate
 from apps.common.api_security import BearerAuth
 from apps.common.choices import VISIBLE_WORK_STATUSES, EntryStatus, ReviewTargetType, WorkType
@@ -18,7 +18,7 @@ from apps.media.models import Media, WorkMedia
 from apps.reviews.models import ReviewTask
 from apps.stats.schemas import PlatformStat
 from apps.works.models import Work
-from apps.works.schemas import WorkCreateIn, WorkCreateOut, WorkOut
+from apps.works.schemas import WorkCreateIn, WorkCreateOut, WorkDetailOut, WorkOut
 
 router = Router(tags=["学生作品"])
 
@@ -135,3 +135,15 @@ def works_stats(request):
          "sub": "教师策展评语与研究引用"},
         {"key": "coop", "label": "续写合作", "value": str(continuations), "sub": "跨学校·跨地域·共创"},
     ]
+
+
+@router.get("/works/{work_id}", response=WorkDetailOut, summary="作品详情（公开，浏览数 +1）")
+def work_detail(request, work_id: int):
+    work = _works_queryset().filter(id=work_id).first()
+    if work is None:
+        raise not_found("作品不存在或未公开", "work_not_found")
+    # 浏览数原子自增，避免并发读改写丢失计数
+    Work.objects.filter(id=work_id).update(view_count=F("view_count") + 1)
+    detail = WorkDetailOut.from_work(work)
+    detail.viewCount += 1
+    return detail

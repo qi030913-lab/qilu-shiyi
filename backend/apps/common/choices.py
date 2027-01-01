@@ -22,6 +22,9 @@ class RegionLevel(models.TextChoices):
 class EntryStatus(models.TextChoices):
     DRAFT = "draft", "草稿"
     PENDING = "pending", "待审核"
+    # 学生投稿条目审核通过后的中间态：仅同步展示在学生成果页（经 Work），
+    # 不进条目库公开列表；教师手动"收录为条目"后才转 PUBLISHED
+    APPROVED = "approved", "审核通过·待收录"
     PUBLISHED = "published", "已发布"
     FEATURED = "featured", "精选"
     REJECTED = "rejected", "已驳回"

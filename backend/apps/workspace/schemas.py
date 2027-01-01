@@ -148,3 +148,16 @@ class LearningProfileOut(Schema):
     submitRatio: int
     interactRatio: int
     totalEvents: int
+
+
+class WorkConvertIn(Schema):
+    """作品沉淀为条目：教师补选文化分类与行政区（作品本身无这两类信息）。"""
+
+    categoryKey: str
+    adcode: int
+
+
+class WorkConvertOut(Schema):
+    id: int
+    entryId: int
+    entryTitle: str

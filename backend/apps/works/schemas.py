@@ -19,6 +19,9 @@ class WorkOut(Schema):
     createdAt: str
     featured: bool
     status: str = "published"
+    entryId: int | None = None
+    # 挂接条目的收录状态：approved=待收录（不进条目库），published/featured=已收录上线
+    entryStatus: str | None = None
 
     @staticmethod
     def from_work(work) -> WorkOut:
@@ -35,6 +38,37 @@ class WorkOut(Schema):
             createdAt=iso(work.created_at),
             featured=work.featured,
             status=work.status,
+            entryId=work.entry_id,
+            entryStatus=work.entry.status if work.entry_id else None,
+        )
+
+
+class WorkDetailOut(WorkOut):
+    """作品详情：列表字段 + 正文/课程来源/图集/浏览数。"""
+
+    content: str = ""
+    sourceCourse: str = ""
+    className: str = ""
+    viewCount: int = 0
+    media: list[str] = []
+    entryTitle: str | None = None
+
+    @staticmethod
+    def from_work(work) -> WorkDetailOut:
+        base = WorkOut.from_work(work)
+        media_links = list(work.media_list.all().order_by("sort_order", "id"))
+        # 收录横幅仅对已上线条目展示：approved（待收录）条目尚不可公开访问
+        entry_visible = bool(
+            work.entry_id and work.entry.status in ("published", "featured"),
+        )
+        return WorkDetailOut(
+            **base.model_dump(),
+            content=work.content,
+            sourceCourse=work.source_course,
+            className=work.class_name,
+            viewCount=work.view_count,
+            media=[media_url(link.media.file) for link in media_links],
+            entryTitle=work.entry.title if entry_visible else None,
         )
 
 

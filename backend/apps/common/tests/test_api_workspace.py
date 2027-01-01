@@ -88,7 +88,10 @@ def test_entry_submission_approve_closure(client, student_token, teacher_token):
     assert body["logs"][0]["action"] == "approve"
 
     entry = Entry.objects.get(id=entry_id)
-    assert entry.status == EntryStatus.PUBLISHED
+    # 新流程：审核通过条目进 approved（不进条目库），同步生成作品展示在学生成果页
+    assert entry.status == EntryStatus.APPROVED
+    work = Work.objects.filter(entry=entry).first()
+    assert work is not None and work.status == EntryStatus.PUBLISHED
     task.refresh_from_db()
     assert task.status == "approved" and task.handled_at is not None
     assert ReviewLog.objects.filter(task=task, action="approve").exists()
@@ -100,6 +103,34 @@ def test_entry_submission_approve_closure(client, student_token, teacher_token):
         f"/workspace/review/tasks/{task.id}/approve", json={"comment": "再点一次"}, headers=auth(teacher_token)
     )
     assert dup.status_code == 409 and dup.json()["code"] == "review_already_handled"
+
+
+# ---------- 收录为条目闭环：approved 条目由教师手动发布进条目库 ----------
+def test_publish_work_entry_closure(client, student_token, teacher_token):
+    entry_id = submit_entry(client, student_token, "闭环测试-收录为条目")
+    task = ReviewTask.objects.get(target_type="entry", target_id=entry_id)
+    ok = client.post(
+        f"/workspace/review/tasks/{task.id}/approve",
+        json={"comment": "通过"},
+        headers=auth(teacher_token),
+    )
+    assert ok.status_code == 200
+    entry = Entry.objects.get(id=entry_id)
+    assert entry.status == EntryStatus.APPROVED
+
+    work = Work.objects.get(entry_id=entry_id)
+    resp = client.post(f"/workspace/works/{work.id}/publish-entry", headers=auth(teacher_token))
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["entryId"] == entry_id and body["entryTitle"] == entry.title
+    entry.refresh_from_db()
+    assert entry.status == EntryStatus.PUBLISHED
+    # 收录后学生收到通知
+    assert Notification.objects.filter(title__contains="已被收录为文化条目").exists()
+
+    # 重复收录 409
+    dup = client.post(f"/workspace/works/{work.id}/publish-entry", headers=auth(teacher_token))
+    assert dup.status_code == 409 and dup.json()["code"] == "work_already_converted"
 
 
 # ---------- 驳回闭环 ----------
@@ -140,7 +171,7 @@ def test_changes_requested_keeps_entry_pending(client, student_token, teacher_to
         f"/workspace/review/tasks/{task.id}/approve", json={"comment": "修改到位"}, headers=auth(teacher_token)
     )
     assert again.status_code == 200 and again.json()["status"] == "approved"
-    assert Entry.objects.get(id=entry_id).status == EntryStatus.PUBLISHED
+    assert Entry.objects.get(id=entry_id).status == EntryStatus.APPROVED
 
 
 # ---------- 批量通过 ----------
@@ -158,7 +189,7 @@ def test_batch_approve_skips_handled_and_missing(client, student_token, teacher_
     )
     assert resp.status_code == 200
     assert resp.json()["processed"] == 2 and resp.json()["skipped"] == [999999]
-    assert Entry.objects.filter(id__in=[first, second], status=EntryStatus.PUBLISHED).count() == 2
+    assert Entry.objects.filter(id__in=[first, second], status=EntryStatus.APPROVED).count() == 2
 
 
 # ---------- 精选 ----------

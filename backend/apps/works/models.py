@@ -30,6 +30,15 @@ class Work(SoftDeleteModel):
     view_count = models.PositiveIntegerField("浏览数", default=0)
     like_count = models.PositiveIntegerField("点赞数", default=0)
     source_course = models.CharField("来源课程", max_length=128, blank=True)
+    # 沉淀机制：教师审核通过后可把作品"添加到条目"，此处记录转化出的文化条目
+    entry = models.ForeignKey(
+        "entries.Entry",
+        verbose_name="沉淀条目",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="source_works",
+    )
     is_synthetic = models.BooleanField("演示合成数据", default=False)
 
     class Meta:
