@@ -9,7 +9,17 @@ export interface AuthResult {
 export const login = (username: string, password: string) =>
   request<AuthResult>('POST', '/auth/login', undefined, { username, password })
 
-export const register = (payload: { username: string; password: string; role?: string }) =>
+export interface RegisterPayload {
+  username: string
+  password: string
+  role?: string
+  displayName?: string
+  school?: string
+  college?: string
+  className?: string
+}
+
+export const register = (payload: RegisterPayload) =>
   request<AuthResult>('POST', '/auth/register', undefined, payload)
 
 // 守卫/会话恢复自行提示失效，静默拦截器 toast 避免重复

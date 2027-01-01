@@ -19,6 +19,9 @@ const form = reactive({
   username: '',
   password: '',
   confirm: '',
+  school: '',
+  college: '',
+  className: '',
   role: 'student' as Exclude<UserRole, 'admin'>,
   agreement: false,
 })
@@ -32,6 +35,8 @@ function validate() {
   if (form.username.trim().length < 3) errors.username = '用户名至少 3 个字符'
   if (form.password.length < 6) errors.password = '密码至少 6 位'
   if (form.confirm !== form.password) errors.confirm = '两次输入的密码不一致'
+  if (!form.school.trim()) errors.school = '请填写所在学校'
+  if (!form.className.trim()) errors.className = '请填写所在班级'
   if (!form.agreement) errors.agreement = '请先阅读并同意用户协议与隐私政策'
   return Object.keys(errors).length === 0
 }
@@ -40,7 +45,14 @@ async function onSubmit() {
   if (!validate() || submitting.value) return
   submitting.value = true
   try {
-    await auth.register({ username: form.username.trim(), password: form.password, role: form.role })
+    await auth.register({
+      username: form.username.trim(),
+      password: form.password,
+      role: form.role,
+      school: form.school.trim(),
+      college: form.college.trim(),
+      className: form.className.trim(),
+    })
     common.showToast('注册成功，已为你自动登录', 'success')
     router.push(redirect.value)
   } catch (err) {
@@ -90,6 +102,41 @@ async function onSubmit() {
         >
           <template #prefix><InkIcon name="check" :size="17" /></template>
         </InkInput>
+      </label>
+
+      <label class="field">
+        <span class="field__label">所在学校</span>
+        <InkInput
+          v-model="form.school"
+          placeholder="请填写所在学校"
+          :error="errors.school"
+          @update:model-value="errors.school = ''"
+        >
+          <template #prefix><InkIcon name="school" :size="17" /></template>
+        </InkInput>
+      </label>
+
+      <label class="field">
+        <span class="field__label">学院<span class="field__optional">（选填）</span></span>
+        <InkInput
+          v-model="form.college"
+          placeholder="高校学生可填写，如：历史文化学院"
+        >
+          <template #prefix><InkIcon name="doc" :size="17" /></template>
+        </InkInput>
+      </label>
+
+      <label class="field">
+        <span class="field__label">所在班级</span>
+        <InkInput
+          v-model="form.className"
+          placeholder="如：高一（3）班，用于成果署名"
+          :error="errors.className"
+          @update:model-value="errors.className = ''"
+        >
+          <template #prefix><InkIcon name="users" :size="17" /></template>
+        </InkInput>
+        <p class="field__hint">发布作品需先凭教师提供的邀请码加入对应班级。</p>
       </label>
 
       <div class="field">
@@ -153,6 +200,11 @@ async function onSubmit() {
     margin-top: $sp-2;
     font-size: 12px;
     line-height: 1.6;
+    color: $color-ink-400;
+  }
+
+  &__optional {
+    font-weight: 400;
     color: $color-ink-400;
   }
 }

@@ -83,6 +83,20 @@ class ClassOut(Schema):
     school: str
     teacherName: str
     studentCount: int
+    inviteCode: str | None = None
+
+
+class ClassCreateIn(Schema):
+    name: str
+    school: str | None = None
+
+
+class ClassCreatedOut(Schema):
+    id: int
+    name: str
+    school: str
+    inviteCode: str
+    createdAt: str
 
 
 class StudentBriefOut(Schema):

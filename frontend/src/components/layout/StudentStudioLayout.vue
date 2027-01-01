@@ -20,11 +20,12 @@ interface NavItem {
   icon: string
 }
 
-// 学生侧栏菜单：工作台首页为核心，发布/我的作品/个人中心均嵌入右侧主区（与教师工作台同构）
+// 学生侧栏菜单：工作台首页为核心，发布/我的作品/我的班级/个人中心均嵌入右侧主区（与教师工作台同构）
 const NAV_ITEMS: NavItem[] = [
   { path: '/studio', label: '工作台首页', icon: 'grid' },
   { path: '/studio/publish', label: '发布作品', icon: 'send' },
   { path: '/studio/works', label: '我的作品', icon: 'doc' },
+  { path: '/studio/class', label: '我的班级', icon: 'school' },
   { path: '/studio/account', label: '个人中心', icon: 'users' },
 ]
 

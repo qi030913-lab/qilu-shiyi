@@ -13,6 +13,7 @@ class UserOut(Schema):
     displayName: str
     role: str
     school: str | None = None
+    college: str | None = None
     className: str | None = None
     avatar: str | None = None
 
@@ -24,6 +25,7 @@ class UserOut(Schema):
             displayName=user.display_name or user.username,
             role=user.role,
             school=user.school or None,
+            college=user.college or None,
             className=user.class_name or None,
             avatar=media_url(user.avatar),
         )
@@ -40,6 +42,7 @@ class RegisterIn(Schema):
     role: str = "student"
     displayName: str | None = None
     school: str | None = None
+    college: str | None = None
     className: str | None = None
 
 

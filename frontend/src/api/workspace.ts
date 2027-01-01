@@ -2,12 +2,14 @@ import { request } from './client'
 import type {
   BatchResult,
   ClaimModeration,
+  ClassCreated,
   ClassInfo,
   DashboardSummary,
   DifficultTopic,
   FeatureResult,
   LearningProfile,
   ModerationComment,
+  MyClass,
   PageResult,
   ReviewTask,
   ReviewTaskDetail,
@@ -127,3 +129,20 @@ export const getClasses = () => request<ClassInfo[]>('GET', '/workspace/classes'
 
 export const getClassStudents = (classId: number) =>
   request<StudentBrief[]>('GET', `/workspace/classes/${classId}/students`)
+
+// ---------- 班级归属链路：教师建班 / 邀请码 / 学生入班 ----------
+export interface ClassCreatePayload {
+  name: string
+  school?: string
+}
+
+export const createClass = (payload: ClassCreatePayload) =>
+  request<ClassCreated>('POST', '/workspace/classes', undefined, payload)
+
+export const refreshInviteCode = (classId: number) =>
+  request<ClassCreated>('POST', `/workspace/classes/${classId}/invite-code/refresh`)
+
+export const joinClass = (inviteCode: string) =>
+  request<MyClass>('POST', '/workspace/classes/join', undefined, { inviteCode })
+
+export const getMyClasses = () => request<MyClass[]>('GET', '/workspace/classes/mine')

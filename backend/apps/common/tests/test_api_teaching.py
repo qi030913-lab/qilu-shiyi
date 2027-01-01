@@ -86,17 +86,26 @@ def test_learning_profile_snapshot_and_event_fallback(client, teacher_token):
     assert fb["source"] == "events" and fb["totalEvents"] > 0
     assert sum((fb["viewRatio"], fb["askRatio"], fb["submitRatio"], fb["interactRatio"])) == 100
 
+    # 跨班学生画像：teacher_1 不能查看 teacher_2 班级的学生
+    outsider = User.objects.get(username="demo_student_02")
+    cross = client.get(
+        f"/workspace/dashboard/learning-profile?studentId={outsider.id}", headers=auth(teacher_token)
+    )
+    assert cross.status_code == 403 and cross.json()["code"] == "student_not_in_class"
+
     assert client.get(
         "/workspace/dashboard/learning-profile?studentId=999999", headers=auth(teacher_token)
     ).status_code == 404
 
 
-def test_classes_and_students(client, teacher_token):
+def test_classes_and_students(client, teacher_token, admin_token):
+    # 教师只能看到自己的班：种子 3 个班按教师交替分配，teacher_1 占 2 个
     resp = client.get("/workspace/classes", headers=auth(teacher_token))
     assert resp.status_code == 200
     classes = resp.json()
-    assert len(classes) == 3
+    assert len(classes) == 2
     assert all(clazz["studentCount"] == 10 for clazz in classes)
+    assert all(clazz["inviteCode"] for clazz in classes)  # 带班教师可见邀请码
 
     students = client.get(
         f"/workspace/classes/{classes[0]['id']}/students", headers=auth(teacher_token)
@@ -104,16 +113,46 @@ def test_classes_and_students(client, teacher_token):
     assert len(students) == 10
     assert students[0]["eventCount"] > 0 and "workCount" in students[0]
 
+    # 其他教师的班级：列表不可见，学生明细 403
+    other_resp = client.post(
+        "/auth/login", json={"username": "demo_teacher_2", "password": "demo123456"}
+    )
+    other_token = other_resp.json()["token"]
+    other_classes = client.get("/workspace/classes", headers=auth(other_token)).json()
+    assert len(other_classes) == 1
+    assert all(c["id"] not in {clazz["id"] for clazz in classes} for c in other_classes)
+    cross = client.get(
+        f"/workspace/classes/{other_classes[0]['id']}/students", headers=auth(teacher_token)
+    )
+    assert cross.status_code == 403 and cross.json()["code"] == "class_not_owned"
+
+    # 管理员可查看全部班级与任意班级学生，但邀请码仅带班教师可见
+    admin_classes = client.get("/workspace/classes", headers=auth(admin_token)).json()
+    assert len(admin_classes) == 3
+    assert all(clazz["inviteCode"] is None for clazz in admin_classes)
+    assert client.get(
+        f"/workspace/classes/{other_classes[0]['id']}/students", headers=auth(admin_token)
+    ).status_code == 200
+
     assert client.get("/workspace/classes/999999/students",
                       headers=auth(teacher_token)).status_code == 404
 
 
 def test_watchlist_crud_and_guardrails(client, teacher_token):
-    # 种子名单 4 行，未解除排在前面
+    # 种子名单按教师交替分配，teacher_1 仅见自己的 2 条
     existing = client.get("/workspace/watchlist", headers=auth(teacher_token)).json()
-    assert len(existing) == 4 and existing[0]["isResolved"] is False
+    assert len(existing) == 2 and existing[0]["isResolved"] is False
 
-    target = User.objects.get(username="demo_student_20")
+    # 教师只能关注自己班级的学生：demo_student_20 在 teacher_2 的班 → 403
+    outsider = User.objects.get(username="demo_student_20")
+    cross = client.post(
+        "/workspace/watchlist",
+        json={"studentId": outsider.id, "level": "warning", "reason": "跨班关注"},
+        headers=auth(teacher_token),
+    )
+    assert cross.status_code == 403 and cross.json()["code"] == "student_not_in_class"
+
+    target = User.objects.get(username="demo_student_07")
     created = client.post(
         "/workspace/watchlist",
         json={"studentId": target.id, "level": "warning", "reason": "看板测试：关注投稿节奏"},
@@ -137,8 +176,14 @@ def test_watchlist_crud_and_guardrails(client, teacher_token):
     )
     assert bad_level.status_code == 422 and bad_level.json()["code"] == "invalid_watch_level"
 
-    # 解除
+    # 解除自己的记录；他人记录不可解除
     watch_id = created.json()["id"]
+    other_resp = client.post(
+        "/auth/login", json={"username": "demo_teacher_2", "password": "demo123456"}
+    )
+    other_token = other_resp.json()["token"]
+    assert client.post(f"/workspace/watchlist/{watch_id}/resolve",
+                       headers=auth(other_token)).status_code == 403
     resolved = client.post(f"/workspace/watchlist/{watch_id}/resolve", headers=auth(teacher_token))
     assert resolved.status_code == 200 and resolved.json()["isResolved"] is True
     assert StudentWatchlist.objects.get(id=watch_id).is_resolved is True

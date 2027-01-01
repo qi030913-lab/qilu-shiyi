@@ -8,6 +8,7 @@ export interface User {
   displayName: string
   role: UserRole
   school?: string
+  college?: string
   className?: string
   avatar?: string
 }
@@ -374,6 +375,26 @@ export interface ClassInfo {
   school: string
   teacherName: string
   studentCount: number
+  inviteCode?: string
+}
+
+// 学生凭邀请码入班后的归属信息（POST /workspace/classes/join、GET /workspace/classes/mine）
+export interface MyClass {
+  id: number
+  name: string
+  school: string
+  teacherName: string
+  studentCount: number
+  joinedAt: string
+}
+
+// 教师建班 / 重置邀请码返回
+export interface ClassCreated {
+  id: number
+  name: string
+  school: string
+  inviteCode: string
+  createdAt: string
 }
 
 export interface StudentBrief {

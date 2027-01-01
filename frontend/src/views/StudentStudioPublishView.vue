@@ -9,6 +9,7 @@ import InkIcon from '@/components/common/InkIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCommonStore } from '@/stores/common'
 import { createEntry } from '@/api/entry'
+import { getMyClasses } from '@/api/workspace'
 import { getCategories } from '@/api/taxonomy'
 import { getRegions } from '@/api/region'
 import {
@@ -17,7 +18,7 @@ import {
   MAX_UPLOAD_BYTES,
   uploadImage,
 } from '@/api/media'
-import type { Category, Region, UploadedMedia } from '@/types'
+import type { Category, MyClass, Region, UploadedMedia } from '@/types'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -41,12 +42,19 @@ const form = reactive({
   agreement: false,
 })
 const errors = reactive<Record<string, string>>({})
+const myClasses = ref<MyClass[]>([])
 
 onMounted(async () => {
   try {
-    const [cats, regions] = await Promise.all([getCategories(), getRegions(370000)])
+    const [cats, regions, classes] = await Promise.all([
+      getCategories(),
+      getRegions(370000),
+      // 发布门槛前置校验：学生未入班直接给引导，避免填完表单才被后端拦截
+      auth.user?.role === 'student' ? getMyClasses().catch(() => []) : Promise.resolve([]),
+    ])
     categories.value = cats
     cities.value = regions.filter((r) => r.level === 'city')
+    if (auth.user?.role === 'student') myClasses.value = classes
   } catch {
     // 拦截器已提示；字典加载失败时表单仍可渲染（提交时会校验拦截）
   } finally {
@@ -200,8 +208,22 @@ function resetForm() {
       </div>
     </section>
 
+    <!-- 未入班门槛：学生须先凭邀请码入班才能发布 -->
+    <div v-if="!formLoading && myClasses.length === 0" class="card publish-gate">
+      <span class="publish-gate__icon"><InkIcon name="school" :size="26" /></span>
+      <p class="publish-gate__title">加入班级后才能发布作品</p>
+      <p class="publish-gate__desc">
+        你的账号还没有班级归属。请向带班教师索取 8 位邀请码，在侧栏「我的班级」入班后再来发布。
+      </p>
+      <div class="publish-gate__actions">
+        <InkButton @click="router.push('/studio/class')">
+          <InkIcon name="arrowRight" :size="15" /> 去加入班级
+        </InkButton>
+      </div>
+    </div>
+
     <!-- 提交成功态 -->
-    <div v-if="submitted" class="card publish-success">
+    <div v-else-if="submitted" class="card publish-success">
       <span class="publish-success__icon"><InkIcon name="check" :size="26" /></span>
       <p class="publish-success__text">作品已提交（工单编号 {{ createdId }}），教师审核通过后将收入条目库并通知你</p>
       <div class="publish-success__actions">
@@ -346,6 +368,46 @@ function resetForm() {
   display: flex;
   flex-direction: column;
   gap: $sp-4;
+}
+
+.publish-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $sp-2;
+  padding: $sp-6 $sp-5;
+  text-align: center;
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: rgba(31, 85, 122, 0.1);
+    color: $color-primary-600;
+    margin-bottom: $sp-2;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: $color-ink-900;
+  }
+
+  &__desc {
+    margin: 0;
+    max-width: 480px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: $color-ink-600;
+  }
+
+  &__actions {
+    margin-top: $sp-3;
+  }
 }
 
 .publish-head {

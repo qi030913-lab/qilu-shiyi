@@ -17,6 +17,7 @@ class User(AbstractUser):
     role = models.CharField("角色", max_length=16, choices=UserRole.choices, default=UserRole.STUDENT)
     display_name = models.CharField("展示姓名", max_length=64, blank=True)
     school = models.CharField("学校", max_length=128, blank=True)
+    college = models.CharField("学院", max_length=128, blank=True)
     class_name = models.CharField("班级", max_length=64, blank=True)
     avatar = models.ImageField("头像", upload_to="avatars/", blank=True, null=True)
     is_synthetic = models.BooleanField("演示合成数据", default=False)
@@ -37,10 +38,13 @@ class User(AbstractUser):
 
 
 class Class(TimeStampedModel):
-    """行政班 / 课程班，教师为带班老师。"""
+    """行政班 / 课程班，教师为带班老师；学生凭邀请码入班。"""
+
+    INVITE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
     name = models.CharField("班级名称", max_length=128)
     school = models.CharField("学校", max_length=128, blank=True)
+    invite_code = models.CharField("入班邀请码", max_length=16, unique=True, blank=True)
     teacher = models.ForeignKey(
         User,
         verbose_name="带班教师",
@@ -60,6 +64,22 @@ class Class(TimeStampedModel):
 
     def __str__(self) -> str:  # pragma: no cover
         return f"{self.school}{self.name}" if self.school else self.name
+
+    def save(self, *args, **kwargs) -> None:
+        if not self.invite_code:
+            self.invite_code = self.generate_invite_code()
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def generate_invite_code(cls, length: int = 8) -> str:
+        """生成去除易混字符（0/O/1/I）的入班邀请码，唯一约束兜底冲突。"""
+        import secrets
+
+        for _ in range(10):
+            code = "".join(secrets.choice(cls.INVITE_ALPHABET) for _ in range(length))
+            if not Class.objects.filter(invite_code=code).exists():
+                return code
+        raise RuntimeError("邀请码生成冲突次数过多，请重试")
 
 
 class ClassStudent(TimeStampedModel):

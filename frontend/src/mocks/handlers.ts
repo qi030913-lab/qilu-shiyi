@@ -1519,9 +1519,22 @@ mockRoute('POST', '/auth/login', (ctx) => {
 })
 
 mockRoute('POST', '/auth/register', (ctx) => {
-  const body = (ctx.body ?? {}) as { username?: string }
+  const body = (ctx.body ?? {}) as {
+    username?: string
+    school?: string
+    college?: string
+    className?: string
+  }
   const username = body.username ?? 'new_user'
-  mockSession = { id: 2, username, displayName: '新同学', role: 'student' }
+  mockSession = {
+    id: 2,
+    username,
+    displayName: '新同学',
+    role: 'student',
+    school: body.school ?? '',
+    college: body.college ?? '',
+    className: body.className ?? '',
+  }
   return { token: `mock-token-${username}`, user: mockSession }
 })
 
@@ -1862,14 +1875,118 @@ mockRoute('POST', '/workspace/watchlist/:id/resolve', (ctx) => {
 })
 
 // 班级与学生
-mockRoute('GET', '/workspace/classes', () =>
-  mockClasses.map(({ students: _students, ...info }) => info),
-)
+// mock 权限口径与后端一致：教师只能查看属于自己的班级，管理员可见全部
+const MOCK_TEACHER_CLASS_IDS: Record<string, number[]> = {
+  王明远: [5101, 5103],
+  沈知微: [5102],
+}
+
+const ownedMockClassIds = (): Set<number> => {
+  if (mockSession.role !== 'teacher') return new Set(mockClasses.map((c) => c.id))
+  return new Set(MOCK_TEACHER_CLASS_IDS[mockSession.displayName] ?? [])
+}
+
+mockRoute('GET', '/workspace/classes', () => {
+  const owned = ownedMockClassIds()
+  return mockClasses
+    .filter((c) => owned.has(c.id))
+    .map(({ students: _students, ...info }) => info)
+})
 
 mockRoute('GET', '/workspace/classes/:id/students', (ctx) => {
   const clazz = mockClasses.find((c) => c.id === Number(ctx.params.id))
   if (!clazz) throw new MockHttpError(404, '班级不存在', 'class_not_found')
+  if (!ownedMockClassIds().has(clazz.id)) {
+    throw new MockHttpError(403, '只能查看自己班级的学生明细', 'class_not_owned')
+  }
   return clazz.students
+})
+
+// 班级归属链路（mock）：教师建班 / 邀请码 / 学生凭码入班
+let mockClassSeq = 5103
+const mockMyMemberships: { classId: number; joinedAt: string }[] = []
+const mockInviteCode = (id: number) =>
+  mockClasses.find((c) => c.id === id)?.inviteCode ??
+  Array.from({ length: 8 }, () => '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 32)]).join('')
+
+mockRoute('POST', '/workspace/classes', (ctx) => {
+  if (mockSession.role !== 'teacher' && mockSession.role !== 'admin') {
+    throw new MockHttpError(403, '只有教师可以建立班级', 'forbidden_role')
+  }
+  const body = (ctx.body ?? {}) as { name?: string; school?: string }
+  const name = (body.name ?? '').trim()
+  const school = (body.school ?? mockSession.school ?? '').trim()
+  if (!name) throw new MockHttpError(422, '班级名称不能为空', 'class_name_required')
+  const clazz = {
+    id: mockClassSeq++,
+    name,
+    school,
+    teacherName: mockSession.displayName,
+    studentCount: 0,
+    inviteCode: mockInviteCode(0),
+    students: [],
+  }
+  mockClasses.push(clazz)
+  return {
+    id: clazz.id,
+    name: clazz.name,
+    school: clazz.school,
+    inviteCode: clazz.inviteCode,
+    createdAt: new Date().toISOString(),
+  }
+})
+
+mockRoute('POST', '/workspace/classes/join', (ctx) => {
+  if (mockSession.role !== 'student') {
+    throw new MockHttpError(403, '只有学生可以加入班级', 'forbidden_role')
+  }
+  const body = (ctx.body ?? {}) as { inviteCode?: string }
+  const code = (body.inviteCode ?? '').trim().toUpperCase()
+  const clazz = mockClasses.find((c) => c.inviteCode && c.inviteCode.toUpperCase() === code)
+  if (!code) throw new MockHttpError(422, '请输入入班邀请码', 'invite_code_required')
+  if (!clazz) throw new MockHttpError(404, '邀请码无效，请向带班教师确认', 'invite_code_invalid')
+  if (mockMyMemberships.some((m) => m.classId === clazz.id)) {
+    throw new MockHttpError(409, '你已在该班级中，无需重复加入', 'already_in_class')
+  }
+  const joinedAt = new Date().toISOString()
+  mockMyMemberships.push({ classId: clazz.id, joinedAt })
+  mockSession.school = clazz.school
+  mockSession.className = clazz.name
+  return {
+    id: clazz.id,
+    name: clazz.name,
+    school: clazz.school,
+    teacherName: clazz.teacherName,
+    studentCount: clazz.studentCount,
+    joinedAt,
+  }
+})
+
+mockRoute('GET', '/workspace/classes/mine', () =>
+  mockMyMemberships.map((m) => {
+    const clazz = mockClasses.find((c) => c.id === m.classId)!
+    return {
+      id: clazz.id,
+      name: clazz.name,
+      school: clazz.school,
+      teacherName: clazz.teacherName,
+      studentCount: clazz.studentCount,
+      joinedAt: m.joinedAt,
+    }
+  }),
+)
+
+mockRoute('POST', '/workspace/classes/:id/invite-code/refresh', (ctx) => {
+  const clazz = mockClasses.find((c) => c.id === Number(ctx.params.id))
+  if (!clazz) throw new MockHttpError(404, '班级不存在', 'class_not_found')
+  clazz.inviteCode = mockInviteCode(0)
+  return {
+    id: clazz.id,
+    name: clazz.name,
+    school: clazz.school,
+    inviteCode: clazz.inviteCode,
+    createdAt: new Date().toISOString(),
+  }
 })
 
 // ---------- 地图组件运营（控制台：城市地标图标 CRUD） ----------

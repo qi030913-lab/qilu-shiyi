@@ -142,6 +142,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '我的作品 · 齐鲁拾遗' },
       },
       {
+        path: 'class',
+        name: 'studio-class',
+        component: () => import('@/views/StudentStudioClassView.vue'),
+        meta: { title: '我的班级 · 齐鲁拾遗' },
+      },
+      {
         path: 'account',
         name: 'studio-account',
         component: () => import('@/views/AccountView.vue'),

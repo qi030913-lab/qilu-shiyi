@@ -22,6 +22,8 @@ from apps.stats.models import ActivitySnapshot, LearningEvent, StudentWatchlist
 from apps.stats.schemas import ChartSlice
 from apps.works.models import Work
 from apps.workspace.schemas import (
+    ClassCreateIn,
+    ClassCreatedOut,
     ClassOut,
     DifficultTopic,
     LearningProfileOut,
@@ -165,6 +167,11 @@ def learning_profile(request, studentId: int):
     student = User.objects.filter(id=studentId, role=UserRole.STUDENT).first()
     if student is None:
         raise not_found("学生不存在", "student_not_found")
+    # 权限口径：教师只能查看自己班级学生的学习画像；管理员不限
+    if request.auth.role != UserRole.ADMIN and not ClassStudent.objects.filter(
+        student=student, clazz__teacher=request.auth
+    ).exists():
+        raise ApiError(403, "只能查看自己班级学生的学习画像", "student_not_in_class")
     snap = (
         ActivitySnapshot.objects.filter(scope="user", ref_id=studentId)
         .order_by("-stat_date")
@@ -213,26 +220,32 @@ def _watchlist_out(row: StudentWatchlist) -> WatchlistOut:
     )
 
 
-@router.get("/workspace/watchlist", response=list[WatchlistOut], summary="需关注学生名单（未解除优先）")
+@router.get("/workspace/watchlist", response=list[WatchlistOut], summary="需关注学生名单（未解除优先，仅本人的）")
 def watchlist(request):
-    rows = (
-        StudentWatchlist.objects.select_related("student", "teacher")
-        .order_by("is_resolved", "-created_at")
-    )
+    rows = StudentWatchlist.objects.select_related("student", "teacher").order_by("is_resolved", "-created_at")
+    # 教师只见自己创建的关注记录；管理员可看全部
+    if request.auth.role != UserRole.ADMIN:
+        rows = rows.filter(teacher=request.auth)
     return [_watchlist_out(row) for row in rows]
 
 
 @router.post("/workspace/watchlist", response=WatchlistOut, summary="加入需关注名单")
 def add_watchlist(request, payload: WatchlistCreateIn):
+    user: User = request.auth
     student = User.objects.filter(id=payload.studentId, role=UserRole.STUDENT).first()
     if student is None:
         raise not_found("学生不存在", "student_not_found")
     if payload.level not in WatchLevel.values:
         raise ApiError(422, "关注级别仅支持 info/warning/danger", "invalid_watch_level")
-    if StudentWatchlist.objects.filter(teacher=request.auth, student=student).exists():
+    # 教师只能关注自己班级的学生；管理员不限
+    if user.role != UserRole.ADMIN and not ClassStudent.objects.filter(
+        student=student, clazz__teacher=user
+    ).exists():
+        raise ApiError(403, "只能关注自己班级的学生", "student_not_in_class")
+    if StudentWatchlist.objects.filter(teacher=user, student=student).exists():
         raise conflict("该学生已在你的关注名单中", "watchlist_duplicate")
     row = StudentWatchlist.objects.create(
-        teacher=request.auth, student=student, level=payload.level, reason=payload.reason.strip()
+        teacher=user, student=student, level=payload.level, reason=payload.reason.strip()
     )
     return _watchlist_out(row)
 
@@ -242,6 +255,9 @@ def resolve_watchlist(request, watch_id: int):
     row = StudentWatchlist.objects.select_related("student").filter(id=watch_id).first()
     if row is None:
         raise not_found("关注记录不存在", "watchlist_not_found")
+    # 教师只能解除自己创建的记录；管理员不限
+    if request.auth.role != UserRole.ADMIN and row.teacher_id != request.auth.id:
+        raise ApiError(403, "只能解除自己创建的关注记录", "watchlist_not_owned")
     if not row.is_resolved:
         row.is_resolved = True
         row.save(update_fields=["is_resolved", "updated_at"])
@@ -249,9 +265,13 @@ def resolve_watchlist(request, watch_id: int):
 
 
 # ---------- 班级与学生 ----------
-@router.get("/workspace/classes", response=list[ClassOut], summary="教师带班列表（含学生数）")
+@router.get("/workspace/classes", response=list[ClassOut], summary="带班列表（教师仅见自己的班，管理员见全部）")
 def class_list(request):
+    user: User = request.auth
     classes = Class.objects.select_related("teacher").annotate(student_count=Count("students")).order_by("id")
+    # 权限口径：教师只能查看属于自己的班级；管理员可查看全部教师与班级
+    if user.role != UserRole.ADMIN:
+        classes = classes.filter(teacher=user)
     return [
         ClassOut(
             id=clazz.id,
@@ -259,17 +279,69 @@ def class_list(request):
             school=clazz.school,
             teacherName=clazz.teacher.display_name if clazz.teacher else "",
             studentCount=clazz.student_count,
+            # 邀请码只对带班教师可见，避免越权读取
+            inviteCode=clazz.invite_code if clazz.teacher_id == user.id else None,
         )
         for clazz in classes
     ]
 
 
+@router.post("/workspace/classes", response=ClassCreatedOut, summary="教师建班（自动生成邀请码）")
+def create_class(request, payload: ClassCreateIn):
+    user: User = request.auth
+    if user.role != UserRole.TEACHER:
+        raise ApiError(403, "只有教师可以建立班级", "forbidden_role")
+
+    name = payload.name.strip()
+    if not name:
+        raise ApiError(422, "班级名称不能为空", "class_name_required")
+    school = (payload.school or user.school or "").strip()
+    if not school:
+        raise ApiError(422, "学校不能为空（可先在个人资料中补充学校）", "class_school_required")
+    if Class.objects.filter(name=name, school=school).exists():
+        raise conflict("同校已有同名班级", "class_name_taken")
+
+    clazz = Class.objects.create(name=name, school=school, teacher=user)
+    return ClassCreatedOut(
+        id=clazz.id,
+        name=clazz.name,
+        school=clazz.school,
+        inviteCode=clazz.invite_code,
+        createdAt=iso(clazz.created_at),
+    )
+
+
+@router.post("/workspace/classes/{class_id}/invite-code/refresh", response=ClassCreatedOut,
+             summary="带班教师重置班级邀请码")
+def refresh_invite_code(request, class_id: int):
+    user: User = request.auth
+    if user.role != UserRole.TEACHER:
+        raise ApiError(403, "只有教师可以重置邀请码", "forbidden_role")
+    clazz = Class.objects.filter(id=class_id).first()
+    if clazz is None:
+        raise not_found("班级不存在", "class_not_found")
+    if clazz.teacher_id != user.id:
+        raise ApiError(403, "只有带班教师可以重置该班级的邀请码", "class_not_owned")
+    clazz.invite_code = Class.generate_invite_code()
+    clazz.save(update_fields=["invite_code", "updated_at"])
+    return ClassCreatedOut(
+        id=clazz.id,
+        name=clazz.name,
+        school=clazz.school,
+        inviteCode=clazz.invite_code,
+        createdAt=iso(clazz.created_at),
+    )
+
+
 @router.get("/workspace/classes/{class_id}/students", response=list[StudentBriefOut],
-            summary="班级学生明细（行为事件数/作品数）")
+            summary="班级学生明细（仅带班教师/管理员，行为事件数/作品数）")
 def class_students(request, class_id: int):
     clazz = Class.objects.filter(id=class_id).first()
     if clazz is None:
         raise not_found("班级不存在", "class_not_found")
+    # 权限口径：教师只能查看自己班级的学生；管理员可查看全部
+    if request.auth.role != UserRole.ADMIN and clazz.teacher_id != request.auth.id:
+        raise ApiError(403, "只能查看自己班级的学生明细", "class_not_owned")
     memberships = (
         ClassStudent.objects.filter(clazz=clazz)
         .select_related("student")

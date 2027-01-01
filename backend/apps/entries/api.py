@@ -15,7 +15,7 @@ from django.db import transaction
 from django.db.models import F
 from ninja import Router
 
-from apps.accounts.models import User
+from apps.accounts.models import ClassStudent, User
 from apps.common.api_errors import ApiError, conflict, forbidden, not_found
 from apps.common.api_schemas import PageResult, iso, media_url, paginate
 from apps.common.api_security import BearerAuth
@@ -459,6 +459,9 @@ def create_entry(request, payload: EntryCreateIn):
     user: User = request.auth
     if user.role not in ("student", "teacher", "admin"):
         raise forbidden("当前角色不能投稿", "forbidden_role")
+    # 发布门槛：学生须先凭邀请码入班（与作品投稿同口径）
+    if user.role == "student" and not ClassStudent.objects.filter(student=user).exists():
+        raise ApiError(422, "请先加入班级后再发布作品（在学生工作台凭邀请码入班）", "class_required")
 
     # 条目 / 标签 / 媒体 / 审核任务同一事务：媒体挂载校验失败时不留孤儿待审条目
     with transaction.atomic():

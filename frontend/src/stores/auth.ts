@@ -21,7 +21,7 @@ export const useAuthStore = defineStore('auth', () => {
     setSession(await authApi.login(username, password))
   }
 
-  async function register(payload: { username: string; password: string; role?: string }) {
+  async function register(payload: authApi.RegisterPayload) {
     setSession(await authApi.register(payload))
   }
 

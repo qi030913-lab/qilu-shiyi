@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 学生工作台首页：欢迎语 + 个人指标概览。作品列表已拆分至侧栏"我的作品"页（/studio/works）。
+// 学生工作台首页：欢迎语 + 个人指标概览。我的班级已拆分至侧栏"我的班级"页（/studio/class）。
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -49,6 +49,10 @@ function goPublish() {
 
 function goWorks() {
   router.push('/studio/works')
+}
+
+function goClass() {
+  router.push('/studio/class')
 }
 
 onMounted(load)
@@ -102,8 +106,13 @@ onMounted(load)
       </div>
     </section>
 
-    <!-- 快捷入口：作品列表已拆至侧栏"我的作品"页 -->
+    <!-- 快捷入口：作品列表与我的班级已拆至侧栏独立页 -->
     <section class="studio-quick" aria-label="快捷入口">
+      <button type="button" class="studio-quick__item" @click="goClass">
+        <InkIcon name="school" :size="18" />
+        <span>我的班级（凭邀请码入班）</span>
+        <InkIcon name="arrowRight" :size="14" />
+      </button>
       <button type="button" class="studio-quick__item" @click="goWorks">
         <InkIcon name="doc" :size="18" />
         <span>查看我的作品（{{ total }} 件）</span>

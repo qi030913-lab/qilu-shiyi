@@ -6,7 +6,7 @@ from django.db import transaction
 from django.db.models import F, Sum
 from ninja import Router
 
-from apps.accounts.models import User
+from apps.accounts.models import ClassStudent, User
 from apps.common.api_errors import ApiError, forbidden, not_found
 from apps.common.api_schemas import PageResult, iso, paginate
 from apps.common.api_security import BearerAuth
@@ -23,6 +23,12 @@ from apps.works.schemas import WorkCreateIn, WorkCreateOut, WorkDetailOut, WorkO
 router = Router(tags=["学生作品"])
 
 MAX_WORK_MEDIA = 6
+
+
+def require_student_class_membership(user: User) -> None:
+    """发布门槛：学生必须已入班才能投稿作品；教师/管理员不受限。"""
+    if user.role == "student" and not ClassStudent.objects.filter(student=user).exists():
+        raise ApiError(422, "请先加入班级后再发布作品（在学生工作台凭邀请码入班）", "class_required")
 
 WORK_TYPE_LABELS = {
     WorkType.IMAGE_TEXT: "图文",
@@ -89,6 +95,7 @@ def create_work(request, payload: WorkCreateIn):
     user: User = request.auth
     if user.role not in ("student", "teacher", "admin"):
         raise forbidden("当前角色不能投稿作品", "forbidden_role")
+    require_student_class_membership(user)
     with transaction.atomic():
         work = Work.objects.create(
             title=payload.title.strip(),

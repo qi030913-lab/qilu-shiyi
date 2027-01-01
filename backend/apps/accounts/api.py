@@ -69,8 +69,9 @@ def register(request, payload: RegisterIn):
         username=payload.username,
         display_name=payload.displayName or payload.username,
         role=payload.role,
-        school=payload.school or "",
-        class_name=payload.className or "",
+        school=(payload.school or "").strip(),
+        college=(payload.college or "").strip(),
+        class_name=(payload.className or "").strip(),
     )
     user.set_password(payload.password)
     user.save()
