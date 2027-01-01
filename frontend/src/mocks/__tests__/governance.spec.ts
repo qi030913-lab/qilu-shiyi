@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { mockRequest } from '@/mocks'
+import { mockUploadImage } from '@/mocks/upload'
 import type {
   AuditLog,
+  Category,
   ConsoleCategory,
   ConsoleEntry,
   ConsoleExhibition,
@@ -237,6 +239,34 @@ describe('C3 内容治理 mock 通道·分类词表', () => {
     await expect(
       mockRequest('/console/categories/missing_cat', { method: 'PATCH', body: { label: 'x' } }),
     ).rejects.toMatchObject({ status: 404, code: 'category_not_found' })
+  })
+
+  it('首页分类入口：封面媒体校验 422、设置/清空 coverUrl 与公开 /categories 同源', async () => {
+    const media = await mockUploadImage(new File(['cover'], 'cat.jpg', { type: 'image/jpeg' }))
+    await expect(
+      mockRequest('/console/categories/festival', { method: 'PATCH', body: { coverImageId: 999999 } }),
+    ).rejects.toMatchObject({ status: 422, code: 'media_not_found' })
+
+    const updated = await mockRequest<ConsoleCategory>('/console/categories/festival', {
+      method: 'PATCH',
+      body: { coverImageId: media.id, subtitle: '运营探针描述' },
+    })
+    expect(updated.coverImageId).toBe(media.id)
+    expect(updated.coverUrl).toBe(media.url)
+
+    const pub = await mockRequest<Category[]>('/categories')
+    const festival = pub.find((c) => c.key === 'festival')
+    expect(festival?.subtitle).toBe('运营探针描述')
+    expect(festival?.coverUrl).toBe(media.url)
+
+    const cleared = await mockRequest<ConsoleCategory>('/console/categories/festival', {
+      method: 'PATCH',
+      body: { coverImageId: null },
+    })
+    expect(cleared.coverImageId).toBeNull()
+    expect(cleared.coverUrl).toBeNull()
+    const after = (await mockRequest<Category[]>('/categories')).find((c) => c.key === 'festival')
+    expect(after?.coverUrl).toBeNull()
   })
 
   it('标签：创建/重名 409/改名联动条目 tags/404 与空名 422', async () => {

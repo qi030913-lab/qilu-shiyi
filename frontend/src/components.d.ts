@@ -15,7 +15,6 @@ declare module 'vue' {
     AppFooter: typeof import('./components/layout/AppFooter.vue')['default']
     AppHeader: typeof import('./components/layout/AppHeader.vue')['default']
     AuthShell: typeof import('./components/common/AuthShell.vue')['default']
-    BannerCarousel: typeof import('./components/siteops/BannerCarousel.vue')['default']
     BrandEmblem: typeof import('./components/common/BrandEmblem.vue')['default']
     CategoryCover: typeof import('./components/common/CategoryCover.vue')['default']
     ConsoleLayout: typeof import('./components/layout/ConsoleLayout.vue')['default']

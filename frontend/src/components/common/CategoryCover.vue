@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 国风封面：优先真实照片（从原型稿提取的分类图，按 seed 轮换）；
+// 国风封面：优先运营自定义封面（src，来自分类 coverUrl）；否则用原型稿提取的分类图按 seed 轮换；
 // 无图时回落到分类渐变 + 多层远山剪影 + 宣纸噪点 + 墨晕暗角 + 毛笔题字。纯前端素材，无外部依赖。
 import { computed } from 'vue'
 import { visualOf, pickVisualImage } from '@/utils/categoryVisual'
@@ -11,12 +11,14 @@ const props = withDefaults(
     height?: string
     showGlyph?: boolean
     seed?: number | string
+    /** 运营上传的自定义封面地址；为空时回落内置分类图池 */
+    src?: string
   }>(),
-  { title: '', height: '100%', showGlyph: true, seed: undefined },
+  { title: '', height: '100%', showGlyph: true, seed: undefined, src: undefined },
 )
 
 const visual = computed(() => visualOf(props.categoryKey))
-const coverImg = computed(() => pickVisualImage(props.categoryKey, props.seed))
+const coverImg = computed(() => props.src || pickVisualImage(props.categoryKey, props.seed))
 </script>
 
 <template>

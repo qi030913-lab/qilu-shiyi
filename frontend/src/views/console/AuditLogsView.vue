@@ -60,9 +60,6 @@ const actionOptions = [
   'announcement_publish',
   'announcement_unpublish',
   'announcement_delete',
-  'banner_create',
-  'banner_update',
-  'banner_delete',
   'ai_content_update',
 ]
 const targetTypeOptions = [
@@ -77,7 +74,6 @@ const targetTypeOptions = [
   { value: 'topic', label: '专题' },
   { value: 'exhibition', label: '数字展览' },
   { value: 'announcement', label: '公告' },
-  { value: 'banner', label: 'Banner' },
   { value: 'ai_content', label: 'AI 内容' },
 ]
 

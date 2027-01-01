@@ -24,6 +24,8 @@ export interface Region {
 export interface Category {
   key: string
   label: string
+  subtitle?: string
+  coverUrl?: string | null
   count: number
 }
 
@@ -531,6 +533,8 @@ export interface ConsoleCategory {
   key: string
   label: string
   subtitle: string
+  coverImageId: number | null
+  coverUrl: string | null
   parentKey: string | null
   sortOrder: number
   isActive: boolean
@@ -548,6 +552,7 @@ export interface CategoryCreate {
 export interface CategoryUpdate {
   label?: string
   subtitle?: string
+  coverImageId?: number | null
   parentKey?: string | null
   sortOrder?: number
   isActive?: boolean
@@ -644,9 +649,8 @@ export interface ConsoleOkResult {
   code: string
 }
 
-// ---------- C4：站点运营（公告 / Banner / AI 运营内容，与后端 siteops schema 同构） ----------
+// ---------- C4：站点运营（公告 / AI 运营内容，与后端 siteops schema 同构） ----------
 export type AnnouncementStatus = 'draft' | 'published'
-export type BannerPosition = 'home_hero'
 export type AiContentKey = 'suggested_questions' | 'capabilities'
 
 // 控制台公告行：含草稿与定时上下线字段
@@ -691,46 +695,6 @@ export interface PublicAnnouncement {
   isPinned: boolean
   publishAt: string | null
   createdAt: string | null
-}
-
-export interface ConsoleBanner {
-  id: number
-  title: string
-  imageId: number | null
-  imageUrl: string | null
-  linkUrl: string
-  position: BannerPosition | string
-  sortOrder: number
-  isActive: boolean
-  createdAt: string | null
-  updatedAt: string | null
-}
-
-export interface BannerCreate {
-  title: string
-  imageId?: number | null
-  linkUrl?: string
-  position?: BannerPosition | string
-  sortOrder?: number
-  isActive?: boolean
-}
-
-export interface BannerUpdate {
-  title?: string
-  imageId?: number | null
-  linkUrl?: string
-  position?: BannerPosition | string
-  sortOrder?: number
-  isActive?: boolean
-}
-
-// 公开 Banner 子集：停用项在服务层过滤
-export interface PublicBanner {
-  id: number
-  title: string
-  imageUrl: string | null
-  linkUrl: string
-  sortOrder: number
 }
 
 // payload 为异构 JSON（推荐提问分组 / 能力卡），视图按 key 收窄后编辑

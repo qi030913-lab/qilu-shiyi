@@ -250,10 +250,10 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '公告管理 · 齐鲁拾遗' },
       },
       {
-        path: 'banners',
-        name: 'console-banners',
-        component: () => import('@/views/console/BannersView.vue'),
-        meta: { title: 'Banner 运营 · 齐鲁拾遗' },
+        path: 'home-cats',
+        name: 'console-home-cats',
+        component: () => import('@/views/console/HomeCatsView.vue'),
+        meta: { title: '分类入口运营 · 齐鲁拾遗' },
       },
       {
         path: 'ai-content',

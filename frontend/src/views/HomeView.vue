@@ -27,7 +27,6 @@ import EntryCardSkeleton from '@/components/common/EntryCardSkeleton.vue'
 import WorkCard from '@/components/common/WorkCard.vue'
 import WorkCardSkeleton from '@/components/common/WorkCardSkeleton.vue'
 import CategoryCover from '@/components/common/CategoryCover.vue'
-import BannerCarousel from '@/components/siteops/BannerCarousel.vue'
 import LoadingBlock from '@/components/ink/LoadingBlock.vue'
 import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
@@ -296,10 +295,6 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
       </div>
     </section>
 
-    <!-- ============ C4 运营 Banner 轮播（无启用数据时组件零 DOM，不占布局） ============ -->
-    <!-- order 跟随 Hero：管理员重排 Hero 后轮播仍贴在其下一位 -->
-    <BannerCarousel :style="{ order: sectionOrder.hero }" />
-
     <!-- ============ 七大分类卡（上浮压住 Hero 底边） ============ -->
     <section
       v-show="sectionVisible.cats"
@@ -326,7 +321,13 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
         :to="`/entries?categoryKey=${cat.key}`"
         class="home-cats__item"
       >
-        <CategoryCover :category-key="cat.key" :show-glyph="false" class="home-cats__cover" height="108px" />
+        <CategoryCover
+          :category-key="cat.key"
+          :src="cat.coverUrl ?? undefined"
+          :show-glyph="false"
+          class="home-cats__cover"
+          height="108px"
+        />
         <div class="home-cats__body">
           <div class="home-cats__head">
             <span class="home-cats__icon" :style="{ background: catVisual(cat.key).color }">
@@ -334,7 +335,7 @@ function pickChip(group: 'status' | 'topic' | 'source', key: string) {
             </span>
             <span class="home-cats__name" :style="{ color: catVisual(cat.key).color }">{{ cat.label }}</span>
           </div>
-          <p class="home-cats__desc">{{ categorySubtitles[cat.key] }}</p>
+          <p class="home-cats__desc">{{ cat.subtitle || categorySubtitles[cat.key] }}</p>
         </div>
       </RouterLink>
     </section>

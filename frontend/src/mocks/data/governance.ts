@@ -177,6 +177,8 @@ export const mockGovernCategories: ConsoleCategory[] = mockCategories.map((c, in
   key: c.key,
   label: c.label,
   subtitle: categorySubtitles[c.key] ?? '',
+  coverImageId: null,
+  coverUrl: null,
   parentKey: null,
   sortOrder: index,
   isActive: true,

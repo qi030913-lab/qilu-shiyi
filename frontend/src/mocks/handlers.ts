@@ -2,7 +2,6 @@ import type { PageResult, EntrySummary, ReviewTask, User, UserRole, WatchLevel, 
 import { mockRoute, type MockContext } from './registry'
 import { apaCitation, gbCitation } from '@/utils/citation'
 import { mockRegions, provinceRegion } from './data/regions'
-import { mockCategories } from './data/categories'
 import { mockEntries, mockEntrySummaries } from './data/entries'
 import { mockWorks } from './data/works'
 import { commentsOf, mockComments } from './data/comments'
@@ -86,19 +85,14 @@ import {
   buildMockNews,
   findMockAiContent,
   findMockAnnouncement,
-  findMockBanner,
   getMockAiPayload,
   isoNow,
   mockAiContent,
   mockAnnouncements,
-  mockBanners,
   nextAnnouncementId,
-  nextBannerId,
   publicMockAnnouncements,
-  publicMockBanners,
   resolveMockMediaUrl,
   toPublicAnnouncement,
-  toPublicBanner,
   validateAiPayload,
 } from './data/siteops'
 import {
@@ -114,11 +108,8 @@ import type {
   Announcement,
   AnnouncementCreate,
   AnnouncementUpdate,
-  BannerCreate,
-  BannerUpdate,
   CategoryCreate,
   CategoryUpdate,
-  ConsoleBanner,
   ConsoleCategory,
   ConsoleEntryUpdate,
   ConsoleExhibition,
@@ -253,11 +244,18 @@ mockRoute('GET', '/regions/:adcode/stats', (ctx) => {
 })
 
 // ---- 分类 ----
+// 公开分类与后台分类词表同池：控制台改标题/描述/封面后，mock 首页分类卡同步可见
 mockRoute('GET', '/categories', () =>
-  mockCategories.map((c) => ({
-    ...c,
-    count: mockEntries.filter((e) => e.categoryKey === c.key).length,
-  })),
+  [...mockGovernCategories]
+    .filter((c) => c.isActive)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.key.localeCompare(b.key))
+    .map((c) => ({
+      key: c.key,
+      label: c.label,
+      subtitle: c.subtitle,
+      coverUrl: c.coverUrl,
+      count: mockEntries.filter((e) => e.categoryKey === c.key).length,
+    })),
 )
 
 // ---- 条目 ----
@@ -914,6 +912,8 @@ mockRoute('POST', '/console/categories', (ctx) => {
     key,
     label,
     subtitle: (body.subtitle ?? '').trim(),
+    coverImageId: null,
+    coverUrl: null,
     parentKey,
     sortOrder: body.sortOrder ?? 0,
     isActive: true,
@@ -947,6 +947,23 @@ mockRoute('PATCH', '/console/categories/:key', (ctx) => {
     if (subtitle !== category.subtitle) {
       changes.subtitle = { from: category.subtitle, to: subtitle }
       category.subtitle = subtitle
+    }
+  }
+  // 封面图：显式传 null 清空并回落内置分类图；非空 id 须命中媒体登记表
+  if ('coverImageId' in body) {
+    const nextId = body.coverImageId ?? null
+    let nextUrl: string | null = null
+    if (nextId !== null) {
+      const url = resolveMockMediaUrl(nextId)
+      if (url === undefined) {
+        throw new MockHttpError(422, `图片媒体不存在：${nextId}`, 'media_not_found')
+      }
+      nextUrl = url
+    }
+    if (nextId !== category.coverImageId) {
+      changes.coverImageId = { from: category.coverImageId, to: nextId }
+      category.coverImageId = nextId
+      category.coverUrl = nextUrl
     }
   }
   if (body.sortOrder !== undefined && body.sortOrder !== category.sortOrder) {
@@ -1250,7 +1267,6 @@ mockRoute('DELETE', '/console/exhibitions/:id/items/:itemId', (ctx) => {
 
 // ---- C4 站点运营（角色拦截在路由守卫；错误码与后端 apps/console/siteops.py 一一对齐）----
 const ANNOUNCEMENT_STATUSES = ['draft', 'published']
-const BANNER_POSITIONS = ['home_hero']
 
 // ---------- 公告 ----------
 mockRoute('GET', '/console/announcements', (ctx) => {
@@ -1392,112 +1408,6 @@ mockRoute('DELETE', '/console/announcements/:id', (ctx) => {
 mockRoute('GET', '/announcements', (ctx) => {
   const preview = ctx.query.get('preview') === '1'
   return publicMockAnnouncements(preview).map(toPublicAnnouncement)
-})
-
-// ---------- Banner ----------
-function resolveMockBannerImage(imageId: number | null | undefined): {
-  id: number | null
-  url: string | null
-} {
-  if (imageId === null || imageId === undefined) return { id: null, url: null }
-  const url = resolveMockMediaUrl(imageId)
-  if (url === undefined) {
-    throw new MockHttpError(422, `图片媒体不存在：${imageId}`, 'media_not_found')
-  }
-  return { id: imageId, url }
-}
-
-mockRoute('GET', '/console/banners', () =>
-  [...mockBanners].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
-)
-
-mockRoute('POST', '/console/banners', (ctx) => {
-  const body = (ctx.body ?? {}) as BannerCreate
-  const title = (body.title ?? '').trim()
-  if (!title) throw new MockHttpError(422, 'Banner 标题不能为空', 'banner_title_required')
-  const position = body.position ?? 'home_hero'
-  if (!BANNER_POSITIONS.includes(position)) {
-    throw new MockHttpError(422, 'Banner 位置一期仅支持 home_hero', 'banner_position_invalid')
-  }
-  const image = resolveMockBannerImage(body.imageId)
-  const now = isoNow()
-  const row: ConsoleBanner = {
-    id: nextBannerId(),
-    title,
-    imageId: image.id,
-    imageUrl: image.url,
-    linkUrl: (body.linkUrl ?? '').trim(),
-    position,
-    sortOrder: body.sortOrder ?? 0,
-    isActive: body.isActive ?? true,
-    createdAt: now,
-    updatedAt: now,
-  }
-  mockBanners.push(row)
-  appendConsoleAudit('banner_create', 'banner', row.id, { title, imageId: row.imageId })
-  return row
-})
-
-mockRoute('PATCH', '/console/banners/:id', (ctx) => {
-  const row = findMockBanner(Number(ctx.params.id))
-  if (!row) throw new MockHttpError(404, 'Banner 不存在', 'banner_not_found')
-  const body = (ctx.body ?? {}) as BannerUpdate
-  if (!Object.keys(body).length) {
-    throw new MockHttpError(422, '没有需要更新的字段', 'empty_update')
-  }
-
-  const changes: Record<string, { from: unknown; to: unknown }> = {}
-  if (body.title !== undefined) {
-    const title = body.title.trim()
-    if (!title) throw new MockHttpError(422, 'Banner 标题不能为空', 'banner_title_required')
-    if (title !== row.title) changes.title = { from: row.title, to: title }
-    row.title = title
-  }
-  // 显式传 null 即清空图片；字段出现就回写
-  if (body.imageId !== undefined) {
-    const image = resolveMockBannerImage(body.imageId)
-    if (image.id !== row.imageId) changes.imageId = { from: row.imageId, to: image.id }
-    row.imageId = image.id
-    row.imageUrl = image.url
-  }
-  if (body.linkUrl !== undefined) {
-    const linkUrl = body.linkUrl.trim()
-    if (linkUrl !== row.linkUrl) changes.linkUrl = { from: row.linkUrl, to: linkUrl }
-    row.linkUrl = linkUrl
-  }
-  if (body.position !== undefined) {
-    if (!BANNER_POSITIONS.includes(body.position)) {
-      throw new MockHttpError(422, 'Banner 位置一期仅支持 home_hero', 'banner_position_invalid')
-    }
-    if (body.position !== row.position) changes.position = { from: row.position, to: body.position }
-    row.position = body.position
-  }
-  if (body.sortOrder !== undefined && body.sortOrder !== row.sortOrder) {
-    changes.sortOrder = { from: row.sortOrder, to: body.sortOrder }
-    row.sortOrder = body.sortOrder
-  }
-  if (body.isActive !== undefined && body.isActive !== row.isActive) {
-    changes.isActive = { from: row.isActive, to: body.isActive }
-    row.isActive = body.isActive
-  }
-  if (Object.keys(changes).length) {
-    row.updatedAt = isoNow()
-    appendConsoleAudit('banner_update', 'banner', row.id, { changes })
-  }
-  return row
-})
-
-mockRoute('DELETE', '/console/banners/:id', (ctx) => {
-  const idx = mockBanners.findIndex((b) => b.id === Number(ctx.params.id))
-  if (idx === -1) throw new MockHttpError(404, 'Banner 不存在', 'banner_not_found')
-  const [removed] = mockBanners.splice(idx, 1)
-  appendConsoleAudit('banner_delete', 'banner', removed.id, { title: removed.title })
-  return { message: 'Banner 已删除', code: 'ok' }
-})
-
-mockRoute('GET', '/banners', (ctx) => {
-  const preview = ctx.query.get('preview') === '1'
-  return publicMockBanners(preview).map(toPublicBanner)
 })
 
 // ---------- AI 运营内容 ----------

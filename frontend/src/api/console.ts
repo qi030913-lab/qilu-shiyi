@@ -7,11 +7,8 @@ import type {
   AnnouncementCreate,
   AnnouncementUpdate,
   AuditLog,
-  BannerCreate,
-  BannerUpdate,
   CategoryCreate,
   CategoryUpdate,
-  ConsoleBanner,
   ConsoleCategory,
   ConsoleCurationReview,
   ConsoleEntry,
@@ -212,18 +209,6 @@ export const unpublishConsoleAnnouncement = (id: number) =>
 
 export const deleteConsoleAnnouncement = (id: number) =>
   request<ConsoleOkResult>('DELETE', `/console/announcements/${id}`)
-
-// ---------- C4：站点运营·Banner（4 端点） ----------
-export const getConsoleBanners = () => request<ConsoleBanner[]>('GET', '/console/banners')
-
-export const createConsoleBanner = (payload: BannerCreate) =>
-  request<ConsoleBanner>('POST', '/console/banners', undefined, payload)
-
-export const updateConsoleBanner = (id: number, payload: BannerUpdate) =>
-  request<ConsoleBanner>('PATCH', `/console/banners/${id}`, undefined, payload)
-
-export const deleteConsoleBanner = (id: number) =>
-  request<ConsoleOkResult>('DELETE', `/console/banners/${id}`)
 
 // ---------- C4：AI 运营内容（2 端点） ----------
 export const getAiContent = (key: AiContentKey | string) =>

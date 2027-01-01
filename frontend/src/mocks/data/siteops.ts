@@ -1,13 +1,11 @@
-// C4 站点运营 mock 内存池：公告 / Banner / AI 运营内容（刷新页面即重置）
+// C4 站点运营 mock 内存池：公告 / AI 运营内容 / 媒体登记表（刷新页面即重置）
 // 与后端 apps/siteops + apps/console/siteops.py 同构；校验与结构化错误在 handlers 内完成，
-// 本文件只承载池与纯变更。公告/Banner 零行播种，保证 mock 首页与匿名 e2e 零视觉变化。
+// 本文件只承载池与纯变更。公告零行播种，保证 mock 首页与匿名 e2e 零视觉变化。
 import type {
   AiContentKey,
   Announcement,
-  ConsoleBanner,
   NewsItem,
   PublicAnnouncement,
-  PublicBanner,
 } from '@/types'
 import { aiCapabilities, suggestedQuestions } from './ai'
 import { latestNews } from './stats'
@@ -16,14 +14,9 @@ const isoNow = (): string => new Date().toISOString()
 
 // 探针 id 段避开既有池：用户 82xx/90xx、治理条目 91xx、会话 82xx/83xx
 let announcementSeq = 9300
-let bannerSeq = 9400
 
 export function nextAnnouncementId(): number {
   return ++announcementSeq
-}
-
-export function nextBannerId(): number {
-  return ++bannerSeq
 }
 
 // ---------- 公告池（零行） ----------
@@ -64,14 +57,8 @@ export function toPublicAnnouncement(a: Announcement): PublicAnnouncement {
   }
 }
 
-// ---------- Banner 池（零行） ----------
-export const mockBanners: ConsoleBanner[] = []
-
-export function findMockBanner(id: number): ConsoleBanner | undefined {
-  return mockBanners.find((b) => b.id === id)
-}
-
-// mock 通道的媒体登记表：mockUploadImage 落表，Banner 外键校验据此模拟 media_not_found
+// ---------- mock 通道媒体登记表 ----------
+// mockUploadImage 落表；控制台分类封面等外键校验据此模拟 media_not_found 与 URL 回显
 const mockMediaLibrary = new Map<number, string>()
 
 export function registerMockMedia(id: number, url: string): void {
@@ -80,16 +67,6 @@ export function registerMockMedia(id: number, url: string): void {
 
 export function resolveMockMediaUrl(imageId: number): string | undefined {
   return mockMediaLibrary.get(imageId)
-}
-
-export function publicMockBanners(preview = false): ConsoleBanner[] {
-  const rows = mockBanners.filter((b) => preview || (b.isActive && b.position === 'home_hero'))
-  rows.sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
-  return rows
-}
-
-export function toPublicBanner(b: ConsoleBanner): PublicBanner {
-  return { id: b.id, title: b.title, imageUrl: b.imageUrl, linkUrl: b.linkUrl, sortOrder: b.sortOrder }
 }
 
 // ---------- AI 运营内容池：迁移播种等价物，深拷贝避免编辑回写静态常量 ----------

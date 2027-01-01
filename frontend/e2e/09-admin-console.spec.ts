@@ -148,11 +148,10 @@ test.describe('链路9 管理控制台', () => {
     ).toBeTruthy()
   })
 
-  test('C4 公告发布后匿名首页公告条可见，Banner 进公开集，结尾 API 清理', async ({ page, request, browser }) => {
+  test('C4 公告发布后匿名首页公告条可见，结尾 API 清理', async ({ page, request, browser }) => {
     const adminToken = await loginToken(request, ADMIN)
     const stamp = Date.now()
     const annTitle = `冒烟公告-E2E-${stamp}`
-    const bannerTitle = `冒烟Banner-E2E-${stamp}`
 
     const created = await authed(request, adminToken, 'post', '/console/announcements', {
       title: annTitle,
@@ -179,25 +178,50 @@ test.describe('链路9 管理控制台', () => {
       await anonPage.goto(`${origin}/`)
       await expect(anonPage.locator('.ann-bar').filter({ hasText: annTitle })).toBeVisible()
 
-      // Banner 无图也进公开集（前台轮播防御性过滤无图项，UI 不渲染，故只做 API 侧证）
-      const banner = await authed(request, adminToken, 'post', '/console/banners', {
-        title: bannerTitle,
-        imageId: null,
-        linkUrl: '',
-        position: 'home_hero',
-        sortOrder: 99,
-        isActive: true,
-      })
-      expect(banner.status).toBe(200)
-      const publicBanners = await request.get('/api/v1/banners').then((r) => r.json())
-      expect(publicBanners.some((b: { id: number }) => b.id === banner.body.id)).toBeTruthy()
-
-      const delBanner = await authed(request, adminToken, 'delete', `/console/banners/${banner.body.id}`)
-      expect(delBanner.status).toBe(200)
     } finally {
       // 公告删除放在最后：即便上面断言失败也尽力清场（cleanup_smoke 按前缀兜底）
       await authed(request, adminToken, 'delete', `/console/announcements/${annId}`)
       await anonCtx.close()
+    }
+  })
+
+  test('C4 分类入口运营：七卡渲染，副标改后首页同步，结尾回写原值', async ({ page, request, browser }) => {
+    const adminToken = await loginToken(request, ADMIN)
+    const before = await request.get('/api/v1/categories').then((r) => r.json())
+    const original = before.find((c: { key: string; subtitle?: string }) => c.key === 'festival')
+    expect(original).toBeTruthy()
+    const text = `E2E分类入口-${Date.now()}`
+
+    await loginAs(page, request, ADMIN)
+    await page.goto('/console/home-cats')
+    await expect(page.locator('.cs-page-head__title')).toHaveText('分类入口运营')
+    await expect(page.locator('.el-table__row')).toHaveCount(7)
+
+    try {
+      const patched = await authed(request, adminToken, 'patch', '/console/categories/festival', {
+        subtitle: text,
+      })
+      expect(patched.status).toBe(200)
+      const pub = await request.get('/api/v1/categories').then((r) => r.json())
+      expect(pub.find((c: { key: string }) => c.key === 'festival').subtitle).toBe(text)
+
+      // 匿名首页：分类卡描述同步更新；原 Banner 轮播区块已彻底移除
+      const origin = new URL(page.url()).origin
+      const anonCtx = await browser.newContext()
+      try {
+        const anonPage = await anonCtx.newPage()
+        await anonPage.goto(`${origin}/`)
+        await expect(
+          anonPage.locator('.home-cats__item', { hasText: '岁时礼俗' }).locator('.home-cats__desc'),
+        ).toHaveText(text)
+        await expect(anonPage.locator('.banner-carousel')).toHaveCount(0)
+      } finally {
+        await anonCtx.close()
+      }
+    } finally {
+      await authed(request, adminToken, 'patch', '/console/categories/festival', {
+        subtitle: original.subtitle ?? '',
+      })
     }
   })
 

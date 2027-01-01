@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { mockRequest } from '@/mocks'
-import { mockUploadImage } from '@/mocks/upload'
 import type {
   AiContentSetting,
   Announcement,
   AuditLog,
-  ConsoleBanner,
   NewsItem,
   PageResult,
   PublicAnnouncement,
-  PublicBanner,
 } from '@/types'
 
 // C4 站点运营 mock 通道。同文件内内存池共享且写操作累积，断言按顺序编写，收尾删除探针行。
@@ -170,88 +167,6 @@ describe('C4 站点运营 mock 通道·公告', () => {
     const news = await mockRequest<NewsItem[]>('/news')
     expect(news).toHaveLength(5)
     expect(news.every((n) => n.type !== 'announcement')).toBe(true)
-  })
-})
-
-describe('C4 站点运营 mock 通道·Banner', () => {
-  it('外键媒体不存在 422、位置枚举非法 422；合法建条带出参 URL 与审计', async () => {
-    await expect(
-      mockRequest('/console/banners', { method: 'POST', body: { title: 't', imageId: 999999 } }),
-    ).rejects.toMatchObject({ status: 422, code: 'media_not_found' })
-    await expect(
-      mockRequest('/console/banners', { method: 'POST', body: { title: 't', position: 'side_bar' } }),
-    ).rejects.toMatchObject({ status: 422, code: 'banner_position_invalid' })
-    await expect(
-      mockRequest('/console/banners', { method: 'POST', body: { title: ' ' } }),
-    ).rejects.toMatchObject({ status: 422, code: 'banner_title_required' })
-
-    const media = await mockUploadImage(new File(['fake'], 'banner.jpg', { type: 'image/jpeg' }))
-    const first = await mockRequest<ConsoleBanner>('/console/banners', {
-      method: 'POST',
-      body: { title: 'C4探针Banner-A', imageId: media.id, linkUrl: '/entries', sortOrder: 2, isActive: true },
-    })
-    expect(first.imageUrl).toMatch(/^data:image\/svg\+xml/)
-    const logs = await mockRequest<PageResult<AuditLog>>(
-      '/console/audit-logs?action=banner_create&pageSize=100',
-    )
-    expect(logs.items.some((l) => l.targetId === String(first.id))).toBe(true)
-
-    await mockRequest<ConsoleBanner>('/console/banners', {
-      method: 'POST',
-      body: { title: 'C4探针Banner-B', sortOrder: 1, isActive: false },
-    })
-    const rows = await mockRequest<ConsoleBanner[]>('/console/banners')
-    // 控制台全量列表按 sortOrder 升序，停用项也在
-    expect(rows.map((b) => b.title)).toEqual(['C4探针Banner-B', 'C4探针Banner-A'])
-  })
-
-  it('PATCH 停用 + 显式清空图片；公开集隐藏停用项，preview 含全集，公开 schema 固定', async () => {
-    const rows = await mockRequest<ConsoleBanner[]>('/console/banners')
-    // 列表按 sortOrder 升序：B(1) 在前、A(2) 在后
-    const [bannerB, bannerA] = rows
-    expect(bannerB.isActive).toBe(false)
-    const patched = await mockRequest<ConsoleBanner>(`/console/banners/${bannerA.id}`, {
-      method: 'PATCH',
-      body: { isActive: false, imageId: null },
-    })
-    expect(patched.isActive).toBe(false)
-    expect(patched.imageId).toBeNull()
-    expect(patched.imageUrl).toBeNull()
-
-    // 两条均停用（B 出生即停用）→ 公开集为空
-    expect(await mockRequest<PublicBanner[]>('/banners')).toEqual([])
-    const preview = await mockRequest<PublicBanner[]>('/banners?preview=1')
-    expect(preview).toHaveLength(2)
-    expect(
-      preview.every((b) => Object.keys(b).sort().join(',') === 'id,imageUrl,linkUrl,sortOrder,title'),
-    ).toBe(true)
-
-    // 重新启用 A：公开集恢复且只含 A
-    const reactivated = await mockRequest<ConsoleBanner>(`/console/banners/${bannerA.id}`, {
-      method: 'PATCH',
-      body: { isActive: true },
-    })
-    expect(reactivated.isActive).toBe(true)
-    const pub = await mockRequest<PublicBanner[]>('/banners')
-    expect(pub).toHaveLength(1)
-    expect(pub[0].id).toBe(bannerA.id)
-
-    // 空 PATCH 与未知 id 的结构化错误
-    await expect(
-      mockRequest(`/console/banners/${bannerA.id}`, { method: 'PATCH', body: {} }),
-    ).rejects.toMatchObject({ status: 422, code: 'empty_update' })
-    await expect(
-      mockRequest('/console/banners/999999', { method: 'DELETE' }),
-    ).rejects.toMatchObject({ status: 404, code: 'banner_not_found' })
-  })
-
-  it('收尾：删除全部探针 Banner，公开集复位为空', async () => {
-    const rows = await mockRequest<ConsoleBanner[]>('/console/banners')
-    for (const row of rows) {
-      await mockRequest(`/console/banners/${row.id}`, { method: 'DELETE' })
-    }
-    expect(await mockRequest<ConsoleBanner[]>('/console/banners')).toEqual([])
-    expect(await mockRequest<PublicBanner[]>('/banners')).toEqual([])
   })
 })
 
