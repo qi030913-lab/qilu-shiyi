@@ -7,6 +7,7 @@ import InkIcon from '@/components/common/InkIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useSiteStore } from '@/stores/site'
 import { visibleOrdered } from '@/utils/layoutView'
+import { roleHome as resolveRoleHome } from '@/utils/roleHome'
 
 const route = useRoute()
 const router = useRouter()
@@ -44,11 +45,7 @@ const roleLabel = computed(() => {
 })
 
 // 角色对应的内部工作台路径：教师进 /workspace，管理员进 /console，学生进 /studio
-const roleHome = computed(() => {
-  if (auth.role === 'teacher') return '/workspace/dashboard'
-  if (auth.role === 'admin') return '/console/summary'
-  return '/studio'
-})
+const roleHome = computed(() => resolveRoleHome(auth.role))
 
 // 刷新后 user 为空但 token 仍在：静默拉取 /users/me 恢复身份，失败则清理会话
 onMounted(async () => {

@@ -8,6 +8,7 @@ import InkInput from '@/components/ink/InkInput.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCommonStore } from '@/stores/common'
+import { roleHome } from '@/utils/roleHome'
 
 const route = useRoute()
 const router = useRouter()
@@ -21,7 +22,11 @@ const remember = ref(true)
 const submitting = ref(false)
 const errors = ref<{ username?: string; password?: string }>({})
 
-const redirect = computed(() => (typeof route.query.redirect === 'string' ? route.query.redirect : '/'))
+// 仅接受站内相对 redirect（守卫派发的回跳）；无回跳参数时登录后按角色落各自工作台
+const redirect = computed(() => {
+  const raw = route.query.redirect
+  return typeof raw === 'string' && raw.startsWith('/') && !raw.startsWith('//') ? raw : ''
+})
 
 function validate() {
   errors.value = {}
@@ -36,7 +41,7 @@ async function onSubmit() {
   try {
     await auth.login(username.value.trim(), password.value)
     common.showToast('登录成功，欢迎回到齐鲁拾遗', 'success')
-    router.push(redirect.value)
+    router.push(redirect.value || roleHome(auth.role))
   } catch (err) {
     common.showToast((err as { message?: string }).message ?? '登录失败，请稍后重试', 'error')
   } finally {
@@ -100,7 +105,7 @@ async function onSubmit() {
 
       <p class="auth-form__tip">
         还没有账号？
-        <RouterLink :to="{ path: '/register', query: redirect !== '/' ? { redirect } : {} }">立即注册</RouterLink>
+        <RouterLink :to="{ path: '/register', query: redirect ? { redirect } : {} }">立即注册</RouterLink>
       </p>
     </form>
   </AuthShell>
