@@ -30,6 +30,8 @@ import type {
   ExhibitionItemCreate,
   ExhibitionItemUpdate,
   ExhibitionUpdate,
+  HomeBackgroundUpdate,
+  ConsoleHomeBackground,
   MapLandmarkCreate,
   MapLandmarkUpdate,
   PageResult,
@@ -236,3 +238,10 @@ export const getAiContent = (key: AiContentKey | string) =>
 
 export const updateAiContent = (key: AiContentKey | string, payload: AiContentUpdate) =>
   request<AiContentSetting>('PUT', `/console/ai-content/${key}`, undefined, payload)
+
+// ---------- 首页背景运营（单例） ----------
+export const getConsoleHomeBackground = () =>
+  request<ConsoleHomeBackground>('GET', '/console/home-background')
+
+export const updateConsoleHomeBackground = (payload: HomeBackgroundUpdate) =>
+  request<ConsoleHomeBackground>('PATCH', '/console/home-background', undefined, payload)

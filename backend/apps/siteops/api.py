@@ -14,7 +14,8 @@ from apps.common.api_errors import forbidden
 from apps.common.api_security import get_optional_user
 from apps.common.choices import UserRole
 from apps.siteops import services
-from apps.siteops.schemas import PublicAnnouncementOut
+from apps.common.api_schemas import media_url
+from apps.siteops.schemas import PublicAnnouncementOut, PublicHomeBackgroundOut
 
 router = Router(tags=["站点运营"])
 
@@ -44,3 +45,13 @@ def public_site_layout(request, preview: bool = False):
     # 学生 403、坏令牌 401、admin 200 读 draft；预览绕过 60s 进程缓存
     is_preview = _preview_admin_or_403(request, preview)
     return services.get_public_layout(preview=is_preview)
+
+
+@router.get("/home-background", response=PublicHomeBackgroundOut,
+            summary="首页背景配置（内置预设或管理员自定义底图，匿名可读）")
+def public_home_background(request):
+    bg = services.get_home_background()
+    return PublicHomeBackgroundOut(
+        presetKey=bg.preset_key,
+        imageUrl=media_url(bg.image.file) if bg.image else None,
+    )

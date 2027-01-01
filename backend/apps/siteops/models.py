@@ -9,7 +9,7 @@ C5 SiteLayout 是单例双 JSON 树（draft/published），承载全部展示型
 
 from django.db import models
 
-from apps.common.choices import AiContentKey, AnnouncementStatus
+from apps.common.choices import AiContentKey, AnnouncementStatus, HomeBackgroundPreset
 from apps.common.models import TimeStampedModel
 
 
@@ -89,3 +89,32 @@ class SiteLayout(models.Model):
 
     def __str__(self) -> str:  # pragma: no cover
         return f"SiteLayout#v{self.version}"
+
+
+class HomeBackground(TimeStampedModel):
+    """首页背景运营单例（id 恒为 1）：内置预设或管理员上传的自定义底图。
+
+    与 SiteLayout 双树分离：背景切换即时生效，不带草稿/发布两态，
+    写操作落审计日志；内置预设时 image 恒为空，自定义时 image 必填。
+    """
+
+    preset_key = models.CharField(
+        "背景预设", max_length=32, choices=HomeBackgroundPreset.choices,
+        default=HomeBackgroundPreset.BLUE_SEA,
+    )
+    image = models.ForeignKey(
+        "media.Media", verbose_name="自定义背景图", on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="home_backgrounds",
+    )
+    updated_by = models.ForeignKey(
+        "accounts.User", verbose_name="最后修改人", on_delete=models.SET_NULL,
+        null=True, blank=True, related_name="home_background_updates",
+    )
+
+    class Meta:
+        db_table = "home_backgrounds"
+        verbose_name = "首页背景"
+        verbose_name_plural = verbose_name
+
+    def __str__(self) -> str:  # pragma: no cover
+        return f"HomeBackground#{self.pk}:{self.preset_key}"

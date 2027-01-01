@@ -118,7 +118,7 @@ python scripts/fetch_geo.py --districts    # 再加区县级（体积较大，�
 - [x] 阶段 5 Ninja API 与前后端联调（JWT 角色矩阵、ngram 检索、空间 nearby）
 - [x] 阶段 6 工作台/投稿/AI 后端（审核闭环、教学看板、AI mock 服务化 + SSE）
 - [x] 阶段 7 测试与 M2 验收（后端 pytest / 前端 vitest / E2E 双视口；索引 EXPLAIN 硬断言 + Lighthouse 采样）
-- [x] 管理控制台 C1–C5（用户审计/内容治理/词表展览/公告/AI 内容/分类入口运营/地图组件运营/站点装修，E2E 链路 9）
+- [x] 管理控制台 C1–C5（用户审计/内容治理/词表展览/公告/AI 内容/分类入口运营/地图组件运营/首页背景/站点装修，E2E 链路 9）
 - [x] 视觉审计 Wave A/B/C（精选空态/移动溢出/毛笔字体离线子集/水墨质感增强）
 - [x] 去 Docker 化（本机 MySQL/Redis/venv 原生运行，种子链与全部质量门原生复验）
 - [ ] 二期：真实 LLM 闭环、Qdrant 向量检索/以图搜图、小程序端、公网上线（见 `docs/ops-runbook.md` 衔接清单）

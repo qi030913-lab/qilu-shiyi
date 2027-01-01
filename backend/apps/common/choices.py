@@ -110,3 +110,16 @@ class AiContentKey(models.TextChoices):
 
     SUGGESTED_QUESTIONS = "suggested_questions", "推荐提问"
     CAPABILITIES = "capabilities", "能力卡片"
+
+
+class HomeBackgroundPreset(models.TextChoices):
+    """首页背景预设：内置水墨长卷由前端打包，custom 走 media.Media 上传。"""
+
+    BLUE_SEA = "blue_sea", "青绿山海"
+    DEEP_JADE = "deep_jade", "深蓝青碧"
+    INDIGO_GONGBI = "indigo_gongbi", "靛青工笔"
+    BLUE_DAWN = "blue_dawn", "蓝金晨曦"
+    MIST_PEAKS = "mist_peaks", "云海仙山"
+    INK_RIVER = "ink_river", "青岚孤帆"
+    PLAIN_PAPER = "plain_paper", "素宣留白"
+    CUSTOM = "custom", "自定义上传"

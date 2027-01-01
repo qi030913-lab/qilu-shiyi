@@ -111,6 +111,12 @@ import {
   nextLandmarkId,
   publicMockLandmarks,
 } from './data/landmarks'
+import {
+  getMockConsoleHomeBackground,
+  getMockPublicHomeBackground,
+  HOME_BG_PRESET_KEYS,
+  updateMockHomeBackground,
+} from './data/homeBackground'
 import type {
   Announcement,
   AnnouncementCreate,
@@ -127,6 +133,7 @@ import type {
   ExhibitionItemCreate,
   ExhibitionItemUpdate,
   ExhibitionUpdate,
+  HomeBackgroundUpdate,
   MapLandmarkCreate,
   MapLandmarkUpdate,
   RelationCreate,
@@ -186,6 +193,9 @@ mockRoute('GET', '/regions/stats', () => {
 
 // ---------- 地图组件运营（公开：启用中的城市代表图标） ----------
 mockRoute('GET', '/regions/landmarks', () => publicMockLandmarks())
+
+// ---------- 首页背景运营（公开） ----------
+mockRoute('GET', '/home-background', () => getMockPublicHomeBackground())
 
 mockRoute('GET', '/regions/:adcode/children', async (ctx) => {
   const adcode = Number(ctx.params.adcode)
@@ -2058,6 +2068,28 @@ mockRoute('DELETE', '/console/map-landmarks/:id', (ctx) => {
     imageId: removed.imageId,
   })
   return { message: '地标图标已删除', code: 'ok' }
+})
+
+// ---------- 首页背景运营（控制台：单例读写） ----------
+mockRoute('GET', '/console/home-background', () => getMockConsoleHomeBackground())
+
+mockRoute('PATCH', '/console/home-background', (ctx) => {
+  const body = (ctx.body ?? {}) as HomeBackgroundUpdate
+  if (!Object.keys(body).length) {
+    throw new MockHttpError(422, '没有需要更新的字段', 'empty_update')
+  }
+  if (body.presetKey !== undefined && !HOME_BG_PRESET_KEYS.includes(body.presetKey)) {
+    throw new MockHttpError(
+      422,
+      `首页背景预设仅支持 ${HOME_BG_PRESET_KEYS.join('/')}`,
+      'home_background_preset_invalid',
+    )
+  }
+  const { row, changes } = updateMockHomeBackground(body)
+  if (Object.keys(changes).length) {
+    appendConsoleAudit('home_background_update', 'home_background', 1, { changes })
+  }
+  return row
 })
 
 export class MockHttpError extends Error {

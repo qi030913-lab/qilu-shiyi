@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 import { useSiteStore } from './stores/site'
+import { useHomeBackgroundStore } from './stores/homeBackground'
 import { inkLoading } from './directives/inkLoading'
 import './styles/index.scss'
 
@@ -19,3 +20,5 @@ app.mount('#app')
 void useSiteStore().ensureLoaded({
   preview: window.location.search.includes('preview=1'),
 })
+// 首页背景运营：非阻塞首载，失败回落默认「青绿山海」
+void useHomeBackgroundStore().ensureLoaded()

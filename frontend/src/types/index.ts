@@ -690,6 +690,31 @@ export interface ConsoleOkResult {
 // ---------- C4：站点运营（公告 / AI 运营内容，与后端 siteops schema 同构） ----------
 export type AnnouncementStatus = 'draft' | 'published'
 export type AiContentKey = 'suggested_questions' | 'capabilities'
+export type HomeBackgroundPreset =
+  | 'blue_sea'
+  | 'deep_jade'
+  | 'indigo_gongbi'
+  | 'blue_dawn'
+  | 'mist_peaks'
+  | 'ink_river'
+  | 'plain_paper'
+  | 'custom'
+
+export interface PublicHomeBackground {
+  presetKey: HomeBackgroundPreset
+  imageUrl: string | null
+}
+
+export interface ConsoleHomeBackground extends PublicHomeBackground {
+  imageId: number | null
+  updatedByName: string | null
+  updatedAt: string | null
+}
+
+export interface HomeBackgroundUpdate {
+  presetKey?: HomeBackgroundPreset
+  imageId?: number | null
+}
 
 // 控制台公告行：含草稿与定时上下线字段
 export interface Announcement {

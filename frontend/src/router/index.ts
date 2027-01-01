@@ -262,6 +262,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '地图组件运营 · 齐鲁拾遗' },
       },
       {
+        path: 'home-background',
+        name: 'console-home-background',
+        component: () => import('@/views/console/HomeBackgroundView.vue'),
+        meta: { title: '首页背景 · 齐鲁拾遗' },
+      },
+      {
         path: 'ai-content',
         name: 'console-ai-content',
         component: () => import('@/views/console/AiContentView.vue'),

@@ -296,6 +296,55 @@ test.describe('链路9 管理控制台', () => {
     }
   })
 
+  test('首页背景运营：切换内置预设后公开接口与首页背景层同步，离开首页不生效，结尾还原默认', async ({
+    page,
+    request,
+    browser,
+  }) => {
+    const adminToken = await loginToken(request, ADMIN)
+    // 先把单例复位到默认，保证用例可从任意遗留状态重复执行
+    await authed(request, adminToken, 'patch', '/console/home-background', { presetKey: 'blue_sea' })
+
+    await loginAs(page, request, ADMIN)
+    await page.goto('/console/home-background')
+    await expect(page.locator('.cs-page-head__title')).toHaveText('首页背景')
+    await expect(page.locator('.hb-preset-card')).toHaveCount(4)
+
+    try {
+      await page.locator('.hb-preset-card', { hasText: '云海仙山' }).click()
+      await expect(page.locator('.hb-preview-info__name')).toHaveText('云海仙山')
+      await page.getByRole('button', { name: '保存并应用' }).click()
+      await expect(page.locator('.el-message--success').filter({ hasText: '首页背景已更新并应用' })).toBeVisible()
+
+      const current = await request.get('/api/v1/home-background').then((r) => r.json())
+      expect(current).toEqual({ presetKey: 'mist_peaks', imageUrl: null })
+
+      const origin = new URL(page.url()).origin
+      const anonCtx = await browser.newContext()
+      try {
+        const anonPage = await anonCtx.newPage()
+        await anonPage.goto(`${origin}/`)
+        await expect.poll(() =>
+          anonPage.evaluate(() => document.documentElement.style.getPropertyValue('--ql-home-bg-image')),
+        ).toContain('hero-bg')
+        const bgImage = await anonPage.evaluate(
+          () => getComputedStyle(document.body, '::before').backgroundImage,
+        )
+        expect(bgImage).toContain('hero-bg')
+
+        // 非首页不应注入首页背景变量
+        await anonPage.goto(`${origin}/entries`)
+        await expect.poll(() =>
+          anonPage.evaluate(() => document.documentElement.style.getPropertyValue('--ql-home-bg-image')),
+        ).toBe('')
+      } finally {
+        await anonCtx.close()
+      }
+    } finally {
+      await authed(request, adminToken, 'patch', '/console/home-background', { presetKey: 'blue_sea' })
+    }
+  })
+
   test('C5 装修树 pageSize 6→3：草稿只进预览窗，发布后匿名页生效，结尾双树回灌复位', async ({
     page,
     request,

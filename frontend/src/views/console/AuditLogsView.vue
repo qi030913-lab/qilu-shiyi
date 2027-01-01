@@ -65,6 +65,8 @@ const actionOptions = [
   'landmark_create',
   'landmark_update',
   'landmark_delete',
+  // 首页背景运营
+  'home_background_update',
 ]
 const targetTypeOptions = [
   { value: 'user', label: '用户' },
@@ -80,6 +82,7 @@ const targetTypeOptions = [
   { value: 'announcement', label: '公告' },
   { value: 'ai_content', label: 'AI 内容' },
   { value: 'landmark', label: '地图地标' },
+  { value: 'home_background', label: '首页背景' },
 ]
 
 // 明细弹窗

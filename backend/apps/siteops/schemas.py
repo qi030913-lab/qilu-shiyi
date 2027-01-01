@@ -10,7 +10,7 @@ from datetime import datetime
 
 from ninja import Schema
 
-from apps.common.api_schemas import iso
+from apps.common.api_schemas import iso, media_url
 
 
 # ---------- 公告 ----------
@@ -144,3 +144,37 @@ class SiteLayoutPublishIn(Schema):
     """发布带版本令牌：与当前 version 不符即 409 layout_version_conflict。"""
 
     expectedVersion: int
+
+
+# ---------- 首页背景运营（单例） ----------
+class PublicHomeBackgroundOut(Schema):
+    """前台只读：内置预设 key + 自定义图片地址（仅 custom 时非空）。"""
+
+    presetKey: str
+    imageUrl: str | None = None
+
+
+class ConsoleHomeBackgroundOut(Schema):
+    """控制台出参：额外带媒体 id、修改人与时间，便于回显与审计追溯。"""
+
+    presetKey: str
+    imageId: int | None = None
+    imageUrl: str | None = None
+    updatedByName: str | None = None
+    updatedAt: str | None = None
+
+    @staticmethod
+    def from_background(bg) -> ConsoleHomeBackgroundOut:
+        editor = bg.updated_by
+        return ConsoleHomeBackgroundOut(
+            presetKey=bg.preset_key,
+            imageId=bg.image_id,
+            imageUrl=media_url(bg.image.file) if bg.image else None,
+            updatedByName=(editor.display_name or editor.username) if editor else None,
+            updatedAt=iso(bg.updated_at),
+        )
+
+
+class HomeBackgroundUpdateIn(Schema):
+    presetKey: str | None = None
+    imageId: int | None = None

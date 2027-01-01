@@ -16,8 +16,8 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.common.api_errors import conflict, validation
-from apps.common.choices import AiContentKey, AnnouncementStatus
-from apps.siteops.models import AiContentSetting, Announcement, SiteLayout
+from apps.common.choices import AiContentKey, AnnouncementStatus, HomeBackgroundPreset
+from apps.siteops.models import AiContentSetting, Announcement, HomeBackground, SiteLayout
 
 PUBLIC_CACHE_TTL_SECONDS = 60.0
 
@@ -598,3 +598,12 @@ def get_public_layout(preview: bool = False) -> dict:
     tree = deepcopy(_get_layout().published)
     _cache_set(_SITE_LAYOUT_CACHE_KEY, tree)
     return tree
+
+
+# ---------- 首页背景（单例） ----------
+def get_home_background() -> HomeBackground:
+    """单例兜底：无记录时按默认「青绿山海」创建，与首页初始视觉逐像素一致。"""
+    bg, _ = HomeBackground.objects.get_or_create(
+        pk=1, defaults={"preset_key": HomeBackgroundPreset.BLUE_SEA}
+    )
+    return bg
