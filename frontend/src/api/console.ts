@@ -15,6 +15,7 @@ import type {
   ConsoleEntryUpdate,
   ConsoleExhibition,
   ConsoleExhibitionItem,
+  ConsoleMapLandmark,
   ConsoleOkResult,
   ConsoleRelation,
   ConsoleSummary,
@@ -29,6 +30,8 @@ import type {
   ExhibitionItemCreate,
   ExhibitionItemUpdate,
   ExhibitionUpdate,
+  MapLandmarkCreate,
+  MapLandmarkUpdate,
   PageResult,
   RelationCreate,
   TagCreate,
@@ -124,6 +127,23 @@ export const createConsoleCategory = (payload: CategoryCreate) =>
 
 export const updateConsoleCategory = (key: string, payload: CategoryUpdate) =>
   request<ConsoleCategory>('PATCH', `/console/categories/${key}`, undefined, payload)
+
+// ---------- 地图组件运营（城市代表图标） ----------
+export const getConsoleMapLandmarks = (cityAdcode?: number) =>
+  request<ConsoleMapLandmark[]>(
+    'GET',
+    '/console/map-landmarks',
+    cityAdcode ? { cityAdcode } : undefined,
+  )
+
+export const createConsoleMapLandmark = (payload: MapLandmarkCreate) =>
+  request<ConsoleMapLandmark>('POST', '/console/map-landmarks', undefined, payload)
+
+export const updateConsoleMapLandmark = (id: number, payload: MapLandmarkUpdate) =>
+  request<ConsoleMapLandmark>('PATCH', `/console/map-landmarks/${id}`, undefined, payload)
+
+export const deleteConsoleMapLandmark = (id: number) =>
+  request<ConsoleOkResult>('DELETE', `/console/map-landmarks/${id}`)
 
 export const getConsoleTags = () => request<ConsoleTag[]>('GET', '/console/tags')
 

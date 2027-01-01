@@ -256,6 +256,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '分类入口运营 · 齐鲁拾遗' },
       },
       {
+        path: 'map-landmarks',
+        name: 'console-map-landmarks',
+        component: () => import('@/views/console/MapLandmarksView.vue'),
+        meta: { title: '地图组件运营 · 齐鲁拾遗' },
+      },
+      {
         path: 'ai-content',
         name: 'console-ai-content',
         component: () => import('@/views/console/AiContentView.vue'),

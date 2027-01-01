@@ -26,3 +26,18 @@ class RegionTownOut(Schema):
 
     name: str
     entryCount: int
+
+
+class MapLandmarkOut(Schema):
+    """公开消费的城市代表图标（仅启用记录），前端按 adcode/cityName 对应质心绘制。"""
+
+    adcode: int
+    cityName: str
+    name: str
+    presetKey: str = ""
+    imageUrl: str | None = None
+    showOnDesktop: bool = True
+    showOnMobile: bool = True
+    labelPosDesk: str = ""
+    labelPosMobile: str = ""
+    sortOrder: int = 0

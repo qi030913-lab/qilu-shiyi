@@ -14,6 +14,7 @@ vi.mock('@/components/maps/InkMap/geoLoader', () => ({
 
 vi.mock('@/api/region', () => ({
   getRegionDetailStats: vi.fn(async () => []),
+  getMapLandmarks: vi.fn(async () => []),
 }))
 
 import { useInkMap } from '@/components/maps/InkMap/useInkMap'

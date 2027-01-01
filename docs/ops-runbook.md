@@ -79,7 +79,7 @@ PYTHONIOENCODING=utf-8 backend/.venv/Scripts/python.exe scripts/smoke_stack.py
 ```bash
 PY=.venv/Scripts/python.exe
 $PY manage.py migrate
-$PY manage.py seed_regions        # 1 省 + 16 市 + 136 区县 + 别名
+$PY manage.py seed_regions        # 1 省 + 16 市 + 136 区县 + 别名（末尾自动初始化默认城市地标图标）
 $PY manage.py seed_taxonomy       # 7 分类 + 3 专题
 $PY manage.py import_docx         # 默认读 ../齐鲁拾遗/ 四个 docx，可 --dir 覆盖
 $PY manage.py seed_entry_covers   # Seedream 条目封面（seed_data/entry_covers/）
@@ -108,7 +108,7 @@ $PY manage.py shell -c "from apps.accounts.models import User; u=User.objects.ge
 
 ### 管理控制台与站点装修（C1-C5）
 
-控制台分五期交付：C1 骨架、C2 用户与审计、C3 内容治理、C4 公告/AI 内容、C5 站点装修（原 Banner 轮播已下线，首页分类入口运营由 /console/home-cats 承载）。全部写操作落 `AuditLog`，前端路由守卫与 Ninja `AdminAuth` 双层拦截（匿名 401、学生/教师 403）。
+控制台分五期交付：C1 骨架、C2 用户与审计、C3 内容治理、C4 公告/AI 内容、C5 站点装修（原 Banner 轮播已下线，首页分类入口运营由 /console/home-cats 承载）。**地图组件运营**（`/console/map-landmarks`）为 C5 后的运营扩展：城市代表图标（地图点景插画）的默认 12 条由 `seed_regions` 末尾自动调用 `seed_landmarks` 写入（仅对尚无配置的城市生效，不覆盖后台自定义）；公开端点 `GET /api/v1/regions/landmarks` 仅输出启用项，每个城市同一端（桌面/移动）启用态仅允许一个图标。全部写操作落 `AuditLog`，前端路由守卫与 Ninja `AdminAuth` 双层拦截（匿名 401、学生/教师 403）。
 
 站点装修（C5）采用 `SiteLayout` 单例的 **draft/published 双 JSON 树**：
 

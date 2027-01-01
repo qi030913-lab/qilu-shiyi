@@ -401,3 +401,65 @@ class ExhibitionItemIn(Schema):
 class ExhibitionItemUpdateIn(Schema):
     sortOrder: int | None = None
     note: str | None = None
+
+
+# ---------- 地图组件运营（城市代表图标） ----------
+class ConsoleMapLandmarkOut(Schema):
+    id: int
+    adcode: int
+    cityName: str
+    name: str
+    presetKey: str = ""
+    imageId: int | None = None
+    imageUrl: str | None = None
+    showOnDesktop: bool = True
+    showOnMobile: bool = True
+    labelPosDesk: str = ""
+    labelPosMobile: str = ""
+    sortOrder: int = 0
+    isActive: bool = True
+    updatedAt: str | None = None
+
+    @staticmethod
+    def from_landmark(landmark) -> ConsoleMapLandmarkOut:
+        return ConsoleMapLandmarkOut(
+            id=landmark.id,
+            adcode=landmark.region_id,
+            cityName=landmark.region.name,
+            name=landmark.name,
+            presetKey=landmark.preset_key,
+            imageId=landmark.image_id,
+            imageUrl=media_url(landmark.image.file) if landmark.image else None,
+            showOnDesktop=landmark.show_on_desktop,
+            showOnMobile=landmark.show_on_mobile,
+            labelPosDesk=landmark.label_pos_desktop,
+            labelPosMobile=landmark.label_pos_mobile,
+            sortOrder=landmark.sort_order,
+            isActive=landmark.is_active,
+            updatedAt=iso(landmark.updated_at),
+        )
+
+
+class MapLandmarkCreateIn(Schema):
+    adcode: int
+    name: str
+    presetKey: str = ""
+    imageId: int | None = None
+    showOnDesktop: bool = True
+    showOnMobile: bool = True
+    labelPosDesk: str = ""
+    labelPosMobile: str = ""
+    sortOrder: int = 0
+    isActive: bool = True
+
+
+class MapLandmarkUpdateIn(Schema):
+    name: str | None = None
+    presetKey: str | None = None
+    imageId: int | None = None
+    showOnDesktop: bool | None = None
+    showOnMobile: bool | None = None
+    labelPosDesk: str | None = None
+    labelPosMobile: str | None = None
+    sortOrder: int | None = None
+    isActive: bool | None = None

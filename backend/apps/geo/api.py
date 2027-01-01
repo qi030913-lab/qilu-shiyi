@@ -10,11 +10,12 @@ from django.db.models import Count
 from ninja import Router
 
 from apps.common.api_errors import not_found
+from apps.common.api_schemas import media_url
 from apps.common.choices import VISIBLE_ENTRY_STATUSES as VISIBLE_STATUSES
 from apps.common.choices import RegionLevel
 from apps.entries.models import Entry
-from apps.geo.models import Region
-from apps.geo.schemas import RegionOut, RegionStat, RegionTownOut
+from apps.geo.models import CityLandmark, Region
+from apps.geo.schemas import MapLandmarkOut, RegionOut, RegionStat, RegionTownOut
 
 router = Router(tags=["行政区"])
 
@@ -69,6 +70,34 @@ def list_regions(request, parentAdcode: int = PROVINCE_ADCODE):
     if parent is None:
         raise not_found("行政区不存在", "region_not_found")
     return [_region_out(r) for r in parent.children.order_by("adcode")]
+
+
+@router.get("/regions/landmarks", response=list[MapLandmarkOut], summary="启用中的城市代表图标（地图点景）")
+def list_map_landmarks(request):
+    """公开地图地标：控制台「地图组件运营」按城市维护，前台首页/地图/作品页共用。
+
+    仅输出启用记录；同一城市可有多条（桌面端/移动端各一条），排序按 adcode → sortOrder → id。
+    """
+    rows = (
+        CityLandmark.objects.select_related("region", "image")
+        .filter(is_active=True, region__level=RegionLevel.CITY)
+        .order_by("region_id", "sort_order", "id")
+    )
+    return [
+        {
+            "adcode": row.region_id,
+            "cityName": row.region.name,
+            "name": row.name,
+            "presetKey": row.preset_key,
+            "imageUrl": media_url(row.image.file) if row.image else None,
+            "showOnDesktop": row.show_on_desktop,
+            "showOnMobile": row.show_on_mobile,
+            "labelPosDesk": row.label_pos_desktop,
+            "labelPosMobile": row.label_pos_mobile,
+            "sortOrder": row.sort_order,
+        }
+        for row in rows
+    ]
 
 
 @router.get("/regions/stats", response=list[RegionStat], summary="16 市条目密度聚合")

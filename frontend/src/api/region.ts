@@ -1,5 +1,5 @@
 import { request } from './client'
-import type { Region } from '@/types'
+import type { MapLandmark, Region } from '@/types'
 
 export interface RegionStat {
   adcode: number
@@ -27,3 +27,6 @@ export const getRegionTowns = (adcode: number) =>
 
 export const getRegionDetailStats = (adcode: number) =>
   request<RegionStat[]>('GET', `/regions/${adcode}/stats`)
+
+// 启用中的城市代表图标（地图点景）：首页/文化地图/作品页/条目详情迷你地图共用
+export const getMapLandmarks = () => request<MapLandmark[]>('GET', '/regions/landmarks')

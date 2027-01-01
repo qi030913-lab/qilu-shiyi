@@ -21,6 +21,7 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/console/exhibitions', label: '数字展览', icon: 'image' },
   { path: '/console/announcements', label: '公告管理', icon: 'bell' },
   { path: '/console/home-cats', label: '分类入口运营', icon: 'layers' },
+  { path: '/console/map-landmarks', label: '地图组件运营', icon: 'mapPin' },
   { path: '/console/ai-content', label: 'AI 内容', icon: 'spark' },
   { path: '/console/site-layout', label: '站点装修', icon: 'cog' },
   { path: '/console/audit-logs', label: '审计日志', icon: 'shield' },

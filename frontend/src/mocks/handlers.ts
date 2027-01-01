@@ -104,6 +104,13 @@ import {
   saveMockDraft,
   validateMockLayoutTree,
 } from './data/siteLayout'
+import {
+  findMockLandmark,
+  listMockLandmarks,
+  mockMapLandmarks,
+  nextLandmarkId,
+  publicMockLandmarks,
+} from './data/landmarks'
 import type {
   Announcement,
   AnnouncementCreate,
@@ -111,6 +118,7 @@ import type {
   CategoryCreate,
   CategoryUpdate,
   ConsoleCategory,
+  ConsoleMapLandmark,
   ConsoleEntryUpdate,
   ConsoleExhibition,
   CurationReviewInput,
@@ -119,6 +127,8 @@ import type {
   ExhibitionItemCreate,
   ExhibitionItemUpdate,
   ExhibitionUpdate,
+  MapLandmarkCreate,
+  MapLandmarkUpdate,
   RelationCreate,
   SiteLayoutTree,
   TagCreate,
@@ -173,6 +183,9 @@ mockRoute('GET', '/regions/stats', () => {
     entryCount: counter.get(r.adcode) ?? 0,
   }))
 })
+
+// ---------- 地图组件运营（公开：启用中的城市代表图标） ----------
+mockRoute('GET', '/regions/landmarks', () => publicMockLandmarks())
 
 mockRoute('GET', '/regions/:adcode/children', async (ctx) => {
   const adcode = Number(ctx.params.adcode)
@@ -1847,6 +1860,204 @@ mockRoute('GET', '/workspace/classes/:id/students', (ctx) => {
   const clazz = mockClasses.find((c) => c.id === Number(ctx.params.id))
   if (!clazz) throw new MockHttpError(404, '班级不存在', 'class_not_found')
   return clazz.students
+})
+
+// ---------- 地图组件运营（控制台：城市地标图标 CRUD） ----------
+const LANDMARK_PRESET_KEYS = [
+  'hall', 'skyline', 'red-pavilion', 'temple', 'statue', 'courtyard',
+  'village', 'pavilion', 'pottery', 'lighthouse', 'monument', 'peony', 'pagoda',
+]
+const LANDMARK_LABEL_POS = ['top', 'bottom', 'left', 'right']
+
+function validateLandmarkName(name: string | undefined | null): string {
+  const clean = (name ?? '').trim()
+  if (!clean) throw new MockHttpError(422, '地标名称不能为空', 'landmark_name_required')
+  if (clean.length > 32) throw new MockHttpError(422, '地标名称最多 32 个字', 'landmark_name_too_long')
+  return clean
+}
+
+function validateLandmarkPreset(preset: string | undefined | null): string {
+  const clean = (preset ?? '').trim()
+  if (clean && !LANDMARK_PRESET_KEYS.includes(clean)) {
+    throw new MockHttpError(422, `内置图标不存在：${clean}`, 'landmark_preset_invalid')
+  }
+  return clean
+}
+
+function validateLandmarkLabelPos(value: string | undefined | null, label: string): string {
+  const clean = (value ?? '').trim()
+  if (clean && !LANDMARK_LABEL_POS.includes(clean)) {
+    throw new MockHttpError(422, `${label}仅支持 top/bottom/left/right 或留空`, 'landmark_label_pos_invalid')
+  }
+  return clean
+}
+
+function assertLandmarkVisibility(desktop: boolean, mobile: boolean): void {
+  if (!desktop && !mobile) {
+    throw new MockHttpError(422, '桌面端与移动端至少保留一端显示', 'landmark_visibility_invalid')
+  }
+}
+
+function assertLandmarkImage(presetKey: string, imageId: number | null): void {
+  if (!presetKey && imageId === null) {
+    throw new MockHttpError(422, '请选择内置图标或上传自定义图标', 'landmark_image_required')
+  }
+}
+
+function resolveLandmarkMedia(imageId: number | null | undefined): { imageId: number | null; imageUrl: string | null } {
+  if (imageId === null || imageId === undefined) return { imageId: null, imageUrl: null }
+  const url = resolveMockMediaUrl(imageId)
+  if (url === undefined) throw new MockHttpError(422, `图片媒体不存在：${imageId}`, 'media_not_found')
+  return { imageId, imageUrl: url }
+}
+
+function assertLandmarkSlotFree(
+  adcode: number,
+  desktop: boolean,
+  mobile: boolean,
+  active: boolean,
+  excludeId?: number,
+): void {
+  if (!active) return
+  const siblings = mockMapLandmarks.filter((l) => l.adcode === adcode && l.isActive && l.id !== excludeId)
+  if (desktop && siblings.some((l) => l.showOnDesktop)) {
+    throw new MockHttpError(
+      422,
+      '该城市桌面端已有启用中的地标图标，请先停用或关闭原图标的桌面端显示',
+      'landmark_slot_conflict',
+    )
+  }
+  if (mobile && siblings.some((l) => l.showOnMobile)) {
+    throw new MockHttpError(
+      422,
+      '该城市移动端已有启用中的地标图标，请先停用或关闭原图标的移动端显示',
+      'landmark_slot_conflict',
+    )
+  }
+}
+
+mockRoute('GET', '/console/map-landmarks', (ctx) => {
+  const cityAdcode = Number(ctx.query.get('cityAdcode') ?? 0)
+  return listMockLandmarks(cityAdcode || undefined)
+})
+
+mockRoute('POST', '/console/map-landmarks', (ctx) => {
+  const body = (ctx.body ?? {}) as MapLandmarkCreate
+  const region = mockRegions.find((r) => r.adcode === body.adcode)
+  if (!region) throw new MockHttpError(422, `城市不存在：${body.adcode}`, 'landmark_city_invalid')
+  const name = validateLandmarkName(body.name)
+  const presetKey = validateLandmarkPreset(body.presetKey)
+  const media = resolveLandmarkMedia(body.imageId)
+  assertLandmarkImage(presetKey, media.imageId)
+  const labelPosDesk = validateLandmarkLabelPos(body.labelPosDesk, '桌面端标签位置')
+  const labelPosMobile = validateLandmarkLabelPos(body.labelPosMobile, '移动端标签位置')
+  const showOnDesktop = body.showOnDesktop ?? true
+  const showOnMobile = body.showOnMobile ?? true
+  assertLandmarkVisibility(showOnDesktop, showOnMobile)
+  const isActive = body.isActive ?? true
+  assertLandmarkSlotFree(region.adcode, showOnDesktop, showOnMobile, isActive)
+  const row: ConsoleMapLandmark = {
+    id: nextLandmarkId(),
+    adcode: region.adcode,
+    cityName: region.name,
+    name,
+    presetKey,
+    imageId: media.imageId,
+    imageUrl: media.imageUrl,
+    showOnDesktop,
+    showOnMobile,
+    labelPosDesk,
+    labelPosMobile,
+    sortOrder: body.sortOrder ?? 0,
+    isActive,
+    updatedAt: new Date().toISOString(),
+  }
+  mockMapLandmarks.push(row)
+  appendConsoleAudit('landmark_create', 'landmark', row.id, {
+    adcode: region.adcode,
+    cityName: region.name,
+    name,
+    presetKey,
+    imageId: media.imageId,
+    showOnDesktop,
+    showOnMobile,
+    isActive,
+  })
+  return row
+})
+
+mockRoute('PATCH', '/console/map-landmarks/:id', (ctx) => {
+  const row = findMockLandmark(Number(ctx.params.id))
+  if (!row) throw new MockHttpError(404, '地标图标不存在', 'landmark_not_found')
+  const body = (ctx.body ?? {}) as MapLandmarkUpdate
+  if (!Object.keys(body).length) throw new MockHttpError(422, '没有需要更新的字段', 'empty_update')
+
+  const nextName = body.name !== undefined ? validateLandmarkName(body.name) : row.name
+  const nextPreset = body.presetKey !== undefined ? validateLandmarkPreset(body.presetKey) : row.presetKey
+  let nextImageId = row.imageId
+  let nextImageUrl = row.imageUrl
+  if ('imageId' in body) {
+    const media = resolveLandmarkMedia(body.imageId)
+    nextImageId = media.imageId
+    nextImageUrl = media.imageUrl
+  }
+  assertLandmarkImage(nextPreset, nextImageId)
+  const nextDesk = body.showOnDesktop !== undefined ? Boolean(body.showOnDesktop) : row.showOnDesktop
+  const nextMobile = body.showOnMobile !== undefined ? Boolean(body.showOnMobile) : row.showOnMobile
+  assertLandmarkVisibility(nextDesk, nextMobile)
+  const nextLabelDesk =
+    body.labelPosDesk !== undefined ? validateLandmarkLabelPos(body.labelPosDesk, '桌面端标签位置') : row.labelPosDesk
+  const nextLabelMobile =
+    body.labelPosMobile !== undefined
+      ? validateLandmarkLabelPos(body.labelPosMobile, '移动端标签位置')
+      : row.labelPosMobile
+  const nextSort = body.sortOrder !== undefined && body.sortOrder !== null ? body.sortOrder : row.sortOrder
+  const nextActive = body.isActive !== undefined ? Boolean(body.isActive) : row.isActive
+  assertLandmarkSlotFree(row.adcode, nextDesk, nextMobile, nextActive, row.id)
+
+  const changes: Record<string, { from: unknown; to: unknown }> = {}
+  const compare = (key: string, from: unknown, to: unknown) => {
+    if (from !== to) changes[key] = { from, to }
+  }
+  compare('name', row.name, nextName)
+  compare('presetKey', row.presetKey, nextPreset)
+  compare('imageId', row.imageId, nextImageId)
+  compare('showOnDesktop', row.showOnDesktop, nextDesk)
+  compare('showOnMobile', row.showOnMobile, nextMobile)
+  compare('labelPosDesk', row.labelPosDesk, nextLabelDesk)
+  compare('labelPosMobile', row.labelPosMobile, nextLabelMobile)
+  compare('sortOrder', row.sortOrder, nextSort)
+  compare('isActive', row.isActive, nextActive)
+  if (Object.keys(changes).length) {
+    row.name = nextName
+    row.presetKey = nextPreset
+    row.imageId = nextImageId
+    row.imageUrl = nextImageUrl
+    row.showOnDesktop = nextDesk
+    row.showOnMobile = nextMobile
+    row.labelPosDesk = nextLabelDesk
+    row.labelPosMobile = nextLabelMobile
+    row.sortOrder = nextSort
+    row.isActive = nextActive
+    row.updatedAt = new Date().toISOString()
+    appendConsoleAudit('landmark_update', 'landmark', row.id, { changes })
+  }
+  return row
+})
+
+mockRoute('DELETE', '/console/map-landmarks/:id', (ctx) => {
+  const id = Number(ctx.params.id)
+  const idx = mockMapLandmarks.findIndex((l) => l.id === id)
+  if (idx < 0) throw new MockHttpError(404, '地标图标不存在', 'landmark_not_found')
+  const [removed] = mockMapLandmarks.splice(idx, 1)
+  appendConsoleAudit('landmark_delete', 'landmark', id, {
+    adcode: removed.adcode,
+    cityName: removed.cityName,
+    name: removed.name,
+    presetKey: removed.presetKey,
+    imageId: removed.imageId,
+  })
+  return { message: '地标图标已删除', code: 'ok' }
 })
 
 export class MockHttpError extends Error {

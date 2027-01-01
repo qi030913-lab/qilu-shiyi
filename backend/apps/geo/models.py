@@ -10,6 +10,7 @@
 from django.db import models
 
 from apps.common.choices import RegionLevel
+from apps.common.models import TimeStampedModel
 
 
 class Region(models.Model):
@@ -61,3 +62,45 @@ class RegionAlias(models.Model):
 
     def __str__(self) -> str:  # pragma: no cover
         return f"{self.alias} → {self.region.name}"
+
+
+class CityLandmark(TimeStampedModel):
+    """城市代表图标（地图点景插画）：省域地图按城市质心绘制，后台「地图组件运营」维护。
+
+    图标来源二选一：preset_key 选择前端内置图库（13 张水墨 PNG），或 image 上传自定义图
+    （优先 image）。show_on_desktop / show_on_mobile 控制两端可见性（原前端 desk 三态语义）；
+    label_pos_* 控制市名标签相对图标的位置，空串走 ECharts 默认下方。
+    同一城市同一端启用态仅允许一个图标，避免插画重叠。
+    """
+
+    region = models.ForeignKey(
+        Region, verbose_name="城市", on_delete=models.CASCADE, related_name="landmarks"
+    )
+    name = models.CharField("地标名称", max_length=32)
+    preset_key = models.CharField("内置图键", max_length=32, blank=True, default="")
+    image = models.ForeignKey(
+        "media.Media",
+        verbose_name="自定义图标",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="city_landmarks",
+    )
+    show_on_desktop = models.BooleanField("桌面端显示", default=True)
+    show_on_mobile = models.BooleanField("移动端显示", default=True)
+    label_pos_desktop = models.CharField("桌面端标签位置", max_length=16, blank=True, default="")
+    label_pos_mobile = models.CharField("移动端标签位置", max_length=16, blank=True, default="")
+    sort_order = models.PositiveIntegerField("排序", default=0)
+    is_active = models.BooleanField("启用", default=True, db_index=True)
+
+    class Meta:
+        db_table = "city_landmarks"
+        verbose_name = "城市地标图标"
+        verbose_name_plural = verbose_name
+        ordering = ["region_id", "sort_order", "id"]
+        indexes = [
+            models.Index(fields=["region", "is_active"], name="idx_landmark_region_active"),
+        ]
+
+    def __str__(self) -> str:  # pragma: no cover
+        return f"{self.region.name} · {self.name}"

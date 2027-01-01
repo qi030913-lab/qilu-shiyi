@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 
 from django.conf import settings
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
 from apps.geo.models import Region, RegionAlias
@@ -72,6 +73,9 @@ class Command(BaseCommand):
                 district_count += 1
 
         alias_count = self._seed_aliases()
+
+        # 城市地标默认图标（仅对尚无配置的城市写入，幂等且不覆盖后台自定义）
+        call_command("seed_landmarks", verbosity=0)
 
         self.stdout.write(
             self.style.SUCCESS(

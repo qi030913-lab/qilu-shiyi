@@ -37,7 +37,7 @@ export async function mockUploadImage(file: File): Promise<UploadedMedia> {
     // 与后端 LOW_QUALITY_WIDTH=400 同口径
     isLowQuality: width !== null && width < 400,
   }
-  // 落媒体登记表：分类封面外键校验与 coverUrl 回显据此模拟后端 Media 表
+  // 落媒体登记表：分类封面/地图地标外键校验与 URL 回显据此模拟后端 Media 表
   registerMockMedia(media.id, media.url)
   return media
 }

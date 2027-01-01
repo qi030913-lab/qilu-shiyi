@@ -225,6 +225,77 @@ test.describe('链路9 管理控制台', () => {
     }
   })
 
+  test('地图组件运营：16 城市覆盖，为未配置城市新增地标后公开接口与匿名首页同步，结尾删除', async ({
+    page,
+    request,
+    browser,
+  }) => {
+    const adminToken = await loginToken(request, ADMIN)
+    const name = `E2E地标-${Date.now()}`
+
+    await loginAs(page, request, ADMIN)
+    await page.goto('/console/map-landmarks')
+    await expect(page.locator('.cs-page-head__title')).toHaveText('地图组件运营')
+    await expect(page.locator('.coverage-chip')).toHaveCount(16)
+    await expect(page.locator('.coverage-chip.is-covered')).toHaveCount(10)
+
+    const cleanup = async () => {
+      const rows = await authed(request, adminToken, 'get', '/console/map-landmarks?cityAdcode=370400')
+      for (const row of rows.body as { id: number; name: string }[]) {
+        if (row.name === name) {
+          await authed(request, adminToken, 'delete', `/console/map-landmarks/${row.id}`)
+        }
+      }
+    }
+
+    try {
+      // 覆盖概览点击未配置城市 → 筛选列表并展示空态引导
+      await page.locator('.coverage-chip', { hasText: '枣庄' }).click()
+      await expect(page.locator('.lm-table-head__title')).toHaveText('枣庄市 · 地标图标')
+      await expect(page.locator('.lm-empty')).toContainText('尚未配置')
+
+      await page.locator('.lm-empty button').click()
+      const dlg = page.locator('.el-dialog')
+      await dlg.waitFor()
+      await expect(dlg.locator('.el-dialog__title')).toHaveText('新增地标图标')
+      await dlg.locator('.el-form-item', { hasText: '地标名称' }).locator('input').fill(name)
+      await dlg.locator('.preset-item', { hasText: '古塔' }).click()
+      await expect(dlg.locator('.icon-preview__label')).toContainText('古塔')
+      await dlg.getByRole('button', { name: '保存' }).click()
+      await expect(page.locator('.el-message--success').filter({ hasText: '已为「枣庄市」新增地标图标' })).toBeVisible()
+
+      // 控制台列表与公开接口同步
+      await expect(page.locator('.el-table__row')).toHaveCount(1)
+      const rows = await authed(request, adminToken, 'get', '/console/map-landmarks?cityAdcode=370400')
+      const created = (rows.body as { id: number; name: string; presetKey: string }[]).find(
+        (r) => r.name === name,
+      )
+      expect(created?.presetKey).toBe('pagoda')
+      const pub = await request.get('/api/v1/regions/landmarks').then((r) => r.json())
+      expect(pub.some((l: { adcode: number; name: string }) => l.adcode === 370400 && l.name === name)).toBe(true)
+
+      // 匿名首页：地标公开集含新记录，地图正常渲染
+      const origin = new URL(page.url()).origin
+      const anonCtx = await browser.newContext()
+      try {
+        const anonPage = await anonCtx.newPage()
+        const respPromise = anonPage.waitForResponse(
+          (r) => r.url().includes('/api/v1/regions/landmarks') && r.status() === 200,
+        )
+        await anonPage.goto(`${origin}/`)
+        const fetched = (await (await respPromise).json()) as { adcode: number; name: string }[]
+        expect(fetched.some((l) => l.adcode === 370400 && l.name === name)).toBe(true)
+        await expect(anonPage.locator('.home-map canvas').first()).toBeVisible()
+      } finally {
+        await anonCtx.close()
+      }
+    } finally {
+      await cleanup()
+      const after = await request.get('/api/v1/regions/landmarks').then((r) => r.json())
+      expect(after.some((l: { adcode: number; name: string }) => l.adcode === 370400 && l.name === name)).toBe(false)
+    }
+  })
+
   test('C5 装修树 pageSize 6→3：草稿只进预览窗，发布后匿名页生效，结尾双树回灌复位', async ({
     page,
     request,

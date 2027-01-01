@@ -29,6 +29,20 @@ export interface Category {
   count: number
 }
 
+// 城市代表图标（地图点景）：GET /regions/landmarks 公开出参
+export interface MapLandmark {
+  adcode: number
+  cityName: string
+  name: string
+  presetKey: string
+  imageUrl: string | null
+  showOnDesktop: boolean
+  showOnMobile: boolean
+  labelPosDesk: string
+  labelPosMobile: string
+  sortOrder: number
+}
+
 export type EntryStatus = 'draft' | 'pending' | 'approved' | 'published' | 'featured' | 'rejected'
 export type GeoPrecision = 'point' | 'town' | 'district' | 'city'
 
@@ -557,6 +571,30 @@ export interface CategoryUpdate {
   sortOrder?: number
   isActive?: boolean
 }
+
+// ---------- 地图组件运营（城市代表图标） ----------
+export interface ConsoleMapLandmark extends MapLandmark {
+  id: number
+  imageId: number | null
+  isActive: boolean
+  updatedAt: string | null
+}
+
+export interface MapLandmarkCreate {
+  adcode: number
+  name: string
+  presetKey?: string
+  imageId?: number | null
+  showOnDesktop?: boolean
+  showOnMobile?: boolean
+  labelPosDesk?: string
+  labelPosMobile?: string
+  sortOrder?: number
+  isActive?: boolean
+}
+
+// 城市 adcode 创建后不可改，更新入参不再携带
+export type MapLandmarkUpdate = Partial<Omit<MapLandmarkCreate, 'adcode'>>
 
 export interface ConsoleTag {
   id: number

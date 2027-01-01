@@ -190,6 +190,7 @@ def _as_aware(value: datetime) -> datetime:
 # ---------- C3：内容治理子路由（同 AdminAuth，按域分文件挂载，路径不变） ----------
 from apps.console.entries import router as entries_router
 from apps.console.exhibitions import router as exhibitions_router
+from apps.console.landmarks import router as landmarks_console_router
 from apps.console.layout import router as layout_console_router
 from apps.console.siteops import router as siteops_console_router
 from apps.console.taxonomy import router as taxonomy_router
@@ -203,3 +204,6 @@ router.add_router("", siteops_console_router)
 
 # ---------- C5：站点装修（SiteLayout 双 JSON 树） ----------
 router.add_router("", layout_console_router)
+
+# ---------- 地图组件运营（城市代表图标 / 点景插画） ----------
+router.add_router("", landmarks_console_router)

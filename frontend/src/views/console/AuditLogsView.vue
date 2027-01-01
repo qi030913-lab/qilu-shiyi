@@ -61,6 +61,10 @@ const actionOptions = [
   'announcement_unpublish',
   'announcement_delete',
   'ai_content_update',
+  // 地图组件运营（城市地标图标）
+  'landmark_create',
+  'landmark_update',
+  'landmark_delete',
 ]
 const targetTypeOptions = [
   { value: 'user', label: '用户' },
@@ -75,6 +79,7 @@ const targetTypeOptions = [
   { value: 'exhibition', label: '数字展览' },
   { value: 'announcement', label: '公告' },
   { value: 'ai_content', label: 'AI 内容' },
+  { value: 'landmark', label: '地图地标' },
 ]
 
 // 明细弹窗

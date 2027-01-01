@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { EChartsOption } from 'echarts'
 import type { EChartsType } from 'echarts/core'
 import { useMapStore, type MapMode } from '@/stores/map'
+import { useLandmarkStore } from '@/stores/landmark'
 import { getRegionDetailStats, type RegionStat } from '@/api/region'
 import { featureIndex, loadMap, type GeoFeatureProps, type GeoJson } from './geoLoader'
 import { buildGeoLayer } from './layers/geo'
@@ -58,6 +59,7 @@ function cityAdcodeOf(adcode: number): number {
 
 export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
   const mapStore = useMapStore()
+  const landmarkStore = useLandmarkStore()
   const chartRef = ref()
   const loading = ref(false)
   const currentGeo = ref<GeoJson | null>(null)
@@ -76,6 +78,8 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
     void loadCentroids().then((m) => {
       centroids.value = m
     })
+    // 城市代表图标来自后台「地图组件运营」（/regions/landmarks），store 缓存全局共享
+    void landmarkStore.ensureLoaded()
   }
   onMounted(() => {
     if (!props.landmarks) return
@@ -148,7 +152,7 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
         // emphasis/select 也必须关掉，否则悬停时 geo 的 emphasis.label.show=true 会把市名重新画出来，
         // 与 scatter 的白色市名重叠（例如济宁：插画后方出现深色"济宁"+ 下方白色"济宁"）
         // 钉住模式：高亮市不在隐藏列表内——它走文化地图页选中档（墨绿粗体市名），避免同名 regions 互相覆盖
-        const hideCities = [...landmarkCities(centroids.value, narrow.value)].filter(
+        const hideCities = [...landmarkCities(landmarkStore.items, centroids.value, narrow.value)].filter(
           (name) => !(props.pinnedCity && name === pinnedFeatureName.value),
         )
         geo.regions = hideCities.map((name) => ({
@@ -241,6 +245,7 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
         ? useLandmarks
           ? [
               buildLandmarkSeries(
+                landmarkStore.items,
                 centroids.value,
                 narrow.value,
                 pinnedFeatureName.value,
@@ -259,7 +264,15 @@ export function useInkMap(props: InkMapProps, emit: InkMapEmit) {
                     narrow.value,
                   ),
                 ]
-              : [buildLandmarkSeries(centroids.value, narrow.value, '', props.landmarkScale ?? 1)]
+              : [
+                  buildLandmarkSeries(
+                    landmarkStore.items,
+                    centroids.value,
+                    narrow.value,
+                    '',
+                    props.landmarkScale ?? 1,
+                  ),
+                ]
             : props.mode === 'bubble'
               ? [
                   buildBubbleSeries(
