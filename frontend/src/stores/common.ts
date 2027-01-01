@@ -19,7 +19,15 @@ export const useCommonStore = defineStore('common', () => {
     toasts.value = toasts.value.filter((t) => t.id !== id)
   }
 
+  // 短窗口内相同内容去重：http 拦截器与业务 catch 可能对同一错误各弹一次
+  let lastMessage = ''
+  let lastAt = 0
+
   function showToast(message: string, type: ToastType = 'info', duration = 2600) {
+    const now = Date.now()
+    if (message === lastMessage && now - lastAt < 500) return
+    lastMessage = message
+    lastAt = now
     const id = seq++
     toasts.value.push({ id, type, message })
     setTimeout(() => dismiss(id), duration)
