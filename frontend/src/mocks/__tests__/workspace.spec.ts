@@ -97,13 +97,14 @@ describe('工作台 mock：待办摘要与审核队列', () => {
     await expectError(mockRequest('/workspace/review/tasks/999999'), 404, 'review_task_not_found')
   })
 
-  it('通过审核：状态翻转、对象联动发布、日志留痕、摘要待办减一', async () => {
+  it('通过审核：状态翻转、条目联动待收录、日志留痕、摘要待办减一', async () => {
     const detail = await mockRequest<ReviewTaskDetail>(
       '/workspace/review/tasks/6101/approve',
       { method: 'POST', body: { comment: '资料完整，同意发布' } },
     )
     expect(detail.status).toBe('approved')
-    expect(detail.targetStatus).toBe('published')
+    // 与后端流程同口径：条目审核通过进 approved（待教师手动收录为条目）
+    expect(detail.targetStatus).toBe('approved')
     expect(detail.handledAt).not.toBeNull()
     expect(detail.logs.at(-1)?.action).toBe('approve')
 

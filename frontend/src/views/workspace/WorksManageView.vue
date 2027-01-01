@@ -1,12 +1,15 @@
 <script setup lang="ts">
-// 作品管理：全量作品列表 + 类型/精选筛选 + 精选开关（联动 workspace 精选端点）
-import { computed, onMounted, ref } from 'vue'
+// 作品管理：全量作品列表 + 类型/精选筛选 + 精选开关 + 沉淀机制（"添加到条目"）
+// 流程：学生提交 → 教师审核通过（published，仅展示在学生成果页）→ 教师认为有价值可收录为文化条目
+import { computed, onMounted, reactive, ref } from 'vue'
 import { listWorks, type WorkTypeFilter } from '@/api/work'
-import { featureWork } from '@/api/workspace'
+import { convertWorkToEntry, featureWork, publishWorkEntry } from '@/api/workspace'
+import { getCategories } from '@/api/taxonomy'
+import { getRegions } from '@/api/region'
 import { formatCount } from '@/utils/format'
 import { usePagedList } from '@/composables/usePagedList'
 import { workTypeMap } from './status-maps'
-import type { Work } from '@/types'
+import type { Category, Region, Work } from '@/types'
 
 const workType = ref<WorkTypeFilter>('all')
 const featuredOnly = ref(false)
@@ -21,6 +24,79 @@ const { items: works, total, page, pageSize, loading, load, resetAndLoad } = use
       featured: featuredOnly.value || undefined,
     }),
 )
+
+// ---------- 沉淀：添加到条目 ----------
+const convertDialogVisible = ref(false)
+const convertTarget = ref<Work | null>(null)
+const convertSubmitting = ref(false)
+const categories = ref<Category[]>([])
+const cities = ref<Region[]>([])
+const convertForm = reactive({ categoryKey: '', adcode: 0 })
+
+// 可沉淀口径：审核通过（已发布/精选）且尚未沉淀
+function canConvert(row: Work) {
+  return (row.status === 'published' || row.status === 'featured') && !row.entryId
+}
+
+async function openConvert(row: Work) {
+  convertTarget.value = row
+  convertForm.categoryKey = ''
+  convertForm.adcode = 0
+  convertDialogVisible.value = true
+  if (!categories.value.length || !cities.value.length) {
+    const [cats, regions] = await Promise.all([getCategories(), getRegions(370000)])
+    categories.value = cats
+    cities.value = regions.filter((r) => r.level === 'city')
+  }
+}
+
+async function submitConvert() {
+  if (!convertTarget.value) return
+  if (!convertForm.categoryKey) {
+    ElMessage.warning('请选择文化分类')
+    return
+  }
+  if (!convertForm.adcode) {
+    ElMessage.warning('请选择所属地区')
+    return
+  }
+  convertSubmitting.value = true
+  try {
+    const resp = await convertWorkToEntry(convertTarget.value.id, convertForm.categoryKey, convertForm.adcode)
+    ElMessage.success(`《${resp.entryTitle}》已生成并直接发布，可在文化条目中查看`)
+    convertDialogVisible.value = false
+    await load()
+  } catch (err) {
+    ElMessage.error((err as { message?: string })?.message ?? '添加到条目失败')
+  } finally {
+    convertSubmitting.value = false
+  }
+}
+
+// 收录为条目（学生投稿条目同步作品）：approved → published 正式上线条目库，
+// 分类/地区学生投稿时已选定，无需教师补选
+async function submitPublishEntry(row: Work) {
+  convertSubmitting.value = true
+  try {
+    const resp = await publishWorkEntry(row.id)
+    ElMessage.success(`《${resp.entryTitle}》已正式收录进条目库`)
+    await load()
+  } catch (err) {
+    ElMessage.error((err as { message?: string })?.message ?? '收录失败')
+  } finally {
+    convertSubmitting.value = false
+  }
+}
+
+function openPublishEntry(row: Work) {
+  ElMessageBox.confirm(
+    `将把《${row.title}》正式收录进条目库（学生投稿时已选定分类与地区）。收录后学生将收到通知。`,
+    '收录为文化条目',
+    { confirmButtonText: '确认收录', cancelButtonText: '取消', type: 'info' },
+  )
+    .then(() => submitPublishEntry(row))
+    .catch(() => undefined)
+}
 
 // 关键词仅做当前页客户端过滤（/works 端点暂无服务端 keyword 参数）；
 // computed 保证翻页拉到新 works 后过滤集自动同步
@@ -113,6 +189,24 @@ onMounted(load)
             />
           </template>
         </el-table-column>
+        <el-table-column label="收录为条目" width="140" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.entryId && (row.entryStatus === 'published' || row.entryStatus === 'featured')" size="small" type="success">已收录</el-tag>
+            <el-button
+              v-else-if="row.entryId && row.entryStatus === 'approved'"
+              size="small"
+              type="primary"
+              :loading="convertSubmitting"
+              @click="openPublishEntry(row as Work)"
+            >
+              收录为条目
+            </el-button>
+            <el-button v-else-if="canConvert(row as Work)" size="small" type="primary" plain @click="openConvert(row as Work)">
+              添加到条目
+            </el-button>
+            <span v-else class="convert-muted">待审核</span>
+          </template>
+        </el-table-column>
         <template #empty>暂无符合条件的作品</template>
       </el-table>
 
@@ -130,6 +224,30 @@ onMounted(load)
         />
       </div>
     </el-card>
+
+    <!-- 沉淀弹窗：教师补选分类与地区后，作品转化为文化条目并直接发布 -->
+    <el-dialog v-model="convertDialogVisible" title="添加到文化条目" width="460px">
+      <p v-if="convertTarget" class="convert-hint">
+        将把学生作品《{{ convertTarget.title }}》收录为文化条目：条目以<b>已发布</b>状态直接上线，
+        并保留原作品的作者/学校信息与图片资料。作品本身仍展示在学生成果页，并标记"已沉淀"。
+      </p>
+      <el-form label-width="76px" label-position="left">
+        <el-form-item label="文化分类" required>
+          <el-select v-model="convertForm.categoryKey" placeholder="请选择文化分类" style="width: 100%">
+            <el-option v-for="c in categories" :key="c.key" :label="c.label" :value="c.key" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="所属地区" required>
+          <el-select v-model="convertForm.adcode" placeholder="请选择地市" style="width: 100%">
+            <el-option v-for="r in cities" :key="r.adcode" :label="r.name" :value="r.adcode" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="convertDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="convertSubmitting" @click="submitConvert">确认收录</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -168,5 +286,17 @@ onMounted(load)
   margin-bottom: 4px;
   max-width: 320px;
   @include ellipsis;
+}
+
+.convert-hint {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: $color-ink-600;
+}
+
+.convert-muted {
+  font-size: 12px;
+  color: $color-ink-400;
 }
 </style>

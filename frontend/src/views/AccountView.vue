@@ -1,12 +1,11 @@
 <script setup lang="ts">
 // 个人中心：收藏/投稿/作品/评论/认领六指标 + 站内通知已读闭环，全部走 /users/me/* 真实接口
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import PageHero from '@/components/ink/PageHero.vue'
 import InkButton from '@/components/ink/InkButton.vue'
 import InkIcon from '@/components/common/InkIcon.vue'
 import EntryCard from '@/components/common/EntryCard.vue'
-import WorkCard from '@/components/common/WorkCard.vue'
 import EmptyState from '@/components/ink/EmptyState.vue'
 import InkSkeleton from '@/components/ink/InkSkeleton.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -16,7 +15,6 @@ import {
   getMyFavorites,
   getMyStats,
   getMySubmissions,
-  getMyWorks,
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -30,19 +28,23 @@ import type {
   MyComment,
   NotificationItem,
   UserRole,
-  Work,
 } from '@/types'
 
 const router = useRouter()
+const route = useRoute()
 const auth = useAuthStore()
 const common = useCommonStore()
+
+// 学生工作台外壳内嵌渲染（/studio/account）：不出自带 PageHero，容器内边距交给外壳主区
+const embedded = computed(() => route.path.startsWith('/studio'))
+// 未登录引导的回跳目标随渲染环境走
+const loginRedirect = computed(() => (embedded.value ? '/studio/account' : '/account'))
 
 const loading = ref(true)
 const noteBusy = ref(false)
 const stats = ref<MeStats | null>(null)
 const favorites = ref<EntrySummary[]>([])
 const submissions = ref<EntrySummary[]>([])
-const works = ref<Work[]>([])
 const comments = ref<MyComment[]>([])
 const notifications = ref<NotificationItem[]>([])
 
@@ -55,6 +57,7 @@ const roleLabels: Record<UserRole, string> = {
 const entryStatusMeta: Record<EntryStatus, { label: string; cls: string }> = {
   draft: { label: '草稿', cls: 'is-draft' },
   pending: { label: '待审核', cls: 'is-pending' },
+  approved: { label: '待收录', cls: 'is-pending' },
   featured: { label: '精选发布', cls: 'is-featured' },
   published: { label: '已发布', cls: 'is-published' },
   rejected: { label: '已驳回', cls: 'is-rejected' },
@@ -95,7 +98,7 @@ interface MenuItem {
 const statCards = computed<StatCard[]>(() => [
   { key: 'favorites', label: '我的收藏', value: stats.value?.favorites ?? 0, target: 'panel-favorites' },
   { key: 'submissions', label: '我的投稿', value: stats.value?.submissions ?? 0, target: 'panel-submissions' },
-  { key: 'works', label: '我的作品', value: stats.value?.works ?? 0, target: 'panel-works' },
+  { key: 'works', label: '我的作品', value: stats.value?.works ?? 0, to: '/studio/works' },
   { key: 'comments', label: '我的评论', value: stats.value?.comments ?? 0, target: 'panel-comments' },
   { key: 'claims', label: '素材认领', value: stats.value?.claims ?? 0, to: '/claims' },
   {
@@ -131,17 +134,15 @@ onMounted(async () => {
   }
   try {
     if (!auth.user) await auth.fetchMe()
-    const [favPage, subPage, workPage, commentList, statsRes, notePage] = await Promise.all([
+    const [favPage, subPage, commentList, statsRes, notePage] = await Promise.all([
       getMyFavorites({ page: 1, pageSize: 4 }),
       getMySubmissions({ page: 1, pageSize: 5 }),
-      getMyWorks({ page: 1, pageSize: 3 }),
       getMyComments(),
       getMyStats(),
       listNotifications({ page: 1, pageSize: 8 }),
     ])
     favorites.value = favPage.items
     submissions.value = subPage.items
-    works.value = workPage.items
     comments.value = commentList
     stats.value = statsRes
     notifications.value = notePage.items
@@ -231,12 +232,12 @@ function logout() {
 
 <template>
   <div>
-    <PageHero compact title="个人中心" subtitle="我的文化足迹 · 记录、收藏与续写" />
+    <PageHero v-if="!embedded" compact title="个人中心" subtitle="我的文化足迹 · 记录、收藏与续写" />
 
-    <section class="container account-page">
+    <section class="account-page" :class="{ container: !embedded }">
       <EmptyState v-if="!loading && !auth.isLoggedIn" text="登录后查看你的个人中心" hint="收藏、投稿、续写与消息都在这里汇聚">
         <template #action>
-          <InkButton @click="router.push({ path: '/login', query: { redirect: '/account' } })">
+          <InkButton @click="router.push({ path: '/login', query: { redirect: loginRedirect } })">
             <InkIcon name="users" :size="16" /> 去登录
           </InkButton>
         </template>
@@ -435,23 +436,6 @@ function logout() {
               </header>
               <EmptyState v-if="!favorites.length" text="还没有收藏条目" hint="在条目详情页点星标，随时回来重读" />
               <EntryCard v-for="e in favorites" :key="e.id" :entry="e" variant="row" />
-            </section>
-
-            <!-- 我的作品 -->
-            <section id="panel-works" class="card panel">
-              <header class="panel__head">
-                <h2><InkIcon name="doc" :size="18" /> 我的作品</h2>
-                <RouterLink to="/works" class="panel__more">学生成果 <InkIcon name="arrowRight" :size="13" /></RouterLink>
-              </header>
-              <EmptyState v-if="!works.length" text="还没有提交作品" hint="实践周的图文、视频与 AI 创作都可以投稿" />
-              <div v-else class="work-grid">
-                <div v-for="w in works" :key="w.id" class="work-grid__item">
-                  <span class="status-badge work-grid__status" :class="entryStatusMeta[w.status].cls">
-                    {{ entryStatusMeta[w.status].label }}
-                  </span>
-                  <WorkCard :work="w" />
-                </div>
-              </div>
             </section>
 
             <!-- 我的评论与续写 -->

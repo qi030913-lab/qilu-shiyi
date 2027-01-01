@@ -98,7 +98,7 @@ function buildDefaultLayout(): SiteLayoutTree {
             { label: '条目投稿', path: '/submit' },
             { label: '素材认领', path: '/claims' },
             { label: '学生成果展', path: '/works' },
-            { label: '教师策展', path: '/workspace' },
+            { label: '策展', path: '/workspace' },
           ],
         },
         {

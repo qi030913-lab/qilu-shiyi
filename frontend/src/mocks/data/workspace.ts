@@ -314,7 +314,8 @@ export function flipReviewTask(
 ): MockReviewTask {
   task.status = status
   task.handledAt = new Date().toISOString()
-  if (status === 'approved') task.targetStatus = 'published'
+  // 与后端流程同口径：条目审核通过进 approved（待教师收录为条目），作品直接 published
+  if (status === 'approved') task.targetStatus = task.targetType === 'entry' ? 'approved' : 'published'
   if (status === 'rejected') task.targetStatus = 'rejected'
   appendReviewLog(task, action, comment)
   return task

@@ -38,7 +38,7 @@ const FRONT_NAV = [
   { path: '/entries', label: '文化条目' },
   { path: '/works', label: '学生成果' },
   { path: '/ai', label: 'AI助手' },
-  { path: '/workspace', label: '教师策展' },
+  { path: '/workspace', label: '策展' },
   { path: '/about', label: '关于我们' },
 ]
 

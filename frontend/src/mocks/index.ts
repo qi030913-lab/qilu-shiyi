@@ -13,6 +13,7 @@ function delay(ms: number): Promise<void> {
 export interface MockRequestInit {
   method?: string
   body?: unknown
+  headers?: Record<string, string>
 }
 
 export async function mockRequest<T>(input: string, init: MockRequestInit = {}): Promise<T> {
@@ -26,7 +27,7 @@ export async function mockRequest<T>(input: string, init: MockRequestInit = {}):
   if (!route) {
     throw new MockHttpError(404, `Mock 接口未注册：${method} ${pathname}`, 'mock_route_missing')
   }
-  return route.handler(buildContext(route, pathname, url, init.body)) as T
+  return route.handler(buildContext(route, pathname, url, init.body, init.headers)) as T
 }
 
 export { MockHttpError }

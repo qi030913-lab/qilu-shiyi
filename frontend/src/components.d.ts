@@ -84,6 +84,7 @@ declare module 'vue' {
     SortableList: typeof import('./components/console/SortableList.vue')['default']
     SourceDonut: typeof import('./components/charts/SourceDonut.vue')['default']
     StatCard: typeof import('./components/common/StatCard.vue')['default']
+    StudentStudioLayout: typeof import('./components/layout/StudentStudioLayout.vue')['default']
     WorkCard: typeof import('./components/common/WorkCard.vue')['default']
     WorkCardSkeleton: typeof import('./components/common/WorkCardSkeleton.vue')['default']
     WorksIcon: typeof import('./components/works/WorksIcon.vue')['default']

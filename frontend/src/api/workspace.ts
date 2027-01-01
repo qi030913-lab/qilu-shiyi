@@ -56,6 +56,23 @@ export const featureEntry = (entryId: number, featured: boolean) =>
 export const featureWork = (workId: number, featured: boolean) =>
   request<FeatureResult>('POST', `/workspace/works/${workId}/feature`, { featured })
 
+// ---------- 沉淀机制：作品添加到条目 ----------
+export interface WorkConvertResult {
+  id: number
+  entryId: number
+  entryTitle: string
+}
+
+export const convertWorkToEntry = (workId: number, categoryKey: string, adcode: number) =>
+  request<WorkConvertResult>('POST', `/workspace/works/${workId}/convert-to-entry`, undefined, {
+    categoryKey,
+    adcode,
+  })
+
+// 收录为条目（学生投稿条目同步作品专用）：把 approved 条目正式发布进条目库
+export const publishWorkEntry = (workId: number) =>
+  request<WorkConvertResult>('POST', `/workspace/works/${workId}/publish-entry`)
+
 // ---------- 认领审批 ----------
 export const getWorkspaceClaims = (status?: string) =>
   request<ClaimModeration[]>('GET', '/workspace/claims', status ? { status } : undefined)

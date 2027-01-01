@@ -1,10 +1,20 @@
 <script setup lang="ts">
 // 学生成果卡：封面 + 类型角标 + 标题摘要 + 作者学校 + 数据行（对齐静态高保真版 works.css work-card）
+// 点击整卡跳转作品详情页 /works/:id
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import type { Work } from '@/types'
 import InkIcon from './InkIcon.vue'
 import { workTypeLabels } from '@/constants/labels'
 import { avatarTone } from '@/utils/avatar'
+
+const router = useRouter()
+
+defineProps<{ work: Work }>()
+
+function openDetail(work: Work) {
+  router.push(`/works/${work.id}`)
+}
 
 const typeIcon: Record<Work['workType'], string> = {
   image_text: 'doc',
@@ -22,8 +32,6 @@ const typeTone: Record<Work['workType'], string> = {
   ai: 'purple',
 }
 
-defineProps<{ work: Work }>()
-
 // 封面图渐显：渐变回落底在图片就位后淡入封面（ref 回调兜底缓存图不触发 load）
 const coverReady = ref(false)
 function onImgRef(el: unknown) {
@@ -33,7 +41,7 @@ function onImgRef(el: unknown) {
 </script>
 
 <template>
-  <article class="work-card">
+  <article class="work-card" role="link" :aria-label="`查看作品：${work.title}`" @click="openDetail(work)" @keydown.enter="openDetail(work)">
     <div class="work-card__cover" :class="`work-card__cover--${work.workType}`">
       <img
         v-if="work.cover"

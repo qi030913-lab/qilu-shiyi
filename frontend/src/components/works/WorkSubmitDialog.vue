@@ -14,6 +14,8 @@ import {
 } from '@/api/media'
 import { workTypeLabels } from '@/constants/labels'
 import { useCommonStore } from '@/stores/common'
+import { useAuthStore } from '@/stores/auth'
+import { useRouter } from 'vue-router'
 import type { UploadedMedia, Work } from '@/types'
 
 const props = defineProps<{ modelValue: boolean }>()
@@ -23,6 +25,8 @@ const emit = defineEmits<{
 }>()
 
 const common = useCommonStore()
+const auth = useAuthStore()
+const router = useRouter()
 
 const form = reactive({
   title: '',
@@ -102,6 +106,14 @@ function reset() {
 }
 
 async function onSubmit() {
+  // 纵深防御：弹窗可能因会话在打开后失效（token 过期/被清）而处于未登录态，
+  // 提交前再校验一次，未登录引导回登录页并携带回跳
+  if (!auth.isLoggedIn) {
+    common.showToast('请先登录后再发布作品', 'info')
+    close()
+    router.push({ path: '/login', query: { redirect: '/works' } })
+    return
+  }
   if (!validate() || submitting.value) return
   submitting.value = true
   try {

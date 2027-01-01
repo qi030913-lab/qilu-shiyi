@@ -27,7 +27,7 @@ export interface Category {
   count: number
 }
 
-export type EntryStatus = 'draft' | 'pending' | 'published' | 'featured' | 'rejected'
+export type EntryStatus = 'draft' | 'pending' | 'approved' | 'published' | 'featured' | 'rejected'
 export type GeoPrecision = 'point' | 'town' | 'district' | 'city'
 
 export interface EntrySummary {
@@ -117,6 +117,21 @@ export interface Work {
   createdAt: string
   featured: boolean
   status: EntryStatus
+  // 沉淀机制：作品被教师"添加到条目"后的转化条目 id
+  entryId?: number | null
+  // 挂接条目的收录状态：approved=待收录（不进条目库），published/featured=已收录上线
+  entryStatus?: string | null
+}
+
+// 作品详情：列表字段 + 正文/课程来源/图集/浏览数
+export interface WorkDetail extends Work {
+  content: string
+  sourceCourse: string
+  className: string
+  viewCount: number
+  media: string[]
+  entryTitle?: string | null
+  entryStatus?: string | null
 }
 
 export interface AiMessage {

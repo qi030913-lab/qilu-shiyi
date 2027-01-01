@@ -142,6 +142,15 @@ function paginate<T>(items: T[], page: number, pageSize: number): PageResult<T> 
   return { items: items.slice(start, start + pageSize), total: items.length, page, pageSize }
 }
 
+// 与后端 BearerAuth 同口径的 mock 鉴权：写操作端点统一先过此关，
+// 保证 VITE_USE_MOCK=true 的演示模式不会出现"未登录也能投稿"的假象
+function requireAuth(ctx: MockContext): void {
+  const auth = ctx.headers?.['Authorization'] ?? ctx.headers?.['authorization'] ?? ''
+  if (!auth.toLowerCase().startsWith('bearer ')) {
+    throw new MockHttpError(401, '请先登录后再进行此操作', 'unauthorized')
+  }
+}
+
 // ---- 系统 ----
 mockRoute('GET', '/health', () => ({
   status: 'ok',
@@ -321,6 +330,7 @@ mockRoute('GET', '/entries', (ctx) => {
 
 // M1 投稿写入：不落库，回显结构与 Ninja entries 端点同构（阶段 5 接持久化与审核流）
 mockRoute('POST', '/entries', (ctx) => {
+  requireAuth(ctx)
   const body = (ctx.body ?? {}) as Record<string, unknown>
   return {
     id: Date.now(),
@@ -522,6 +532,7 @@ mockRoute('GET', '/works', (ctx) => {
 })
 
 mockRoute('POST', '/works', (ctx) => {
+  requireAuth(ctx)
   const body = (ctx.body ?? {}) as { title?: string; workType?: Work['workType']; summary?: string }
   if (!body.title?.trim() || body.title.trim().length < 2) {
     throw new MockHttpError(422, '作品标题至少 2 个字符', 'invalid_title')
@@ -543,6 +554,30 @@ mockRoute('POST', '/works', (ctx) => {
 })
 
 mockRoute('GET', '/works/stats', () => worksStats)
+
+// 作品详情：仅公开可见的种子作品，浏览数 +1（内存态，刷新重置）。
+// 注册在 /works/stats 之后，避免 :id 抢先吞掉 "stats" 字面量。
+mockRoute('GET', '/works/:id', (ctx) => {
+  const found = mockWorks.find(
+    (w) => String(w.id) === ctx.params.id && (w.status === 'published' || w.status === 'featured'),
+  )
+  if (!found) throw new MockHttpError(404, '作品不存在或未公开', 'work_not_found')
+  const detail = found as unknown as {
+    content?: string
+    sourceCourse?: string
+    className?: string
+    media?: string[]
+    viewCount?: number
+  }
+  detail.viewCount = (detail.viewCount ?? 0) + 1
+  return {
+    ...found,
+    content: detail.content ?? '',
+    sourceCourse: detail.sourceCourse ?? '',
+    className: detail.className ?? '',
+    media: detail.media?.length ? detail.media : found.cover ? [found.cover] : [],
+  }
+})
 
 // ---- 平台看板统计（演示口径，阶段 5 切 /stats 真实聚合）----
 mockRoute('GET', '/stats/platform', () => platformStats)
@@ -1757,6 +1792,28 @@ mockRoute('POST', '/workspace/works/:id/feature', (ctx) => {
   work.featured = featured
   const status = featured ? 'featured' : 'published'
   return { id: work.id, featured, status }
+})
+
+// 收录为条目：学生投稿条目同步作品 approved → published 正式上线（演示态内存翻转）
+mockRoute('POST', '/workspace/works/:id/publish-entry', (ctx) => {
+  const work = mockWorks.find((w) => w.id === Number(ctx.params.id))
+  if (!work) throw new MockHttpError(404, '作品不存在', 'work_not_found')
+  if (!work.entryId) throw new MockHttpError(409, '该作品没有对应的投稿条目', 'work_entry_missing')
+  return { id: work.id, entryId: work.entryId, entryTitle: work.title }
+})
+
+// 沉淀机制：教师把审核通过的作品收录为文化条目（内存态，entryId 用 9000+workId 假编号）
+mockRoute('POST', '/workspace/works/:id/convert-to-entry', (ctx) => {
+  const work = mockWorks.find((w) => w.id === Number(ctx.params.id))
+  if (!work) throw new MockHttpError(404, '作品不存在', 'work_not_found')
+  if (work.status !== 'published' && work.status !== 'featured') {
+    throw new MockHttpError(409, '仅审核通过（已发布/精选）的作品可添加到条目', 'work_not_convertible')
+  }
+  const w = work as unknown as { entryId?: number | null }
+  if (w.entryId) throw new MockHttpError(409, '该作品已添加到条目，请勿重复操作', 'work_already_converted')
+  const entryId = 9000 + work.id
+  w.entryId = entryId
+  return { id: work.id, entryId, entryTitle: work.title }
 })
 
 // 认领审批

@@ -3,6 +3,7 @@ export interface MockContext {
   params: Record<string, string>
   query: URLSearchParams
   body: unknown
+  headers: Record<string, string>
 }
 
 type MockHandler = (ctx: MockContext) => unknown | Promise<unknown>
@@ -34,11 +35,17 @@ export function matchRoute(method: string, pathname: string): MockRoute | undefi
   return routes.find((r) => r.method === method.toUpperCase() && r.regex.test(pathname))
 }
 
-export function buildContext(route: MockRoute, pathname: string, url: string, body: unknown): MockContext {
+export function buildContext(
+  route: MockRoute,
+  pathname: string,
+  url: string,
+  body: unknown,
+  headers: Record<string, string> = {},
+): MockContext {
   const match = route.regex.exec(pathname)
   const params: Record<string, string> = {}
   route.keys.forEach((key, i) => {
     params[key] = decodeURIComponent(match?.[i + 1] ?? '')
   })
-  return { params, query: new URL(url, 'http://mock.local').searchParams, body }
+  return { params, query: new URL(url, 'http://mock.local').searchParams, body, headers }
 }

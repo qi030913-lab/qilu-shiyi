@@ -62,6 +62,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '学生成果 · 齐鲁拾遗' },
       },
       {
+        path: 'works/:id',
+        name: 'work-detail',
+        component: () => import('@/views/WorkDetailView.vue'),
+        meta: { title: '作品详情 · 齐鲁拾遗' },
+      },
+      {
         path: 'about',
         name: 'about',
         component: () => import('@/views/AboutView.vue'),
@@ -108,6 +114,38 @@ const routes: RouteRecordRaw[] = [
         name: 'not-found',
         component: () => import('@/views/NotFoundView.vue'),
         meta: { title: '页面未找到 · 齐鲁拾遗' },
+      },
+    ],
+  },
+  // 学生工作台：外壳与教师工作台同构（顶栏 + Hero + 侧栏 shell），整树登录守卫
+  {
+    path: '/studio',
+    component: () => import('@/components/layout/StudentStudioLayout.vue'),
+    meta: { requiresAuth: true },
+    children: [
+      {
+        path: '',
+        name: 'studio',
+        component: () => import('@/views/StudentStudioView.vue'),
+        meta: { title: '学生工作台 · 齐鲁拾遗' },
+      },
+      {
+        path: 'publish',
+        name: 'studio-publish',
+        component: () => import('@/views/StudentStudioPublishView.vue'),
+        meta: { title: '发布作品 · 齐鲁拾遗' },
+      },
+      {
+        path: 'works',
+        name: 'studio-works',
+        component: () => import('@/views/StudentStudioWorksView.vue'),
+        meta: { title: '我的作品 · 齐鲁拾遗' },
+      },
+      {
+        path: 'account',
+        name: 'studio-account',
+        component: () => import('@/views/AccountView.vue'),
+        meta: { title: '个人中心 · 齐鲁拾遗' },
       },
     ],
   },
@@ -301,6 +339,29 @@ export async function adminGuard(to: RouteLocationNormalized) {
   return true
 }
 
+// 登录守卫：/studio 等需登录页。无令牌先弹「请先登录」提示，再跳登录页并带 redirect；
+// 刷新后 user 未恢复时先拉 /users/me 恢复身份，失效则清会话回登录页。
+export async function authGuard(to: RouteLocationNormalized) {
+  if (!to.matched.some((record) => record.meta.requiresAuth)) return true
+  const auth = useAuthStore()
+  const common = useCommonStore()
+  if (!auth.token) {
+    common.showToast('请先登录', 'info')
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if (!auth.user) {
+    try {
+      await auth.fetchMe()
+    } catch {
+      auth.logout()
+      common.showToast('登录已失效，请先重新登录', 'info')
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
+  }
+  return true
+}
+
+router.beforeEach(authGuard)
 router.beforeEach(teacherGuard)
 router.beforeEach(adminGuard)
 

@@ -1,5 +1,5 @@
 import { request } from './client'
-import type { PageResult, PlatformStat, Work } from '@/types'
+import type { PageResult, PlatformStat, Work, WorkDetail } from '@/types'
 
 export type WorkTypeFilter = Work['workType'] | 'all'
 
@@ -27,5 +27,7 @@ export const listWorks = (
     ...params,
     ...(params.featured ? { featured: 'true' } : {}),
   })
+
+export const getWork = (id: number | string) => request<WorkDetail>('GET', `/works/${id}`)
 
 export const getWorksStats = () => request<PlatformStat[]>('GET', '/works/stats')

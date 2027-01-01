@@ -1,5 +1,6 @@
 // 统一请求出口：VITE_USE_MOCK=true 走本地 mock 处理器，false 走 Django Ninja
 import http from './http'
+import { TOKEN_KEY } from './http'
 import { mockRequest, MockHttpError } from '@/mocks'
 import type { ApiError } from '@/types'
 
@@ -26,7 +27,11 @@ export async function request<T>(
 ): Promise<T> {
   if (useMock) {
     try {
-      return await mockRequest<T>(`${url}${buildQuery(params)}`, { method, body: data })
+      // mock 模式同样透传登录令牌：写操作类 handler 据此做与后端一致的 401 校验
+      const token = localStorage.getItem(TOKEN_KEY)
+      const headers: Record<string, string> = {}
+      if (token) headers.Authorization = `Bearer ${token}`
+      return await mockRequest<T>(`${url}${buildQuery(params)}`, { method, body: data, headers })
     } catch (err) {
       if (err instanceof MockHttpError) {
         const apiError: ApiError = { code: err.code, message: err.message }

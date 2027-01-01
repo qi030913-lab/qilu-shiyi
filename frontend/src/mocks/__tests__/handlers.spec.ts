@@ -130,10 +130,16 @@ describe('mock 数据通道', () => {
     expect(caps).toHaveLength(5)
   })
 
-  it('投稿 POST /entries 回显待审核状态且不落库', async () => {
+  it('投稿 POST /entries 回显待审核状态且不落库（未登录 401，登录后放行）', async () => {
+    // 与后端 BearerAuth 同口径：未登录直接 401
+    await expect(
+      mockRequest('/entries', { method: 'POST', body: { title: '匿名投稿' } }),
+    ).rejects.toMatchObject({ status: 401, code: 'unauthorized' })
+
     const before = await mockRequest<PageResult<EntrySummary>>('/entries?pageSize=1')
     const resp = await mockRequest<{ id: number; status: string; title: string }>('/entries', {
       method: 'POST',
+      headers: { Authorization: 'Bearer mock-token' },
       body: { title: '测试投稿条目', categoryKey: 'festival', adcode: 370100, regionName: '济南市' },
     })
     expect(resp.status).toBe('pending')
@@ -274,6 +280,7 @@ const API_ROUTE_MANIFEST: Array<[string, string]> = [
   ['POST', '/workspace/review/batch-approve'],
   ['POST', '/workspace/entries/:id/feature'],
   ['POST', '/workspace/works/:id/feature'],
+  ['POST', '/workspace/works/:id/publish-entry'],
   ['GET', '/workspace/claims'],
   ['POST', '/workspace/claims/:id/approve'],
   ['POST', '/workspace/claims/:id/reject'],

@@ -12,7 +12,7 @@ export const mainNav: NavItem[] = [
   { key: 'entries', label: '文化条目', path: '/entries' },
   { key: 'ai', label: 'AI助手', path: '/ai' },
   { key: 'works', label: '学生成果', path: '/works' },
-  { key: 'workspace', label: '教师策展', path: '/workspace' },
+  { key: 'workspace', label: '策展', path: '/workspace' },
   { key: 'about', label: '关于我们', path: '/about' },
 ]
 

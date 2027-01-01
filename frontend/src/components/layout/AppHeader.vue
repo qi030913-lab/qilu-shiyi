@@ -16,13 +16,56 @@ const menuOpen = ref(false)
 const keyword = ref('')
 const scrolled = ref(false)
 
-// C5：品牌文案与主导航显隐/排序走装修树，store 加载失败时整体回落默认树，渲染永不缺项
+// 品牌文案与主导航显隐/排序走装修树，store 加载失败时整体回落默认树，渲染永不缺项
 const brandName = computed(() => site.tree.branding.siteName)
 const brandSub = computed(() => site.tree.branding.brandSub)
-const mainNavItems = computed(() => visibleOrdered(site.tree.nav.main))
+
+// 主导航适配：装修树可能仍存旧文案「教师策展」，统一显示为「策展」；
+// 该入口按角色分流——学生（及未识别角色）进学生工作台 /studio，教师/管理员进 /workspace
+const mainNavItems = computed(() =>
+  visibleOrdered(site.tree.nav.main).map((item) => {
+    if (item.path !== '/workspace') return item
+    return {
+      ...item,
+      label: '策展',
+      path: roleHome.value,
+    }
+  }),
+)
 
 // 仅管理员可见控制台入口；教师/学生不渲染，深链访问由 adminGuard 拦截落地 403
 const isAdmin = computed(() => auth.role === 'admin')
+
+// 角色中文标签：学生工作台 / 教师工作台 / 管理控制台
+const roleLabel = computed(() => {
+  if (auth.role === 'teacher') return '教师工作台'
+  if (auth.role === 'admin') return '管理控制台'
+  return '学生工作台'
+})
+
+// 角色对应的内部工作台路径：教师进 /workspace，管理员进 /console，学生进 /studio
+const roleHome = computed(() => {
+  if (auth.role === 'teacher') return '/workspace/dashboard'
+  if (auth.role === 'admin') return '/console/summary'
+  return '/studio'
+})
+
+// 刷新后 user 为空但 token 仍在：静默拉取 /users/me 恢复身份，失败则清理会话
+onMounted(async () => {
+  if (auth.token && !auth.user) {
+    try {
+      await auth.fetchMe()
+    } catch {
+      auth.logout()
+    }
+  }
+})
+
+function logout() {
+  auth.logout()
+  menuOpen.value = false
+  router.push('/')
+}
 
 function onScroll() {
   scrolled.value = window.scrollY > 24
@@ -91,8 +134,20 @@ function go(path: string) {
         <RouterLink v-if="isAdmin" to="/console" class="header-actions__console">
           <InkIcon name="seal" :size="15" /> 管理控制台
         </RouterLink>
-        <InkButton variant="ghost" size="sm" class="header-actions__login" @click="go('/login')">登录</InkButton>
-        <InkButton size="sm" class="header-actions__register" @click="go('/register')">注册</InkButton>
+        <!-- 登录态互斥渲染：未登录出登录/注册，已登录出用户徽章 + 退出登录 -->
+        <template v-if="!auth.isLoggedIn">
+          <InkButton variant="ghost" size="sm" class="header-actions__login" @click="go('/login')">登录</InkButton>
+          <InkButton size="sm" class="header-actions__register" @click="go('/register')">注册</InkButton>
+        </template>
+        <div v-else class="header-actions__user">
+          <RouterLink :to="roleHome" class="header-user-chip" :title="roleLabel">
+            <span class="header-user-chip__avatar" aria-hidden="true">
+              <InkIcon name="users" :size="14" />
+            </span>
+            <span class="header-user-chip__name">{{ auth.user?.displayName || auth.user?.username || '我' }}</span>
+          </RouterLink>
+          <InkButton variant="ghost" size="sm" class="header-actions__login" @click="logout">退出登录</InkButton>
+        </div>
 
         <!-- 移动端汉堡 -->
         <button
@@ -122,8 +177,15 @@ function go(path: string) {
           <InkIcon name="seal" :size="16" /> 管理控制台
         </RouterLink>
         <div class="mobile-drawer__auth">
-          <InkButton variant="outline" block @click="go('/login')">登录</InkButton>
-          <InkButton block @click="go('/register')">注册</InkButton>
+          <template v-if="!auth.isLoggedIn">
+            <InkButton variant="outline" block @click="go('/login')">登录</InkButton>
+            <InkButton block @click="go('/register')">注册</InkButton>
+          </template>
+          <template v-else>
+            <span class="mobile-drawer__user">{{ auth.user?.displayName || auth.user?.username || '我' }} · {{ roleLabel }}</span>
+            <InkButton variant="outline" block @click="go(roleHome)">进入{{ roleLabel }}</InkButton>
+            <InkButton variant="outline" block @click="logout">退出登录</InkButton>
+          </template>
         </div>
       </div>
     </Transition>
@@ -231,6 +293,60 @@ function go(path: string) {
   align-items: center;
   gap: 12px;
   flex: none;
+}
+
+/* 已登录用户徽章：头像 + 昵称，点击进入对应角色工作台 */
+.header-actions__user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 160px;
+  padding: 5px 12px 5px 6px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(31, 85, 122, 0.22);
+  border-radius: $radius-pill;
+  color: $color-ink-900;
+  text-decoration: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    border-color: rgba(31, 85, 122, 0.45);
+    box-shadow: 0 2px 8px rgba(31, 85, 122, 0.12);
+  }
+
+  &__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex: none;
+    border-radius: 50%;
+    background: rgba(31, 85, 122, 0.1);
+    color: $color-primary-600;
+  }
+
+  &__name {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.mobile-drawer__user {
+  display: block;
+  padding: 8px 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: $color-ink-900;
 }
 
 .header-search {
