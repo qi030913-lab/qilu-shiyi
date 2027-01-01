@@ -7,10 +7,17 @@ import InkIcon from '@/components/common/InkIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 import '@/styles/element-theme.scss'
 
+interface NavChild {
+  path: string
+  label: string
+}
+
 interface NavItem {
   path: string
   label: string
   icon: string
+  // 有 children 时渲染为分组子菜单（如站点装修下的四个运营页）
+  children?: NavChild[]
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -20,11 +27,17 @@ const NAV_ITEMS: NavItem[] = [
   { path: '/console/taxonomy', label: '分类词表', icon: 'tag' },
   { path: '/console/exhibitions', label: '数字展览', icon: 'image' },
   { path: '/console/announcements', label: '公告管理', icon: 'bell' },
-  { path: '/console/home-cats', label: '分类入口运营', icon: 'layers' },
-  { path: '/console/map-landmarks', label: '地图组件运营', icon: 'mapPin' },
-  { path: '/console/home-background', label: '首页背景', icon: 'image' },
-  { path: '/console/ai-content', label: 'AI 内容', icon: 'spark' },
-  { path: '/console/site-layout', label: '站点装修', icon: 'cog' },
+  {
+    path: '/console/site-layout',
+    label: '站点装修',
+    icon: 'cog',
+    children: [
+      { path: '/console/home-cats', label: '分类入库运营' },
+      { path: '/console/map-landmarks', label: '地图组件运营' },
+      { path: '/console/home-background', label: '首页背景运营' },
+      { path: '/console/ai-content', label: 'AI内容运营' },
+    ],
+  },
   { path: '/console/audit-logs', label: '审计日志', icon: 'shield' },
 ]
 
@@ -35,9 +48,11 @@ const auth = useAuthStore()
 const drawerOpen = ref(false)
 
 const activePath = computed(() => route.path)
-const currentTitle = computed(
-  () => NAV_ITEMS.find((item) => route.path.startsWith(item.path))?.label ?? '管理控制台',
-)
+// 顶栏标题：优先命中二级子项（如「分类入库运营」），否则回落分组/一级项
+const currentTitle = computed(() => {
+  const all = NAV_ITEMS.flatMap((item) => [item, ...(item.children ?? [])])
+  return all.find((item) => route.path.startsWith(item.path))?.label ?? '管理控制台'
+})
 
 function logout() {
   auth.logout()
@@ -59,10 +74,21 @@ function logout() {
         </RouterLink>
 
         <el-menu :default-active="activePath" router class="cs-menu">
-          <el-menu-item v-for="item in NAV_ITEMS" :key="item.path" :index="item.path">
-            <InkIcon :name="item.icon" :size="17" />
-            <span>{{ item.label }}</span>
-          </el-menu-item>
+          <template v-for="item in NAV_ITEMS" :key="item.path">
+            <el-sub-menu v-if="item.children" :index="item.path">
+              <template #title>
+                <InkIcon :name="item.icon" :size="17" />
+                <span>{{ item.label }}</span>
+              </template>
+              <el-menu-item v-for="child in item.children" :key="child.path" :index="child.path">
+                {{ child.label }}
+              </el-menu-item>
+            </el-sub-menu>
+            <el-menu-item v-else :index="item.path">
+              <InkIcon :name="item.icon" :size="17" />
+              <span>{{ item.label }}</span>
+            </el-menu-item>
+          </template>
         </el-menu>
 
         <div class="cs-sidebar__foot">
@@ -76,10 +102,21 @@ function logout() {
       <!-- 移动端抽屉侧栏 -->
       <el-drawer v-model="drawerOpen" title="管理控制台" direction="ltr" size="260px">
         <el-menu :default-active="activePath" router @select="drawerOpen = false">
-          <el-menu-item v-for="item in NAV_ITEMS" :key="item.path" :index="item.path">
-            <InkIcon :name="item.icon" :size="17" />
-            <span>{{ item.label }}</span>
-          </el-menu-item>
+          <template v-for="item in NAV_ITEMS" :key="item.path">
+            <el-sub-menu v-if="item.children" :index="item.path">
+              <template #title>
+                <InkIcon :name="item.icon" :size="17" />
+                <span>{{ item.label }}</span>
+              </template>
+              <el-menu-item v-for="child in item.children" :key="child.path" :index="child.path">
+                {{ child.label }}
+              </el-menu-item>
+            </el-sub-menu>
+            <el-menu-item v-else :index="item.path">
+              <InkIcon :name="item.icon" :size="17" />
+              <span>{{ item.label }}</span>
+            </el-menu-item>
+          </template>
         </el-menu>
       </el-drawer>
 
@@ -171,7 +208,9 @@ function logout() {
   border-right: none;
   background: transparent;
 
-  :deep(.el-menu-item) {
+  // 一级菜单项与分组标题（站点装修）共用同一套样式，保证视觉统一
+  :deep(.el-menu-item),
+  :deep(.el-sub-menu__title) {
     color: rgba(255, 254, 251, 0.78);
     border-radius: $radius-base;
     margin-bottom: 4px;
@@ -186,6 +225,39 @@ function logout() {
       background: rgba(255, 254, 251, 0.14);
       color: #fffefb;
       font-weight: 600;
+    }
+  }
+
+  // 分组展开时标题保持高亮，展开箭头随主题色
+  :deep(.el-sub-menu.is-active > .el-sub-menu__title) {
+    color: #fffefb;
+  }
+
+  :deep(.el-sub-menu__title .el-sub-menu__icon-arrow) {
+    color: rgba(255, 254, 251, 0.55);
+  }
+
+  // 二级菜单：内联子菜单背景透明融入朱砂侧栏，条目比一级轻一档（更矮、字号小、缩进弱化）
+  :deep(.el-sub-menu .el-menu) {
+    background: transparent;
+
+    .el-menu-item {
+      height: 38px;
+      line-height: 38px;
+      margin-bottom: 2px;
+      padding-left: 52px !important; // 对齐一级图标后的文字起点
+      font-size: $fs-sm;
+      color: rgba(255, 254, 251, 0.62);
+
+      &:hover {
+        background: rgba(255, 254, 251, 0.08);
+        color: #fffefb;
+      }
+      &.is-active {
+        background: rgba(255, 254, 251, 0.14);
+        color: #fffefb;
+        font-weight: 600;
+      }
     }
   }
 }

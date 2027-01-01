@@ -95,7 +95,7 @@ onMounted(load)
   <div v-ink-loading="loading">
     <header class="cs-page-head">
       <div>
-        <h2 class="cs-page-head__title">AI 运营内容</h2>
+        <h2 class="cs-page-head__title">AI内容运营</h2>
         <p class="cs-page-head__desc">
           整存整取控制 AI 助手前台展示内容；保存后公开 /ai/suggestions 与 /ai/capabilities 立即按库内内容返回。
         </p>

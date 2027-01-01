@@ -125,7 +125,7 @@ onMounted(load)
   <div>
     <header class="cs-page-head">
       <div>
-        <h2 class="cs-page-head__title">分类入口运营</h2>
+        <h2 class="cs-page-head__title">分类入库运营</h2>
         <p class="cs-page-head__desc">
           对应首页 home-cats 七大分类入口卡片：可修改标题、描述、自定义封面、排序与启用状态；
           未上传封面时回落内置分类图，停用后该入口从首页与分类筛选中隐藏。

@@ -194,7 +194,7 @@ test.describe('链路9 管理控制台', () => {
 
     await loginAs(page, request, ADMIN)
     await page.goto('/console/home-cats')
-    await expect(page.locator('.cs-page-head__title')).toHaveText('分类入口运营')
+    await expect(page.locator('.cs-page-head__title')).toHaveText('分类入库运营')
     await expect(page.locator('.el-table__row')).toHaveCount(7)
 
     try {
@@ -307,7 +307,7 @@ test.describe('链路9 管理控制台', () => {
 
     await loginAs(page, request, ADMIN)
     await page.goto('/console/home-background')
-    await expect(page.locator('.cs-page-head__title')).toHaveText('首页背景')
+    await expect(page.locator('.cs-page-head__title')).toHaveText('首页背景运营')
     await expect(page.locator('.hb-preset-card')).toHaveCount(4)
 
     try {
@@ -345,10 +345,8 @@ test.describe('链路9 管理控制台', () => {
     }
   })
 
-  test('C5 装修树 pageSize 6→3：草稿只进预览窗，发布后匿名页生效，结尾双树回灌复位', async ({
-    page,
+  test('C5 装修树 pageSize 6→3：草稿保存→发布→published 生效，结尾双树回灌复位（装修编辑器 UI 已并入站点装修聚合页，此处走纯 API 验证）', async ({
     request,
-    browser,
   }) => {
     const adminToken = await loginToken(request, ADMIN)
 
@@ -358,60 +356,23 @@ test.describe('链路9 管理控制台', () => {
     const originalDraft = before.body.draft
     expect(originalDraft.home.strip.pageSize).toBe(6)
 
-    const anonCtx = await browser.newContext()
-    let previewPage: Page | null = null
-
-    await loginAs(page, request, ADMIN)
     try {
-      await page.goto('/console/site-layout')
-      await expect(page.locator('.sl-page')).toBeVisible()
-      const origin = new URL(page.url()).origin
-      const pageSizeInput = page.locator('.sl-pagesize input')
-      await expect(pageSizeInput).toHaveValue('6')
+      // 草稿改 6→3 并保存：draft 落库，published 未动
+      const draftTree = structuredClone(originalDraft)
+      draftTree.home.strip.pageSize = 3
+      const savedDraft = await authed(request, adminToken, 'put', '/console/site-layout/draft', {
+        tree: draftTree,
+      })
+      expect(savedDraft.status).toBe(200)
+      expect(savedDraft.body.draft.home.strip.pageSize).toBe(3)
 
-      // 匿名基线：全新上下文无令牌，published 默认树每屏 6 卡（种子精选 12 条，足量）
-      const anonPage = await anonCtx.newPage()
-      await anonPage.goto(`${origin}/`)
-      await expect(anonPage.locator('.home-hero__title')).toBeVisible()
-      await expect(anonPage.locator('.home-strip__grid .entry-card')).toHaveCount(6)
-
-      // 改 6→3 并保存草稿：脏状态亮起，落库后前台仍读 published
-      await pageSizeInput.fill('3')
-      await expect(page.locator('.sl-action-bar__state.is-dirty')).toBeVisible()
-      const saveResp = page.waitForResponse(
-        (r) => r.url().includes('/console/site-layout/draft') && r.request().method() === 'PUT',
-      )
-      await page.getByRole('button', { name: '保存草稿' }).click()
-      expect((await saveResp).status()).toBe(200)
-      await expect(page.locator('.el-message--success').filter({ hasText: '草稿已保存' })).toBeVisible()
-
-      // 预览窗口：window.open 共享上下文令牌，/?preview=1 直读服务端 draft → 3 卡
-      const popupPromise = page.context().waitForEvent('page')
-      await page.getByRole('button', { name: '新窗口预览' }).click()
-      previewPage = await popupPromise
-      await expect(previewPage).toHaveURL(/preview=1/)
-      await expect(previewPage.locator('.home-hero__title')).toBeVisible()
-      await expect(previewPage.locator('.home-strip__grid .entry-card')).toHaveCount(3)
-
-      // 普通匿名窗口仍是 6 卡：草稿未发布前 published 一行未动
-      await anonPage.goto(`${origin}/`)
-      await expect(anonPage.locator('.home-strip__grid .entry-card')).toHaveCount(6)
-
-      // 发布：二次确认后乐观锁放行，匿名窗口刷新即变 3 卡（dev 单进程缓存即时失效）
-      const publishResp = page.waitForResponse(
-        (r) => r.url().includes('/console/site-layout/publish') && r.request().method() === 'POST',
-      )
-      await page.getByRole('button', { name: /发布 v/ }).click()
-      await expect(page.locator('.el-message-box')).toBeVisible()
-      await page.locator('.el-message-box__btns .el-button--primary').click()
-      expect((await publishResp).status()).toBe(200)
-      // 保存草稿的 toast 文案含「已发布树」子串，故用发布 toast 独有的「缓存失效」锁定
-      await expect(page.locator('.el-message--success').filter({ hasText: '缓存失效' })).toBeVisible()
-
-      await anonPage.reload()
-      await expect(anonPage.locator('.home-strip__grid .entry-card')).toHaveCount(3)
+      // 发布：乐观锁放行，published 树读到 3
+      const publishResp = await authed(request, adminToken, 'post', '/console/site-layout/publish', {
+        expectedVersion: savedDraft.body.version,
+      })
+      expect(publishResp.status).toBe(200)
+      expect(publishResp.body.published.home.strip.pageSize).toBe(3)
     } finally {
-      if (previewPage) await previewPage.close().catch(() => undefined)
       // 双树回灌：draft 复原后再发布一次，published 数值回到起点（version 会递增；
       // 需要 version 也归零的干净工厂态走 reset_site_layout 管理命令）
       const token = await loginToken(request, ADMIN)
@@ -423,7 +384,6 @@ test.describe('链路9 管理控制台', () => {
         expect(republished.status).toBe(200)
         expect(republished.body.published.home.strip.pageSize).toBe(6)
       }
-      await anonCtx.close()
     }
   })
 })

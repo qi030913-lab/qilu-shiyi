@@ -253,7 +253,7 @@ const routes: RouteRecordRaw[] = [
         path: 'home-cats',
         name: 'console-home-cats',
         component: () => import('@/views/console/HomeCatsView.vue'),
-        meta: { title: '分类入口运营 · 齐鲁拾遗' },
+        meta: { title: '分类入库运营 · 齐鲁拾遗' },
       },
       {
         path: 'map-landmarks',
@@ -265,19 +265,18 @@ const routes: RouteRecordRaw[] = [
         path: 'home-background',
         name: 'console-home-background',
         component: () => import('@/views/console/HomeBackgroundView.vue'),
-        meta: { title: '首页背景 · 齐鲁拾遗' },
+        meta: { title: '首页背景运营 · 齐鲁拾遗' },
       },
       {
         path: 'ai-content',
         name: 'console-ai-content',
         component: () => import('@/views/console/AiContentView.vue'),
-        meta: { title: 'AI 内容 · 齐鲁拾遗' },
+        meta: { title: 'AI内容运营 · 齐鲁拾遗' },
       },
       {
+        // 站点装修为分组菜单，默认落到第一个二级页（分类入库运营）
         path: 'site-layout',
-        name: 'console-site-layout',
-        component: () => import('@/views/console/SiteLayoutView.vue'),
-        meta: { title: '站点装修 · 齐鲁拾遗' },
+        redirect: '/console/home-cats',
       },
       {
         path: 'audit-logs',

@@ -118,7 +118,7 @@ onMounted(load)
   <div>
     <header class="cs-page-head">
       <div>
-        <h2 class="cs-page-head__title">首页背景</h2>
+        <h2 class="cs-page-head__title">首页背景运营</h2>
         <p class="cs-page-head__desc">
           切换首页全屏水墨长卷，或上传自定义底图；仅作用于首页，保存即生效并写入审计日志。
           建议使用宽幅横图（16:9 及以上），系统自动居中铺满视口并叠加轻薄纸罩保证文字可读。
